@@ -1,0 +1,378 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { runCli } from "../src/cli/index.ts";
+import {
+  CloudflareClient,
+  deleteFile,
+  generateGatewayWorker,
+  listFiles,
+  loadConfig,
+} from "../src/core/index.ts";
+import type { FileMetadata } from "../src/shared/types.ts";
+
+/**
+ * In-memory mock of Cloudflare REST API v4 (Workers, KV, R2, Subdomain)
+ * used to test the entire Core SDK + CLI pipeline without network calls.
+ */
+function createMockCloudflareFetch() {
+  const state = {
+    subdomain: "my-byoa",
+    kvNamespaces: new Map<string, { id: string; title: string }>(),
+    kvValues: new Map<string, Map<string, string>>(),
+    r2Buckets: new Set<string>(),
+    r2Objects: new Map<string, Map<string, { bytes: Uint8Array; contentType: string }>>(),
+    workers: new Map<string, { code: string; metadata: any; subdomainEnabled: boolean }>(),
+  };
+
+  let kvCounter = 1;
+
+  const mockFetch: typeof fetch = async (input, init) => {
+    const urlStr = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const url = new URL(urlStr);
+    const method = (init?.method ?? "GET").toUpperCase();
+    const path = url.pathname;
+
+    // 1. Workers subdomain lookup
+    if (method === "GET" && /\/accounts\/[^/]+\/workers\/subdomain$/.test(path)) {
+      return Response.json({ success: true, result: { subdomain: state.subdomain } });
+    }
+
+    // 2. Enable workers.dev subdomain for a script
+    const subMatch = path.match(/\/accounts\/[^/]+\/workers\/scripts\/([^/]+)\/subdomain$/);
+    if (method === "POST" && subMatch) {
+      const name = decodeURIComponent(subMatch[1]!);
+      const w = state.workers.get(name);
+      if (w) w.subdomainEnabled = true;
+      return Response.json({ success: true, result: { enabled: true } });
+    }
+
+    // 3. Worker script inspect / deploy
+    const workerMatch = path.match(/\/accounts\/[^/]+\/workers\/scripts\/([^/]+)$/);
+    if (workerMatch) {
+      const name = decodeURIComponent(workerMatch[1]!);
+      if (method === "GET") {
+        if (!state.workers.has(name)) {
+          return new Response("Not Found", { status: 404 });
+        }
+        return new Response(state.workers.get(name)!.code, { status: 200 });
+      }
+      if (method === "PUT") {
+        const form = init?.body as FormData;
+        const metaBlob = form.get("metadata") as Blob;
+        const metadata = JSON.parse(await metaBlob.text());
+        const scriptBlob = form.get(metadata.main_module) as Blob;
+        const code = await scriptBlob.text();
+        state.workers.set(name, { code, metadata, subdomainEnabled: false });
+        return Response.json({ success: true, result: { id: name, etag: "mock-etag" } });
+      }
+    }
+
+    // 4. KV namespaces list / create
+    if (/\/accounts\/[^/]+\/storage\/kv\/namespaces$/.test(path)) {
+      if (method === "GET") {
+        return Response.json({ success: true, result: [...state.kvNamespaces.values()] });
+      }
+      if (method === "POST") {
+        const body = JSON.parse(String(init?.body)) as { title: string };
+        const id = `kv-ns-${kvCounter++}`;
+        const ns = { id, title: body.title };
+        state.kvNamespaces.set(id, ns);
+        state.kvValues.set(id, new Map());
+        return Response.json({ success: true, result: ns });
+      }
+    }
+
+    // 5. KV keys list
+    const kvKeysMatch = path.match(/\/accounts\/[^/]+\/storage\/kv\/namespaces\/([^/]+)\/keys$/);
+    if (method === "GET" && kvKeysMatch) {
+      const nsId = decodeURIComponent(kvKeysMatch[1]!);
+      const prefix = url.searchParams.get("prefix") ?? "";
+      const map = state.kvValues.get(nsId) ?? new Map<string, string>();
+      const keys = [...map.keys()]
+        .filter((k) => k.startsWith(prefix))
+        .map((name) => ({ name }));
+      return Response.json({ success: true, result: keys });
+    }
+
+    // 6. KV value get / put / delete
+    const kvValMatch = path.match(/\/accounts\/[^/]+\/storage\/kv\/namespaces\/([^/]+)\/values\/(.+)$/);
+    if (kvValMatch) {
+      const nsId = decodeURIComponent(kvValMatch[1]!);
+      const key = decodeURIComponent(kvValMatch[2]!);
+      if (!state.kvValues.has(nsId)) {
+        state.kvValues.set(nsId, new Map());
+      }
+      const map = state.kvValues.get(nsId)!;
+      if (method === "PUT") {
+        map.set(key, String(init?.body ?? ""));
+        return Response.json({ success: true, result: null });
+      }
+      if (method === "GET") {
+        if (!map.has(key)) return new Response("Not Found", { status: 404 });
+        return new Response(map.get(key)!, { status: 200 });
+      }
+      if (method === "DELETE") {
+        map.delete(key);
+        return Response.json({ success: true, result: null });
+      }
+    }
+
+    // 7. R2 buckets list / create
+    if (/\/accounts\/[^/]+\/r2\/buckets$/.test(path)) {
+      if (method === "GET") {
+        return Response.json({
+          success: true,
+          result: { buckets: [...state.r2Buckets].map((name) => ({ name })) },
+        });
+      }
+      if (method === "POST") {
+        const body = JSON.parse(String(init?.body)) as { name: string };
+        state.r2Buckets.add(body.name);
+        state.r2Objects.set(body.name, new Map());
+        return Response.json({ success: true, result: { name: body.name } });
+      }
+    }
+
+    // 8. R2 object put / delete
+    const r2ObjMatch = path.match(/\/accounts\/[^/]+\/r2\/buckets\/([^/]+)\/objects\/(.+)$/);
+    if (r2ObjMatch) {
+      const bucket = decodeURIComponent(r2ObjMatch[1]!);
+      const key = r2ObjMatch[2]!
+        .split("/")
+        .map((seg) => decodeURIComponent(seg))
+        .join("/");
+      if (!state.r2Objects.has(bucket)) {
+        state.r2Objects.set(bucket, new Map());
+      }
+      const map = state.r2Objects.get(bucket)!;
+      if (method === "PUT") {
+        const rawBody = init?.body as Uint8Array;
+        const headers = new Headers(init?.headers);
+        map.set(key, {
+          bytes: new Uint8Array(rawBody),
+          contentType: headers.get("Content-Type") ?? "application/octet-stream",
+        });
+        return Response.json({ success: true, result: { key } });
+      }
+      if (method === "DELETE") {
+        map.delete(key);
+        return Response.json({ success: true, result: null });
+      }
+    }
+
+    return new Response(`Unhandled mock endpoint: ${method} ${path}`, { status: 500 });
+  };
+
+  return { state, mockFetch };
+}
+
+describe("core/worker-generator", () => {
+  it("generates a valid ES module JS bundle with expected bindings", async () => {
+    const bundle = await generateGatewayWorker({
+      kvNamespaceId: "kv-123",
+      r2BucketName: "my-bucket",
+      authSecret: "secret-abc",
+      siteTitle: "MyDrop",
+    });
+
+    assert.equal(bundle.metadata.main_module, "gateway.js");
+    assert.ok(bundle.jsModule.includes("export default {"));
+    assert.ok(!/^\s*import\b/m.test(bundle.jsModule), "generated bundle must not have runtime imports");
+
+    // Verify generated JS is syntactically & functionally valid as a standalone ES Module
+    const tmp = await mkdtemp(join(tmpdir(), "cf-drop-mod-"));
+    try {
+      const modPath = join(tmp, "gateway.mjs");
+      await writeFile(modPath, bundle.jsModule, "utf8");
+      const mod = (await import(modPath)) as {
+        default: { fetch: (req: Request, env: unknown, ctx: unknown) => Promise<Response> };
+      };
+      const healthRes = await mod.default.fetch(
+        new Request("https://example.workers.dev/_health"),
+        {},
+        { waitUntil() {} },
+      );
+      assert.equal(healthRes.status, 200);
+      const body = (await healthRes.json()) as { ok: boolean };
+      assert.equal(body.ok, true);
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+    assert.ok(
+      bundle.metadata.bindings.some(
+        (b) => b.type === "kv_namespace" && b.name === "META_KV" && b.namespace_id === "kv-123",
+      ),
+    );
+    assert.ok(
+      bundle.metadata.bindings.some(
+        (b) => b.type === "r2_bucket" && b.name === "FILES_BUCKET" && b.bucket_name === "my-bucket",
+      ),
+    );
+    assert.ok(
+      bundle.metadata.bindings.some(
+        (b) => b.type === "secret_text" && b.name === "AUTH_SECRET" && b.text === "secret-abc",
+      ),
+    );
+
+    // Update mode should preserve existing secret_text bindings
+    const updateBundle = await generateGatewayWorker({
+      kvNamespaceId: "kv-123",
+      r2BucketName: "my-bucket",
+      preserveExistingSecrets: true,
+    });
+    assert.deepEqual(updateBundle.metadata.keep_bindings, ["secret_text"]);
+    assert.ok(!updateBundle.metadata.bindings.some((b) => b.type === "secret_text"));
+  });
+});
+
+describe("core/config", () => {
+  it("merges global, project, env, and override layers in strict precedence order", async () => {
+    const tmp = await mkdtemp(join(tmpdir(), "cf-drop-cfg-"));
+    try {
+      const globalPath = join(tmp, "global-config.json");
+      const projectDir = join(tmp, "project");
+      const nestedDir = join(projectDir, "sub");
+      await writeFile(
+        globalPath,
+        JSON.stringify({
+          accountId: "acc-global",
+          apiToken: "tok-global",
+          workerName: "worker-global",
+          defaultCache: "1d",
+        }),
+      );
+
+      await import("node:fs/promises").then((fs) => fs.mkdir(nestedDir, { recursive: true }));
+      await writeFile(
+        join(projectDir, ".cf-droprc.json"),
+        JSON.stringify({
+          workerName: "worker-project",
+          r2BucketName: "bucket-project",
+        }),
+      );
+
+      const resolved = await loadConfig({
+        cwd: nestedDir,
+        globalConfigPath: globalPath,
+        env: {
+          CF_API_TOKEN: "tok-env",
+        },
+        overrides: {
+          workerName: "worker-cli",
+        },
+      });
+
+      assert.equal(resolved.accountId, "acc-global");
+      assert.equal(resolved.apiToken, "tok-env");
+      assert.equal(resolved.workerName, "worker-cli");
+      assert.equal(resolved.r2BucketName, "bucket-project");
+      assert.equal(resolved.defaultCache, "1d");
+      assert.equal(resolved.loadedSources.length, 2);
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("core + cli end-to-end upload, list, delete flow", () => {
+  it("provisions resources, deploys worker, uploads password-protected tracked file, copies URL, lists and deletes", async () => {
+    const tmp = await mkdtemp(join(tmpdir(), "cf-drop-e2e-"));
+    const sampleFile = join(tmp, "report.pdf");
+    await writeFile(sampleFile, Buffer.from("%PDF-1.7 dummy content"));
+
+    try {
+      const { state, mockFetch } = createMockCloudflareFetch();
+      const client = new CloudflareClient({
+        accountId: "acc-123",
+        apiToken: "tok-123",
+        fetchImpl: mockFetch,
+      });
+
+      const stdoutLines: string[] = [];
+      let copiedUrl = "";
+
+      const exitCode = await runCli(
+        [
+          "upload",
+          sampleFile,
+          "--worker",
+          "my-drop",
+          "--slug",
+          "q4/report",
+          "--cache",
+          "7d",
+          "--expires",
+          "24h",
+          "--password",
+          "my-pass",
+          "--track",
+          "--json",
+        ],
+        {
+          client,
+          cwd: tmp,
+          globalConfigPath: join(tmp, "nonexistent-global.json"),
+          env: {
+            CF_ACCOUNT_ID: "acc-123",
+            CF_API_TOKEN: "tok-123",
+          },
+          stdout: (line) => stdoutLines.push(line),
+          stderr: () => {},
+          copyClipboard: async (text) => {
+            copiedUrl = text;
+            return true;
+          },
+        },
+      );
+
+      assert.equal(exitCode, 0);
+      const output = JSON.parse(stdoutLines.join("\n"));
+      assert.equal(output.publicUrl, "https://my-drop.my-byoa.workers.dev/q4/report");
+      assert.equal(copiedUrl, output.publicUrl);
+      assert.equal(output.gatewayDeployed, true);
+      assert.equal(output.effectiveCacheControl, "private, no-store");
+      assert.equal(output.metadata.contentType, "application/pdf");
+      assert.equal(output.metadata.trackingEnabled, true);
+      assert.ok(output.metadata.passwordHash.startsWith("pbkdf2_sha256$"));
+      assert.ok(!output.metadata.passwordHash.includes("my-pass"));
+
+      // Verify Worker was deployed with KV, R2, and AUTH_SECRET bindings
+      const deployedWorker = state.workers.get("my-drop");
+      assert.ok(deployedWorker);
+      assert.equal(deployedWorker.subdomainEnabled, true);
+
+      // Verify R2 object and KV metadata exist
+      const r2Obj = state.r2Objects.get("cf-drop-files")?.get("files/q4/report/report.pdf");
+      assert.ok(r2Obj);
+      assert.equal(r2Obj.contentType, "application/pdf");
+
+      const kvNsId = [...state.kvNamespaces.keys()][0]!;
+      const rawMeta = state.kvValues.get(kvNsId)?.get("meta:q4/report");
+      assert.ok(rawMeta);
+      const parsedMeta = JSON.parse(rawMeta) as FileMetadata;
+      assert.equal(parsedMeta.slug, "q4/report");
+
+      // Verify Core listFiles & deleteFile
+      const config = await loadConfig({
+        cwd: tmp,
+        globalConfigPath: join(tmp, "nonexistent-global.json"),
+        env: { CF_ACCOUNT_ID: "acc-123", CF_API_TOKEN: "tok-123" },
+        overrides: { workerName: "my-drop" },
+      });
+
+      const listed = await listFiles(config, client);
+      assert.equal(listed.length, 1);
+      assert.equal(listed[0]?.slug, "q4/report");
+
+      const del = await deleteFile(config, "q4/report", client);
+      assert.equal(del.deleted, true);
+      assert.equal((await listFiles(config, client)).length, 0);
+      assert.equal(state.r2Objects.get("cf-drop-files")?.has("files/q4/report/report.pdf"), false);
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+});

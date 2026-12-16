@@ -1,0 +1,24 @@
+# Optional Wrangler configuration reference.
+# Note: `cf-drop deploy` / `cf-drop upload` deploys the Gateway Worker directly
+# via the Cloudflare REST API without requiring Wrangler. This file is provided
+# for local debugging with `wrangler dev` or custom manual deployments.
+
+name = "cf-drop-gateway"
+main = "gateway.ts"
+compatibility_date = "2025-01-01"
+
+[[kv_namespaces]]
+binding = "META_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[[r2_buckets]]
+binding = "FILES_BUCKET"
+bucket_name = "cf-drop-files"
+
+[vars]
+SITE_TITLE = "cf-drop"
+DEFAULT_LANG = "en"
+EXPIRED_STATUS_CODE = "404"
+
+# Set the HMAC cookie signing secret via:
+#   npx wrangler secret put AUTH_SECRET

@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build & binary outputs
+dist/
+coverage/
+*.tsbuildinfo
+*.tgz
+
+# Local secrets & user configuration (NEVER commit)
+.cf-droprc.json
+cf-drop.config.json
+!examples/cf-drop.config.json
+oauth-tokens.json
+.env
+.env.*
+!.env.example
+
+# Generated local artifacts & Cloudflare Wrangler cache
+dist-gateway.js
+.wrangler/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
