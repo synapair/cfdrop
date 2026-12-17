@@ -1,94 +1,92 @@
 <div align="center">
 
-# cf-drop
+# cfdrop
 
-**Cloudflare Workers + R2 + Workers KV を活用した BYOA 静的ファイルホスティング＆共有ツール**
+**BYOA (Bring Your Own Account) Cloudflare Workers + R2 + Workers KV による静的ファイルホスティング＆共有ツール**
 
-外部サーバー不要 · ランタイム依存 0 · 対話 TUI & スクリプト向け CLI · 各 OS 単一バイナリ対応
+外部サーバー不要 · ランタイム依存なし · 対話型 TUI ＆ スクリプト向け CLI · 軽量ネイティブアプリ & Web UI
 
-[English](../README.md) | **日本語**
+[English](../README.md) | **日本語** | [简体中文](./README.zh.md) | [한국어](./README.ko.md) | [Español](./README.es.md) | [Français](./README.fr.md) | [Deutsch](./README.de.md)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-orange.svg)](../LICENSE)
+[![Node.js >= 22.18](https://img.shields.io/badge/Node.js-%3E%3D22.18-339933.svg)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6.svg)](https://www.typescriptlang.org/)
 
 </div>
 
 ---
 
-## 特徴
+## cfdrop とは
 
-`cf-drop` はローカルの静的ファイルを **自分の Cloudflare アカウント配下（Workers / R2 / Workers KV）へ直接アップロード・配信** するための BYOA（Bring Your Own Account）ツールです。ファイル本体や API トークン・OAuth トークンを外部サーバーへ一切送信しません。
+`cfdrop` は、ローカルの静的ファイルを **自分自身の Cloudflare アカウント** に直接アップロードし、公開 URL で即座に共有できるツールです。ファイル本体・API トークン・OAuth セッションを第三者のホスティングサービスに預ける必要はありません。
 
-- **完全 BYOA＆自動プロビジョニング**: Workers KV・R2 バケット・配信用 Gateway Worker を Cloudflare REST API 経由で自動作成＆デプロイ。
-- **Cloudflare OAuth 2.0 標準内蔵**: `cf-drop login`（ブラウザ PKCE）または `cf-drop login --device`（SSH / OrbStack VM / コンテナ向け）でログインでき、トークン自動リフレッシュと Account ID 自動取得に対応。CI/CD 向けに静的 API トークンも利用可能。
-- **起動後に設定できる対話 TUI**: 引数なしで `cf-drop` を起動すると、初回セットアップ・認証・ファイルアップロード（ドラッグ＆ドロップ対応）・ファイル一覧管理・国別バーチャート統計・Worker デプロイ・言語切替まで完結。
-- **充実した配信制御（Gateway Worker）**:
-  - **有効期限**: `1h`, `24h`, `7d` または ISO-8601 日時を指定可能。期限切れ時は `404`（設定で `410`）＋期限切れページを返却。
-  - **パスワード保護**: クライアント側でソルト付き **PBKDF2-SHA256** ハッシュ化して KV 保存。認証後はスラッグ＆パスワード指紋付きの HMAC-SHA256 署名 `HttpOnly` Cookie を発行し、`Cache-Control: private, no-store` を強制。
-  - **キャッシュ制御**: `no-store`, `1h`, `1d`, `7d`, `30d`, 秒数、または任意の `Cache-Control` ヘッダー指定に対応。
-  - **簡易アクセストラッカー**: `ctx.waitUntil()` で配信遅延なくアクセス日時・国/リージョン・User-Agent・Referer を KV に記録。
-- **主要 7 言語対応（i18n）**: 英語（`en`・既定）・日本語（`ja`）・簡体字中国語（`zh`）・韓国語（`ko`）・スペイン語（`es`）・フランス語（`fr`）・ドイツ語（`de`）。CLI はライブ切替可能、Gateway HTML はブラウザの `Accept-Language` で自動切替。
-- **GUI / Web UI 連携しやすいコア分離**: `src/core/` は標準出力や `process.exit` に依存しない純粋な TypeScript SDK として切り出しています。
+- **100% BYOA & ゼロ設定ストレージ**: Cloudflare REST API 経由で Workers KV・R2 バケットを自動作成し、Gateway Worker を直接デプロイします。**R2 をまだ有効化していない場合でも**（クレジットカード未登録の無料アカウントなど）、最大 25 MB までのファイルを **Workers KV ストレージへ自動フォールバック** し、R2 有効化後は自動で R2 に切り替わります。
+- **Cloudflare OAuth 2.0 内蔵**: `cfdrop login`（ブラウザ + PKCE）または `cfdrop login --device`（SSH / OrbStack VM / コンテナ向け）でログインでき、トークンの自動リフレッシュと Account ID の自動取得に対応。CI/CD 向けの静的 API トークンも利用できます。
+- **洗練された対話型 TUI + 高速 CLI**: 引数なしで `cfdrop` を起動すると、起動後の設定変更・ウィザード形式のファイルアップロード（ターミナルへのドラッグ＆ドロップパスの自動整形付き）・ファイル一覧管理・国別棒グラフアクセス解析・Worker デプロイが行えます。
+- **軽量ネイティブアプリ & Web UI**: macOS / Linux / Windows 向けの単体ネイティブ実行ファイル（約 7〜8 MB、Go + OS 標準 WebView）をリポジトリ直下に同梱し、ローカル Web GUI（`npm run web`）も利用可能です。
+- **充実したエッジ配信機能**:
+  - **有効期限**: `1h`、`24h`、`7d` または ISO-8601 日時で期限を設定し、期限切れ後は専用の案内ページを表示。
+  - **パスワード保護**: クライアント側でのソルト付き **PBKDF2-SHA256** ハッシュ化、スラッグ＋パスワード指紋に紐づく HMAC-SHA256 署名付き `HttpOnly` Cookie、`Cache-Control: private, no-store` の強制。
+  - **キャッシュ制御**: プリセット（`no-store`, `1h`, `1d`, `7d`, `30d`）、秒数指定、または生の `Cache-Control` ヘッダー指定に対応。
+  - **軽量アクセス解析**: `ctx.waitUntil` によるノンブロッキングなアクセスログ記録（日時・国/地域・User-Agent・Referer）と CLI での国別棒グラフ表示。
+- **7言語対応 (i18n)**: 英語（デフォルト `en`）に加え、**日本語 (`ja`)、簡体字中国語 (`zh`)、韓国語 (`ko`)、スペイン語 (`es`)、フランス語 (`fr`)、ドイツ語 (`de`)** に CLI・ネイティブアプリ・Web UI・Gateway Worker HTML ページ（`Accept-Language`）のすべてが対応しています。
 
 ---
 
 ## クイックスタート
 
-### 方法 A: スタンドアロンバイナリを使う（Node.js 不要）
+### 方法 A: ビルド済みネイティブアプリ（リポジトリ直下）
 
-GitHub Releases からお使いの OS 用バイナリを取得（または `npm run build:bin` で生成）してそのまま起動できます。
+各 OS・アーキテクチャ向けの軽量ネイティブ実行ファイル（約 7〜8 MB）がリポジトリ直下に配置されています。
 
-- macOS (Apple Silicon): `cf-drop-darwin-arm64`
-- macOS (Intel): `cf-drop-darwin-x64`
-- Linux (x86_64): `cf-drop-linux-x64`
-- Linux (ARM64): `cf-drop-linux-arm64`
-- Windows (x64): `cf-drop-windows-x64.exe`
+- **macOS (Apple Silicon)**: [`darwin-arm64/cfdrop`](../darwin-arm64/)（`cfdrop` バイナリ & `cfdrop.app`）
+- **macOS (Intel)**: [`darwin-x64/cfdrop`](../darwin-x64/)
+- **Linux (x86_64)**: [`linux-amd64/cfdrop`](../linux-amd64/)
+- **Linux (ARM64)**: [`linux-arm64/cfdrop`](../linux-arm64/)
+- **Windows (x64)**: [`windows-amd64/cfdrop.exe`](../windows-amd64/)
+- **Windows (ARM64)**: [`windows-arm64/cfdrop.exe`](../windows-arm64/)
 
 ```bash
-chmod +x cf-drop-darwin-arm64
-./cf-drop-darwin-arm64
+# macOS (Apple Silicon) の例
+open ./darwin-arm64/cfdrop.app
+# またはターミナルから起動
+./darwin-arm64/cfdrop
 ```
 
-### 方法 B: ソースコードから実行する（Node.js 22.18 以上）
+> 単体 CLI バイナリ（macOS / Linux / Windows）は **GitHub Releases** から取得するか、`npm run build:bin` でローカルビルドできます（`dist/bin/` に出力）。
+
+### 方法 B: ソースコードから実行 (Node.js >= 22.18)
 
 ```bash
-git clone https://github.com/<your-username>/cf-drop.git
-cd cf-drop
+git clone https://github.com/synapair/cfdrop.git
+cd cfdrop
 npm install
 npm start
 ```
 
-> 引数なしで起動すると対話ダッシュボードが開きます。言語はメインメニューの **「🌐 Language」** からいつでも `日本語` へ切り替えられます（起動時に `--lang ja` でも指定可）。
+> 引数なしで `cfdrop` を起動すると、OAuth ログイン・リソース設定・接続テスト・表示言語の切り替え・ファイルアップロードをそのまま行える対話ダッシュボードが開きます。
 
 ---
 
-## 認証のセットアップ
+## 認証設定
 
-### 1. Cloudflare OAuth 2.0 ログイン（推奨）
-
-OAuth Client ID (`bb129fa485d56e71cbb9cec02abfdf03`) と以下の必要スコープが標準で組み込まれています。
-
-- `workers-scripts.edit` · `workers-kv-storage.write` · `workers-r2-bucket-item.write` · `workers-r2.write`
-- `account-settings.read` · `user-details.read` · `offline_access`
+### 1. Cloudflare OAuth 2.0（推奨）
 
 ```bash
-# ローカル環境（ブラウザ + PKCE: http://127.0.0.1:8976/oauth/callback）
-cf-drop login
-
-# SSH / OrbStack VM / コンテナ環境（デバイスコード認証）
-cf-drop login --device
-
-# 認証状態の確認・ログアウト
-cf-drop whoami
-cf-drop logout
+cfdrop login          # ブラウザ + PKCE 認証
+cfdrop login --device # SSH / Linux VM / Docker 向けデバイス認証
+cfdrop whoami         # 現在の認証情報を確認
+cfdrop logout         # トークンを失効・削除
 ```
 
-- OAuth トークンは `~/.config/cf-drop/oauth-tokens.json`（パーミッション `0600`）に分離保存され、プロジェクト設定へは混入しません。
-- アクセストークン期限切れ時は自動でサイレントリフレッシュされます。
-- 独自の Self-Managed OAuth Client を使う場合は `--client-id <id>` または `CF_OAUTH_CLIENT_ID` で上書きできます。
+- トークンは `~/.config/cfdrop/oauth-tokens.json`（`chmod 0600`）のみに保存され、プロジェクト設定ファイルには保存されません。
+- 有効期限が近づいたアクセストークンは、API リクエスト前に自動でリフレッシュされます。
 
-### 2. 静的 API トークン（CI/CD・手動構成向け）
+### 2. 静的 Cloudflare API トークン（CI/CD・自動化向け）
 
-Cloudflare ダッシュボード → **My Profile → API Tokens → Create Custom Token** で以下を付与してください。
+**Cloudflare Dashboard → My Profile → API Tokens** から以下の権限を持つカスタムトークンを作成してください:
 
-| スコープ | リソース | 権限 |
+| Scope | Resource | Permission |
 | :--- | :--- | :--- |
 | Account | **Workers Scripts** | **Edit** |
 | Account | **Workers KV Storage** | **Edit** |
@@ -99,46 +97,71 @@ export CF_ACCOUNT_ID="your_cloudflare_account_id"
 export CF_API_TOKEN="your_cloudflare_api_token"
 ```
 
-設定ファイルの例は [`examples/cf-drop.config.json`](../examples/cf-drop.config.json) を参照してください。
+設定の優先順位（上から優先）:
+1. CLI フラグ（`--worker`, `--lang`, `--client-id`）
+2. 環境変数（`CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_WORKER_NAME`, `CF_R2_BUCKET`, `CF_KV_NAMESPACE_ID`, `CF_CUSTOM_DOMAIN`, `CF_DROP_LANG`, `CF_OAUTH_*`）
+3. プロジェクト設定（`.cfdroprc.json` または `cfdrop.config.json`）
+4. グローバル設定（`~/.config/cfdrop/config.json`）
+5. デフォルト値
 
 ---
 
-## 主な CLI コマンド
+## CLI コマンド一覧
 
 ```bash
-# 対話モード起動（日本語表示にする場合は --lang ja）
-cf-drop --lang ja
-
-# ファイルアップロード
-cf-drop upload ./report.pdf
-cf-drop ./image.png                                        # 省略記法
-cf-drop upload ./proposal.pdf \
-  --worker my-drop \
-  --slug q4/proposal.pdf \
-  --cache 7d \
-  --expires 24h \
-  --password "secret-passphrase" \
-  --track
-
-# 一覧・統計・削除・Worker管理
-cf-drop list
-cf-drop stats q4/proposal.pdf
-cf-drop delete q4/proposal.pdf
-cf-drop deploy [--rotate-secret] [--emit-worker ./gateway.js]
+cfdrop                                  # 対話型ダッシュボード
+cfdrop login [--device]                 # OAuth ログイン
+cfdrop logout / cfdrop whoami           # ログアウト / 認証確認
+cfdrop setup                            # 対話セットアップ
+cfdrop config [show | init --global]    # 設定表示・初期化
+cfdrop upload ./report.pdf              # ファイルアップロード
+cfdrop ./image.png                      # 短縮記法
+cfdrop list [--json]                    # 公開ファイル一覧
+cfdrop stats <slug> [--json]            # アクセス統計・国別グラフ
+cfdrop delete <slug>                    # ファイル削除
+cfdrop deploy [--rotate-secret]         # Gateway Worker デプロイ
 ```
 
 ---
 
-## 開発・テスト・ビルド
+## プロジェクト構成
 
-```bash
-npm run typecheck      # 型チェック
-npm test               # 全テスト実行 (30 tests)
-npm run build          # TypeScript -> dist/ ビルド
-npm run build:bin      # 全 5 OS 向けバイナリ + SHA256SUMS.txt を生成
+```text
+cfdrop/
+├── .github/workflows/          # CI (Node 22/24) & タグリリース用ワークフロー
+├── darwin-arm64/               # macOS Apple Silicon バイナリ & cfdrop.app
+├── darwin-x64/                 # macOS Intel バイナリ
+├── linux-amd64/                # Linux x86_64 バイナリ
+├── linux-arm64/                # Linux ARM64 バイナリ
+├── windows-amd64/              # Windows x64 実行ファイル
+├── windows-arm64/              # Windows ARM64 実行ファイル
+├── docs/                       # アーキテクチャ設計書 & 7言語 README
+├── examples/                   # 設定サンプル & Core SDK 利用例
+├── scripts/                    # クロスプラットフォーム CLI バイナリビルド (Bun)
+├── src/
+│   ├── cli/                    # 対話型 TUI / CLI コマンド / 7言語カタログ
+│   ├── app/                    # 軽量ネイティブデスクトップアプリ (Go + OS WebView)
+│   ├── web/                    # ローカル Web GUI & Node API サーバー
+│   ├── ui/                     # 共通 React UI & テーマトークン
+│   ├── core/                   # Cloudflare API / OAuth / デプロイ / アップローダー
+│   ├── shared/                 # 共通型・暗号化・MIME・パーサー・i18n
+│   └── worker/                 # Cloudflare Gateway Worker 本体
+└── tests/                      # ユニットテスト & E2E テスト (`node --test`)
 ```
 
-アーキテクチャ詳細・KV/R2 スキーマ・セキュリティ設計は [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md)、SDK 利用例は [`examples/sdk-usage.ts`](../examples/sdk-usage.ts) を参照してください。
+アーキテクチャや KV/R2 スキーマの詳細については [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md) をご覧ください。
+
+---
+
+## 開発・ビルド
+
+```bash
+npm run typecheck:all  # 全ワークスペースの厳格 TypeScript チェック
+npm test               # Node.js ユニット・統合テストを実行
+npm run test:app       # ネイティブ Go バックエンドのテストを実行
+npm run build:all      # CLI / Web / ネイティブアプリをビルド
+npm run build:bin      # スタンドアロン CLI バイナリを dist/bin/ にビルド
+```
 
 ## ライセンス
 

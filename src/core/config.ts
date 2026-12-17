@@ -1,11 +1,11 @@
 /**
- * Layered configuration loader for cf-drop.
+ * Layered configuration loader for cfdrop.
  *
  * Resolution precedence (highest to lowest):
  *   1. Explicit overrides (CLI flags / GUI form inputs)
  *   2. Environment variables (`CF_API_TOKEN`, `CF_ACCOUNT_ID`, `CF_WORKER_NAME`, ...)
- *   3. Project config (`.cf-droprc.json` or `cf-drop.config.json` in cwd or ancestor directories)
- *   4. Global config (`~/.config/cf-drop/config.json` or `$XDG_CONFIG_HOME/cf-drop/config.json`)
+ *   3. Project config (`.cfdroprc.json` or `cfdrop.config.json` in cwd or ancestor directories)
+ *   4. Global config (`~/.config/cfdrop/config.json` or `$XDG_CONFIG_HOME/cfdrop/config.json`)
  *   5. Built-in defaults (`DEFAULTS`)
  */
 
@@ -14,7 +14,13 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { DEFAULT_LOCALE, normalizeLocale } from "../shared/i18n.ts";
 import { DEFAULTS } from "../shared/types.ts";
-import type { AuthMode, CfDropConfigFile, OAuthClientConfig, ResolvedConfig } from "../shared/types.ts";
+import type {
+  AuthMode,
+  CfDropConfigFile,
+  OAuthClientConfig,
+  ResolvedConfig,
+  StorageMode,
+} from "../shared/types.ts";
 import {
   CF_OAUTH_DEFAULTS,
   getOAuthTokenPath,
@@ -24,12 +30,12 @@ import {
   saveOAuthTokens,
 } from "./oauth.ts";
 
-const PROJECT_CONFIG_FILENAMES = [".cf-droprc.json", "cf-drop.config.json"] as const;
+const PROJECT_CONFIG_FILENAMES = [".cfdroprc.json", "cfdrop.config.json"] as const;
 
 export function getGlobalConfigPath(env: NodeJS.ProcessEnv = process.env): string {
   const xdgConfigHome = env.XDG_CONFIG_HOME?.trim();
   const baseDir = xdgConfigHome || join(homedir(), ".config");
-  return join(baseDir, "cf-drop", "config.json");
+  return join(baseDir, "cfdrop", "config.json");
 }
 
 async function readJsonConfigIfExists(filePath: string): Promise<CfDropConfigFile | null> {
@@ -75,6 +81,12 @@ function readEnvConfig(env: NodeJS.ProcessEnv): CfDropConfigFile {
   if (env.CF_API_TOKEN) cfg.apiToken = env.CF_API_TOKEN.trim();
   if (env.CF_WORKER_NAME) cfg.workerName = env.CF_WORKER_NAME.trim();
   if (env.CF_R2_BUCKET) cfg.r2BucketName = env.CF_R2_BUCKET.trim();
+  if (env.CF_STORAGE_MODE) {
+    const mode = env.CF_STORAGE_MODE.trim().toLowerCase();
+    if (mode === "auto" || mode === "r2" || mode === "kv") {
+      cfg.storageMode = mode;
+    }
+  }
   if (env.CF_KV_NAMESPACE_ID) cfg.kvNamespaceId = env.CF_KV_NAMESPACE_ID.trim();
   if (env.CF_KV_NAMESPACE_TITLE) cfg.kvNamespaceTitle = env.CF_KV_NAMESPACE_TITLE.trim();
   if (env.CF_DEFAULT_CACHE) cfg.defaultCache = env.CF_DEFAULT_CACHE.trim();
@@ -127,11 +139,17 @@ function mergeOAuthConfig(
     if (layer.issuerUrl) merged.issuerUrl = layer.issuerUrl;
     if (layer.scopes && layer.scopes.length > 0) merged.scopes = layer.scopes;
   }
+  const rawScopes = merged.scopes?.length ? merged.scopes : [...CF_OAUTH_DEFAULTS.SCOPES];
+  // `workers-scripts.write` is not a scope the Cloudflare OAuth client may request
+  // (dash.cloudflare.com responds with `invalid_scope`), so map it back to `workers-scripts.edit`.
+  const normalizedScopes = Array.from(
+    new Set(rawScopes.map((s) => (s === "workers-scripts.write" ? "workers-scripts.edit" : s))),
+  );
   return {
     clientId: merged.clientId || CF_OAUTH_DEFAULTS.CLIENT_ID,
     ...(merged.clientSecret ? { clientSecret: merged.clientSecret } : {}),
     redirectUri: merged.redirectUri || CF_OAUTH_DEFAULTS.REDIRECT_URI,
-    scopes: merged.scopes?.length ? merged.scopes : [...CF_OAUTH_DEFAULTS.SCOPES],
+    scopes: normalizedScopes,
     issuerUrl: (merged.issuerUrl || CF_OAUTH_DEFAULTS.ISSUER_URL).replace(/\/+$/, ""),
   };
 }
@@ -199,13 +217,14 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<Resol
     oauthTokenPath,
     workerName: merged.workerName || DEFAULTS.WORKER_NAME,
     r2BucketName: merged.r2BucketName || DEFAULTS.R2_BUCKET_NAME,
+    storageMode: (merged.storageMode as StorageMode | undefined) || "auto",
     ...(merged.kvNamespaceId ? { kvNamespaceId: merged.kvNamespaceId } : {}),
     kvNamespaceTitle: merged.kvNamespaceTitle || DEFAULTS.KV_NAMESPACE_TITLE,
     defaultCache: merged.defaultCache || "1h",
     defaultTrack: merged.defaultTrack ?? false,
     ...(merged.customDomain ? { customDomain: merged.customDomain.replace(/\/+$/, "") } : {}),
     compatibilityDate: merged.compatibilityDate || DEFAULTS.COMPATIBILITY_DATE,
-    siteTitle: merged.siteTitle || "cf-drop",
+    siteTitle: merged.siteTitle || "cfdrop",
     language: normalizeLocale(merged.language, DEFAULT_LOCALE),
     loadedSources,
   };
@@ -241,12 +260,12 @@ export async function resolveValidAuthConfig(
 export function assertCredentials(config: ResolvedConfig): void {
   const missing: string[] = [];
   if (!config.accountId) missing.push("accountId (env: CF_ACCOUNT_ID)");
-  if (!config.apiToken) missing.push("apiToken (env: CF_API_TOKEN or `cf-drop login`)");
+  if (!config.apiToken) missing.push("apiToken (env: CF_API_TOKEN or `cfdrop login`)");
 
   if (missing.length > 0) {
     throw new Error(
       `Missing Cloudflare credentials: ${missing.join(", ")}. ` +
-        `Run \`cf-drop login\`, \`cf-drop setup\`, or set CF_ACCOUNT_ID / CF_API_TOKEN.`,
+        `Run \`cfdrop login\`, \`cfdrop setup\`, or set CF_ACCOUNT_ID / CF_API_TOKEN.`,
     );
   }
 }

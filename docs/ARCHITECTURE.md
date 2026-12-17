@@ -37,8 +37,11 @@ flowchart LR
 | :--- | :--- | :--- |
 | **Shared** | `src/shared/` | Pure, runtime-agnostic types (`FileMetadata`, `TrackerSummary`), Web Crypto PBKDF2 helpers, MIME detection, duration/cache parsers, and locale negotiation. |
 | **Gateway Worker** | `src/worker/` | Self-contained Cloudflare Workers ES module (zero runtime imports) handling KV lookup, expiration, password auth cookies, R2 streaming, and non-blocking analytics. |
-| **Core SDK** | `src/core/` | Platform-agnostic orchestration (`uploadFile`, `deployGateway`, `listFiles`, `getFileStats`, `deleteFile`, `CloudflareClient`, `oauth.ts`, `config.ts`). Emits progress events via callbacks and accepts `Uint8Array` directly so desktop GUIs (Electron/Tauri) or Web UIs can call it cleanly. |
+| **Core SDK** | `src/core/` | Platform-agnostic orchestration (`uploadFile`, `deployGateway`, `listFiles`, `getFileStats`, `deleteFile`, `CloudflareClient`, `oauth.ts`, `config.ts`). Emits progress events via callbacks and accepts `Uint8Array` directly so desktop GUIs or Web UIs can call it cleanly. |
 | **CLI / TUI** | `src/cli/` | Thin presentation layer providing both a zero-dependency interactive TUI and scriptable CLI commands (`--json`, exit codes, clipboard, browser opener, 7-language catalogs). |
+| **Shared UI** | `src/ui/` | Unified React UI (`CfDropApp`, `tokens.css`, light/dark themes, keyboard shortcuts, global drop overlay, clipboard paste, 7-language UI). |
+| **Native Desktop** | `src/app/` | Lightweight Go backend + OS-native WebView shell (`WKWebView` / `WebView2` / `WebKitGTK`), embedding the built Gateway Worker & `@cfdrop/ui` bundle, exposing an authenticated `127.0.0.1:0` HTTP+NDJSON+SSE bridge and single-instance file forwarding while sharing `~/.config/cfdrop/`. |
+| **Web / Legacy Desktop** | `src/web/`, `apps/desktop/` | Localhost Web GUI server and legacy Electron wrapper sharing `@cfdrop/ui` and `src/core/`. |
 
 ## Storage Schema
 
@@ -50,7 +53,8 @@ flowchart LR
 ### Cloudflare Workers KV (`META_KV`)
 | Key Pattern | Value | Notes |
 | :--- | :--- | :--- |
-| `meta:<slug>` | JSON `FileMetadata` | Contains `r2Key`, `fileName`, `contentType`, `size`, `cacheControl`, optional `expiresAt`, optional `passwordHash`, `trackingEnabled`. |
+| `meta:<slug>` | JSON `FileMetadata` | Contains `storage` (`"r2"` or `"kv"`), `r2Key`, optional `kvBlobKey`, `fileName`, `contentType`, `size`, `cacheControl`, optional `expiresAt`, optional `passwordHash`, `trackingEnabled`. |
+| `blob:<slug>` | Binary payload (`Uint8Array`) | Used automatically in KV fallback mode when R2 is not enabled on the user's account (`<= 25 MiB`). Coexists seamlessly with R2-backed files. |
 | `track:event:<slug>:<ts>-<rand>` | JSON `TrackerEvent` | Collision-free per-hit event log with 30-day KV `expirationTtl`. |
 | `track:summary:<slug>` | JSON `TrackerSummary` | Best-effort aggregated view count, country histogram, and latest 20 accesses. For high-concurrency analytics, swap `recordAccess` to Cloudflare Analytics Engine or D1. |
 
@@ -58,7 +62,7 @@ flowchart LR
 
 - **Zero External Servers**: Files, passwords, API tokens, and OAuth tokens are never routed through any third-party backend.
 - **Local Secret Isolation**:
-  - OAuth access & refresh tokens are persisted exclusively in `~/.config/cf-drop/oauth-tokens.json` (`chmod 0600`), separate from project `.cf-droprc.json`.
+  - OAuth access & refresh tokens are persisted exclusively in `~/.config/cfdrop/oauth-tokens.json` (`chmod 0600`), separate from project `.cfdroprc.json`.
   - When `authMode === "oauth"`, saving config never writes transient OAuth access tokens into project config files.
 - **Password Protection**:
   - Passwords are hashed client-side using **PBKDF2-SHA256** (`100,000` iterations, 16-byte random salt per file) before being written to KV. Plaintext passwords are never stored.

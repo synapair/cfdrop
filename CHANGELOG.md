@@ -17,7 +17,7 @@ All notable changes to this project will be documented in this file.
   - Layered configuration loader (`CLI > Env > Project > Global > Defaults`).
   - Cloudflare OAuth 2.0 authentication (`oauth.ts`) supporting Browser PKCE (RFC 7636), Device Authorization Grant (RFC 8628), OIDC discovery, automatic silent refresh, token revocation, and Account ID auto-discovery.
 - **Interactive & Direct CLI** (`src/cli/`):
-  - Zero-dependency TUI dashboard launched with `cf-drop` (post-launch guided setup, settings editor, drag-and-drop upload wizard, file manager with country bar charts, Gateway deploy/health check, live language switching).
+  - Zero-dependency TUI dashboard launched with `cfdrop` (post-launch guided setup, settings editor, drag-and-drop upload wizard, file manager with country bar charts, Gateway deploy/health check, live language switching).
   - Full direct CLI subcommands: `login`, `logout`, `whoami`, `setup`, `upload`, `deploy`, `list`, `stats`, `delete`, `config` with `--json` support and cross-platform clipboard copy.
   - Multi-language UI (English default + Japanese, Simplified Chinese, Korean, Spanish, French, German).
 - **Cross-OS Standalone Binaries** (`scripts/build-binaries.mjs`):

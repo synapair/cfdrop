@@ -70,7 +70,7 @@ describe("cli/i18n catalogs", () => {
     await runCli(["--help"], {
       isTTY: false,
       env: {},
-      globalConfigPath: "/nonexistent/cf-drop-config.json",
+      globalConfigPath: "/nonexistent/cfdrop-config.json",
       stdout: (s) => enOut.push(s),
     });
     assert.match(enOut.join("\n"), /Usage:/);
@@ -81,7 +81,7 @@ describe("cli/i18n catalogs", () => {
     await runCli(["--help", "--lang", "fr"], {
       isTTY: false,
       env: {},
-      globalConfigPath: "/nonexistent/cf-drop-config.json",
+      globalConfigPath: "/nonexistent/cfdrop-config.json",
       stdout: (s) => frOut.push(s),
     });
     assert.match(frOut.join("\n"), /Utilisation :/);
@@ -91,7 +91,7 @@ describe("cli/i18n catalogs", () => {
     await runCli(["--help"], {
       isTTY: false,
       env: { CF_DROP_LANG: "es" },
-      globalConfigPath: "/nonexistent/cf-drop-config.json",
+      globalConfigPath: "/nonexistent/cfdrop-config.json",
       stdout: (s) => esOut.push(s),
     });
     assert.match(esOut.join("\n"), /Uso:/);

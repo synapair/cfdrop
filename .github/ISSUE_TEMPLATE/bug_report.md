@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a bug or unexpected behavior in cf-drop
+about: Report a bug or unexpected behavior in cfdrop
 title: "[Bug] "
 labels: bug
 ---
@@ -16,5 +16,5 @@ A clear and concise description of what went wrong.
 ## Environment
 - OS & Architecture (e.g. macOS arm64, Ubuntu x64, Windows x64):
 - Installation method (Standalone binary / Node.js):
-- `cf-drop --version`:
+- `cfdrop --version`:
 - Auth mode (OAuth PKCE / OAuth Device Code / Static API Token):

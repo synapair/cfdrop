@@ -6,10 +6,12 @@ import { describe, it } from "node:test";
 import { runCli } from "../src/cli/index.ts";
 import {
   CloudflareClient,
+  KV_MAX_BLOB_BYTES,
   deleteFile,
   generateGatewayWorker,
   listFiles,
   loadConfig,
+  uploadFile,
 } from "../src/core/index.ts";
 import type { FileMetadata } from "../src/shared/types.ts";
 
@@ -107,7 +109,12 @@ function createMockCloudflareFetch() {
       }
       const map = state.kvValues.get(nsId)!;
       if (method === "PUT") {
-        map.set(key, String(init?.body ?? ""));
+        const raw = init?.body;
+        const text =
+          raw instanceof Uint8Array
+            ? new TextDecoder().decode(raw)
+            : String(raw ?? "");
+        map.set(key, text);
         return Response.json({ success: true, result: null });
       }
       if (method === "GET") {
@@ -183,7 +190,7 @@ describe("core/worker-generator", () => {
     assert.ok(!/^\s*import\b/m.test(bundle.jsModule), "generated bundle must not have runtime imports");
 
     // Verify generated JS is syntactically & functionally valid as a standalone ES Module
-    const tmp = await mkdtemp(join(tmpdir(), "cf-drop-mod-"));
+    const tmp = await mkdtemp(join(tmpdir(), "cfdrop-mod-"));
     try {
       const modPath = join(tmp, "gateway.mjs");
       await writeFile(modPath, bundle.jsModule, "utf8");
@@ -230,7 +237,7 @@ describe("core/worker-generator", () => {
 
 describe("core/config", () => {
   it("merges global, project, env, and override layers in strict precedence order", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "cf-drop-cfg-"));
+    const tmp = await mkdtemp(join(tmpdir(), "cfdrop-cfg-"));
     try {
       const globalPath = join(tmp, "global-config.json");
       const projectDir = join(tmp, "project");
@@ -247,7 +254,7 @@ describe("core/config", () => {
 
       await import("node:fs/promises").then((fs) => fs.mkdir(nestedDir, { recursive: true }));
       await writeFile(
-        join(projectDir, ".cf-droprc.json"),
+        join(projectDir, ".cfdroprc.json"),
         JSON.stringify({
           workerName: "worker-project",
           r2BucketName: "bucket-project",
@@ -279,7 +286,7 @@ describe("core/config", () => {
 
 describe("core + cli end-to-end upload, list, delete flow", () => {
   it("provisions resources, deploys worker, uploads password-protected tracked file, copies URL, lists and deletes", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "cf-drop-e2e-"));
+    const tmp = await mkdtemp(join(tmpdir(), "cfdrop-e2e-"));
     const sampleFile = join(tmp, "report.pdf");
     await writeFile(sampleFile, Buffer.from("%PDF-1.7 dummy content"));
 
@@ -345,7 +352,7 @@ describe("core + cli end-to-end upload, list, delete flow", () => {
       assert.equal(deployedWorker.subdomainEnabled, true);
 
       // Verify R2 object and KV metadata exist
-      const r2Obj = state.r2Objects.get("cf-drop-files")?.get("files/q4/report/report.pdf");
+      const r2Obj = state.r2Objects.get("cfdrop-files")?.get("files/q4/report/report.pdf");
       assert.ok(r2Obj);
       assert.equal(r2Obj.contentType, "application/pdf");
 
@@ -370,7 +377,95 @@ describe("core + cli end-to-end upload, list, delete flow", () => {
       const del = await deleteFile(config, "q4/report", client);
       assert.equal(del.deleted, true);
       assert.equal((await listFiles(config, client)).length, 0);
-      assert.equal(state.r2Objects.get("cf-drop-files")?.has("files/q4/report/report.pdf"), false);
+      assert.equal(state.r2Objects.get("cfdrop-files")?.has("files/q4/report/report.pdf"), false);
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("automatically falls back to Workers KV when R2 is not enabled (error 10042)", async () => {
+    const tmp = await mkdtemp(join(tmpdir(), "cfdrop-kv-fallback-"));
+    try {
+      const { state, mockFetch } = createMockCloudflareFetch();
+      const r2DisabledFetch: typeof fetch = async (input, init) => {
+        const urlStr = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        if (urlStr.includes("/r2/buckets")) {
+          return Response.json(
+            {
+              success: false,
+              errors: [{ code: 10042, message: "Please enable R2 through the Cloudflare Dashboard." }],
+            },
+            { status: 403 },
+          );
+        }
+        return mockFetch(input, init);
+      };
+
+      const client = new CloudflareClient({
+        accountId: "acc-no-r2",
+        apiToken: "tok-no-r2",
+        fetchImpl: r2DisabledFetch,
+      });
+
+      // Connection check should still pass overall with r2.notEnabled = true
+      const diag = await client.verifyConnection();
+      assert.equal(diag.ok, true);
+      assert.equal(diag.r2.ok, false);
+      assert.equal(diag.r2.notEnabled, true);
+      assert.match(diag.r2.dashboardUrl ?? "", /acc-no-r2\/r2\/overview/);
+
+      const config = await loadConfig({
+        cwd: tmp,
+        globalConfigPath: join(tmp, "none.json"),
+        oauthTokenPath: join(tmp, "none-oauth.json"),
+        env: { CF_ACCOUNT_ID: "acc-no-r2", CF_API_TOKEN: "tok-no-r2" },
+      });
+
+      const uploaded = await uploadFile(
+        config,
+        {
+          fileName: "hello.txt",
+          content: new TextEncoder().encode("Zero-friction KV fallback!"),
+          slug: "zero-friction",
+        },
+        client,
+      );
+
+      assert.equal(uploaded.storageBackend, "kv");
+      assert.equal(uploaded.r2FallbackUsed, true);
+      assert.equal(uploaded.metadata.storage, "kv");
+      assert.equal(uploaded.metadata.kvBlobKey, "blob:zero-friction");
+
+      // Worker should have been deployed cleanly WITHOUT an r2_bucket binding
+      const worker = state.workers.get("cfdrop-gateway");
+      assert.ok(worker);
+      assert.equal(
+        worker.metadata.bindings.some((b: { type: string }) => b.type === "r2_bucket"),
+        false,
+      );
+
+      // Binary payload should be present in KV and cleaned up on delete
+      const kvNsId = [...state.kvNamespaces.keys()][0]!;
+      assert.equal(
+        state.kvValues.get(kvNsId)?.get("blob:zero-friction"),
+        "Zero-friction KV fallback!",
+      );
+
+      const del = await deleteFile(config, "zero-friction", client);
+      assert.equal(del.deleted, true);
+      assert.equal(state.kvValues.get(kvNsId)?.has("blob:zero-friction"), false);
+
+      // Oversized file (> 25 MB) on KV fallback should provide direct R2 dashboard URL
+      const huge = new Uint8Array(KV_MAX_BLOB_BYTES + 1);
+      await assert.rejects(
+        () =>
+          uploadFile(
+            config,
+            { fileName: "huge.bin", content: huge, slug: "huge" },
+            client,
+          ),
+        /https:\/\/dash\.cloudflare\.com\/acc-no-r2\/r2\/overview/,
+      );
     } finally {
       await rm(tmp, { recursive: true, force: true });
     }

@@ -3,14 +3,16 @@ node_modules/
 
 # Build & binary outputs
 dist/
+src/app/dist/
+src/web/dist/
 coverage/
 *.tsbuildinfo
 *.tgz
 
 # Local secrets & user configuration (NEVER commit)
-.cf-droprc.json
-cf-drop.config.json
-!examples/cf-drop.config.json
+.cfdroprc.json
+cfdrop.config.json
+!examples/cfdrop.config.json
 oauth-tokens.json
 .env
 .env.*

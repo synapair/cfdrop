@@ -1,13 +1,18 @@
 {
-  "name": "cf-drop",
+  "name": "cfdrop",
   "version": "0.1.0",
   "description": "BYOA (Bring Your Own Account) static file hosting & sharing tool powered by Cloudflare Workers, R2, and Workers KV",
   "type": "module",
+  "workspaces": [
+    "src/ui",
+    "src/app",
+    "src/web"
+  ],
   "engines": {
     "node": ">=22.18.0"
   },
   "bin": {
-    "cf-drop": "./dist/cli/index.js"
+    "cfdrop": "./dist/cli/index.js"
   },
   "files": [
     "dist",
@@ -20,8 +25,8 @@
       "import": "./dist/core/index.js"
     },
     "./shared": {
-      "types": "./dist/shared/types.d.ts",
-      "import": "./dist/shared/types.js"
+      "types": "./dist/shared/index.d.ts",
+      "import": "./dist/shared/index.js"
     },
     "./worker": {
       "types": "./dist/worker/gateway.d.ts",
@@ -35,9 +40,17 @@
     "setup": "node src/cli/index.ts setup",
     "clean": "rm -rf dist",
     "build": "tsc -p tsconfig.build.json && chmod +x dist/cli/index.js",
+    "build:web": "npm run build --workspace=@cfdrop/web",
+    "build:app": "npm run build --workspace=@cfdrop/app",
+    "build:all": "npm run build && npm run build:web && npm run build:app",
+    "dev:web": "npm run dev --workspace=@cfdrop/web",
+    "web": "npm run start --workspace=@cfdrop/web",
+    "app": "npm run start --workspace=@cfdrop/app",
     "build:bin": "node scripts/build-binaries.mjs",
     "test": "node --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "test:app": "npm run test --workspace=@cfdrop/app",
+    "typecheck": "tsc --noEmit",
+    "typecheck:all": "tsc --noEmit && npm run typecheck --workspace=@cfdrop/ui && npm run typecheck --workspace=@cfdrop/web && npm run typecheck --workspace=@cfdrop/app"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250101.0",

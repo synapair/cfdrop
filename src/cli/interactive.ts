@@ -1,7 +1,7 @@
 /**
- * Interactive TUI flows for cf-drop.
+ * Interactive TUI flows for cfdrop.
  *
- * Allows users to launch `cf-drop` directly with no flags and configure
+ * Allows users to launch `cfdrop` directly with no flags and configure
  * language, Cloudflare credentials, resource names, defaults, uploads,
  * file management, and Gateway Worker deployments interactively.
  */
@@ -20,6 +20,8 @@ import {
   generateGatewayWorker,
   getFileStats,
   getGlobalConfigPath,
+  getR2DashboardUrl,
+  isR2NotEnabledError,
   listFiles,
   loadConfig,
   loginWithBrowserPkce,
@@ -110,12 +112,18 @@ function buildStatusLine(config: ResolvedConfig, t: Translator): string {
   )}`;
 }
 
-function formatErrorBox(error: unknown, t: Translator): string {
+function formatErrorBox(error: unknown, t: Translator, accountId?: string): string {
   const lines: string[] = [];
   if (error instanceof CloudflareApiError) {
     lines.push(`${style.red(t("common.cfApiError"))} (HTTP ${error.status})`);
     lines.push(error.message);
-    if (error.status === 401 || error.status === 403) {
+    if (isR2NotEnabledError(error)) {
+      const url = accountId
+        ? getR2DashboardUrl(accountId)
+        : "https://dash.cloudflare.com/";
+      lines.push("");
+      lines.push(style.yellow(t("common.r2NotEnabledHint", { url })));
+    } else if (error.status === 401 || error.status === 403) {
       lines.push("");
       lines.push(style.yellow(t("common.permissionHint")));
     }
@@ -128,7 +136,7 @@ function formatErrorBox(error: unknown, t: Translator): string {
 function toConfigFilePayload(config: ResolvedConfig): CfDropConfigFile {
   return {
     accountId: config.accountId || undefined,
-    // Only persist static API token; OAuth access/refresh tokens live in `~/.config/cf-drop/oauth-tokens.json`.
+    // Only persist static API token; OAuth access/refresh tokens live in `~/.config/cfdrop/oauth-tokens.json`.
     ...(config.authMode === "api-token" && config.apiToken ? { apiToken: config.apiToken } : {}),
     ...(config.oauth.clientId
       ? {
@@ -136,7 +144,6 @@ function toConfigFilePayload(config: ResolvedConfig): CfDropConfigFile {
             clientId: config.oauth.clientId,
             ...(config.oauth.clientSecret ? { clientSecret: config.oauth.clientSecret } : {}),
             redirectUri: config.oauth.redirectUri,
-            scopes: config.oauth.scopes,
             issuerUrl: config.oauth.issuerUrl,
           },
         }
@@ -226,16 +233,22 @@ async function runConnectionDiagnostics(
         ? `${style.green("✔")} Cloudflare R2      ${style.gray(
             t("conn.r2Count", { count: check.r2.count ?? 0 }),
           )}`
-        : `${style.red("✖")} Cloudflare R2      ${style.red(
-            check.r2.error ?? t("conn.missingPerm"),
-          )}`,
+        : check.r2.notEnabled
+          ? `${style.yellow("⚠")} Cloudflare R2      ${style.yellow(
+              t("conn.r2NotEnabledFallback", {
+                url: check.r2.dashboardUrl ?? getR2DashboardUrl(config.accountId),
+              }),
+            )}`
+          : `${style.red("✖")} Cloudflare R2      ${style.red(
+              check.r2.error ?? t("conn.missingPerm"),
+            )}`,
     ];
     print("");
     print(renderBox(t("conn.title"), lines, { accent: check.ok ? "green" : "red" }));
     return check.ok;
   } catch (err: unknown) {
     spinner.fail(t("conn.failed"));
-    print(formatErrorBox(err, t));
+    print(formatErrorBox(err, t, config.accountId));
     return false;
   }
 }
@@ -251,7 +264,7 @@ export interface RunOAuthLoginOptions {
   clientId?: string;
   /** Skip auto-opening system browser in PKCE flow. */
   noBrowser?: boolean;
-  /** Persist discovered accountId & clientId to global config automatically (used by `cf-drop login`). */
+  /** Persist discovered accountId & clientId to global config automatically (used by `cfdrop login`). */
   autoSaveConfig?: boolean;
 }
 
@@ -577,7 +590,7 @@ export async function runGuidedSetupWizard(
       {
         value: "project",
         label: t("setup.saveProject"),
-        hint: join(ctx.cwd ?? process.cwd(), ".cf-droprc.json"),
+        hint: join(ctx.cwd ?? process.cwd(), ".cfdroprc.json"),
       },
       {
         value: "memory",
@@ -590,7 +603,7 @@ export async function runGuidedSetupWizard(
     const targetPath =
       saveScope === "global"
         ? (ctx.globalConfigPath ?? getGlobalConfigPath(ctx.env))
-        : join(ctx.cwd ?? process.cwd(), ".cf-droprc.json");
+        : join(ctx.cwd ?? process.cwd(), ".cfdroprc.json");
     await saveConfigFile(targetPath, toConfigFilePayload(updated));
     updated.loadedSources = Array.from(new Set([...updated.loadedSources, targetPath]));
     print(
@@ -849,7 +862,7 @@ export async function runSettingsMenu(
           message: t("settings.siteTitlePrompt"),
           defaultValue: config.siteTitle,
           emptyLabel: t("common.empty"),
-          transform: (v) => v.trim() || "cf-drop",
+          transform: (v) => v.trim() || "cfdrop",
         });
         dirty = true;
       } else if (choice === "defaults") {
@@ -903,7 +916,7 @@ export async function runSettingsMenu(
       if (err instanceof PromptCancelledError) {
         print(`  ${style.gray(t("common.cancelled"))}`);
       } else {
-        print(formatErrorBox(err, t));
+        print(formatErrorBox(err, t, config.accountId));
         await pressAnyKey(t("common.pressAnyKey"));
       }
     }
@@ -916,7 +929,7 @@ async function promptSaveConfig(
   ctx: InteractiveContext,
 ): Promise<boolean> {
   const globalPath = ctx.globalConfigPath ?? getGlobalConfigPath(ctx.env);
-  const projectPath = join(ctx.cwd ?? process.cwd(), ".cf-droprc.json");
+  const projectPath = join(ctx.cwd ?? process.cwd(), ".cfdroprc.json");
 
   const target = await selectPrompt<"global" | "project">({
     message: t("settings.saveTargetPrompt"),
@@ -1140,6 +1153,13 @@ async function runUploadWizard(
     const clipboardFn = ctx.copyClipboard ?? copyToClipboard;
     const copied = await clipboardFn(result.publicUrl);
 
+    const storageLabel =
+      result.storageBackend === "r2"
+        ? t("upload.storageR2")
+        : result.r2FallbackUsed
+          ? style.yellow(t("upload.storageKvFallback"))
+          : t("upload.storageKv");
+
     const summaryRows: Array<[string, string]> = [
       [
         t("upload.labelPublicUrl"),
@@ -1148,6 +1168,7 @@ async function runUploadWizard(
         }`,
       ],
       [t("upload.labelFile"), `${result.metadata.fileName} (${formatBytes(result.metadata.size)})`],
+      [t("upload.labelStorage"), storageLabel],
       [t("upload.labelCache"), result.effectiveCacheControl],
     ];
     if (result.metadata.expiresAt) {
@@ -1165,7 +1186,7 @@ async function runUploadWizard(
     print(renderBox(t("upload.doneTitle"), renderKeyValue(summaryRows), { accent: "green" }));
   } catch (err) {
     spinner.fail(t("upload.failed"));
-    print(formatErrorBox(err, t));
+    print(formatErrorBox(err, t, config.accountId));
   }
 
   await pressAnyKey(t("common.pressAnyKey"));
@@ -1200,7 +1221,7 @@ async function runFileManager(
       spinner.stop();
     } catch (err) {
       spinner.fail(t("files.loadFailed"));
-      print(formatErrorBox(err, t));
+      print(formatErrorBox(err, t, config.accountId));
       await pressAnyKey(t("common.pressAnyKey"));
       return;
     }
@@ -1341,7 +1362,7 @@ async function runFileManager(
         }
       } catch (err) {
         statsSpinner.fail(t("files.statsFailed"));
-        print(formatErrorBox(err, t));
+        print(formatErrorBox(err, t, config.accountId));
       }
       await pressAnyKey(t("common.pressAnyKey"));
     } else if (action === "delete") {
@@ -1360,7 +1381,7 @@ async function runFileManager(
         }
       } catch (err) {
         if (!(err instanceof PromptCancelledError)) {
-          print(formatErrorBox(err, t));
+          print(formatErrorBox(err, t, config.accountId));
           await pressAnyKey(t("common.pressAnyKey"));
         }
       }
@@ -1393,18 +1414,22 @@ async function executeDeployWithSpinner(
         t("gateway.deployTitle"),
         renderKeyValue([
           [t("settings.labelWorker"), result.workerName],
-          ["Gateway URL", style.cyan(result.workerBaseUrl)],
+          [t("gateway.labelUrl"), style.cyan(result.workerBaseUrl)],
           [
-            "KV Namespace",
+            t("gateway.labelKv"),
             `${result.kvNamespaceTitle} (${result.kvNamespaceId})${
               result.created.kvNamespace ? ` ${style.badgeGreen(t("common.createdBadge"))}` : ""
             }`,
           ],
           [
-            t("settings.labelR2"),
-            `${result.r2BucketName}${
-              result.created.r2Bucket ? ` ${style.badgeGreen(t("common.createdBadge"))}` : ""
-            }`,
+            t("upload.labelStorage"),
+            result.storageBackend === "r2"
+              ? `${result.r2BucketName}${
+                  result.created.r2Bucket ? ` ${style.badgeGreen(t("common.createdBadge"))}` : ""
+                }`
+              : result.r2FallbackUsed
+                ? style.yellow(t("upload.storageKvFallback"))
+                : t("upload.storageKv"),
           ],
         ]),
         { accent: "green" },
@@ -1412,7 +1437,7 @@ async function executeDeployWithSpinner(
     );
   } catch (err) {
     spinner.fail(t("gateway.deployFailed"));
-    print(formatErrorBox(err, t));
+    print(formatErrorBox(err, t, config.accountId));
   }
 }
 
@@ -1497,7 +1522,7 @@ async function runGatewayMenu(
       }
     } catch (err) {
       spinner.fail(t("gateway.healthFail"));
-      print(formatErrorBox(err, t));
+      print(formatErrorBox(err, t, config.accountId));
     }
     await pressAnyKey(t("common.pressAnyKey"));
   } else if (action === "emit") {
@@ -1520,7 +1545,7 @@ async function runGatewayMenu(
       await pressAnyKey(t("common.pressAnyKey"));
     } catch (err) {
       if (!(err instanceof PromptCancelledError)) {
-        print(formatErrorBox(err, t));
+        print(formatErrorBox(err, t, config.accountId));
         await pressAnyKey(t("common.pressAnyKey"));
       }
     }
@@ -1540,7 +1565,14 @@ export async function runInteractiveApp(ctx: InteractiveContext = {}): Promise<n
   });
 
   let t = createTranslator(config.language);
-  print(renderBanner(DEFAULTS.GATEWAY_VERSION, buildStatusLine(config, t), t("banner.tagline")));
+  print(
+    renderBanner(
+      DEFAULTS.GATEWAY_VERSION,
+      buildStatusLine(config, t),
+      t("banner.tagline"),
+      t("banner.title"),
+    ),
+  );
 
   // First-run onboarding prompt if credentials are missing
   if (!hasCredentials(config)) {
@@ -1560,7 +1592,7 @@ export async function runInteractiveApp(ctx: InteractiveContext = {}): Promise<n
         print(`\n  ${style.gray(t("common.goodbye"))}\n`);
         return 0;
       }
-      print(formatErrorBox(err, t));
+      print(formatErrorBox(err, t, config.accountId));
     }
   }
 
@@ -1641,7 +1673,12 @@ export async function runInteractiveApp(ctx: InteractiveContext = {}): Promise<n
         config = await runSettingsMenu(config, ctx);
         t = createTranslator(config.language);
         print(
-          renderBanner(DEFAULTS.GATEWAY_VERSION, buildStatusLine(config, t), t("banner.tagline")),
+          renderBanner(
+            DEFAULTS.GATEWAY_VERSION,
+            buildStatusLine(config, t),
+            t("banner.tagline"),
+            t("banner.title"),
+          ),
         );
       } else if (menuChoice === "language") {
         const nextLang = await promptLanguagePicker(config.language, t);
@@ -1664,7 +1701,12 @@ export async function runInteractiveApp(ctx: InteractiveContext = {}): Promise<n
             await promptSaveConfig(config, t, ctx);
           }
           print(
-            renderBanner(DEFAULTS.GATEWAY_VERSION, buildStatusLine(config, t), t("banner.tagline")),
+            renderBanner(
+              DEFAULTS.GATEWAY_VERSION,
+              buildStatusLine(config, t),
+              t("banner.tagline"),
+              t("banner.title"),
+            ),
           );
         }
       }
@@ -1672,7 +1714,7 @@ export async function runInteractiveApp(ctx: InteractiveContext = {}): Promise<n
       if (err instanceof PromptCancelledError) {
         print(`  ${style.gray(t("common.returnedMain"))}`);
       } else {
-        print(formatErrorBox(err, t));
+        print(formatErrorBox(err, t, config.accountId));
         await pressAnyKey(t("common.pressAnyKey"));
       }
     }

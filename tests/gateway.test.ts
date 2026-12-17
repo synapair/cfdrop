@@ -13,22 +13,30 @@ import gateway from "../src/worker/gateway.ts";
 import type { GatewayEnv } from "../src/worker/gateway.ts";
 
 class InMemoryKV implements KVNamespaceLike {
-  store = new Map<string, string>();
+  store = new Map<string, Uint8Array>();
 
   async get(key: string, type?: "text"): Promise<string | null>;
   async get<T = unknown>(key: string, type: "json"): Promise<T | null>;
-  async get(key: string, type?: "text" | "json"): Promise<unknown> {
+  async get(key: string, type: "arrayBuffer"): Promise<ArrayBuffer | null>;
+  async get(key: string, type?: "text" | "json" | "arrayBuffer"): Promise<unknown> {
     const val = this.store.get(key) ?? null;
     if (val === null) return null;
-    return type === "json" ? JSON.parse(val) : val;
+    if (type === "arrayBuffer") {
+      const copy = new Uint8Array(val.byteLength);
+      copy.set(val);
+      return copy.buffer;
+    }
+    const text = new TextDecoder().decode(val);
+    return type === "json" ? JSON.parse(text) : text;
   }
 
   async put(key: string, value: string | ArrayBuffer | ArrayBufferView): Promise<void> {
     if (typeof value === "string") {
-      this.store.set(key, value);
+      this.store.set(key, new TextEncoder().encode(value));
+    } else if (value instanceof ArrayBuffer) {
+      this.store.set(key, new Uint8Array(value));
     } else {
-      const view = value instanceof ArrayBuffer ? new Uint8Array(value) : new Uint8Array(value.buffer);
-      this.store.set(key, new TextDecoder().decode(view));
+      this.store.set(key, new Uint8Array(value.buffer, value.byteOffset, value.byteLength));
     }
   }
 
@@ -361,5 +369,40 @@ describe("worker/gateway", () => {
 
     const eventKeys = await kv.list({ prefix: `${KV_PREFIX.TRACK_EVENT}tracked-file:` });
     assert.equal(eventKeys.keys.length, 1);
+  });
+
+  it("serves files stored in Workers KV fallback mode even without an R2 binding", async () => {
+    const { env, kv, ctx } = createTestEnv();
+    env.FILES_BUCKET = undefined;
+
+    const payload = new TextEncoder().encode("Served directly from Workers KV!");
+    const meta: FileMetadata = {
+      slug: "kv-note",
+      storage: "kv",
+      r2Key: "files/kv-note/note.txt",
+      kvBlobKey: `${KV_PREFIX.BLOB}kv-note`,
+      fileName: "note.txt",
+      contentType: "text/plain; charset=utf-8",
+      size: payload.byteLength,
+      cacheControl: "public, max-age=3600",
+      trackingEnabled: false,
+      createdAt: new Date().toISOString(),
+    };
+    await kv.put(`${KV_PREFIX.META}kv-note`, JSON.stringify(meta));
+    await kv.put(meta.kvBlobKey!, payload);
+
+    const res = await gateway.fetch(makeRequest("https://drop.workers.dev/kv-note"), env, ctx);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("Content-Type"), "text/plain; charset=utf-8");
+    assert.equal(res.headers.get("Cache-Control"), "public, max-age=3600");
+    assert.equal(await res.text(), "Served directly from Workers KV!");
+
+    const headRes = await gateway.fetch(
+      makeRequest("https://drop.workers.dev/kv-note", { method: "HEAD" }),
+      env,
+      ctx,
+    );
+    assert.equal(headRes.status, 200);
+    assert.equal(headRes.headers.get("Content-Length"), String(payload.byteLength));
   });
 });

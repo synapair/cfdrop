@@ -22,7 +22,11 @@ export const CF_OAUTH_DEFAULTS = {
   ISSUER_URL: "https://dash.cloudflare.com",
   REDIRECT_URI: "http://127.0.0.1:8976/oauth/callback",
   SCOPES: [
+    // NOTE: The bundled OAuth client is only allowed to request `workers-scripts.edit`.
+    // Requesting `workers-scripts.write` fails with `invalid_scope` on dash.cloudflare.com.
     "workers-scripts.edit",
+    // `workers-scripts.edit` alone cannot create a brand-new Worker script (HTTP 403 on first deploy).
+    "workers-scripts.admin",
     "workers-kv-storage.write",
     "workers-r2-bucket-item.write",
     "workers-r2.write",
@@ -111,7 +115,7 @@ const textEncoder = new TextEncoder();
 export function getOAuthTokenPath(env: NodeJS.ProcessEnv = process.env): string {
   const xdgConfigHome = env.XDG_CONFIG_HOME?.trim();
   const baseDir = xdgConfigHome || join(homedir(), ".config");
-  return join(baseDir, "cf-drop", "oauth-tokens.json");
+  return join(baseDir, "cfdrop", "oauth-tokens.json");
 }
 
 export async function loadOAuthTokens(filePath: string): Promise<OAuthTokenSet | null> {
@@ -319,16 +323,36 @@ function callbackHtml(success: boolean, message: string): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>cf-drop OAuth</title>
+  <title>cfdrop OAuth</title>
   <style>
-    body { margin:0; min-height:100vh; display:grid; place-items:center; background:#0f172a; color:#e2e8f0;
-           font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; padding:1.5rem; }
-    .card { max-width:440px; width:100%; background:#1e293b; border:1px solid #334155; border-radius:12px;
-            padding:2rem; text-align:center; box-shadow:0 20px 40px rgba(0,0,0,.35); }
+    :root {
+      color-scheme: dark light;
+      --bg-canvas: #090d14;
+      --bg-surface: #131b29;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg-canvas: #f4f6fa;
+        --bg-surface: #ffffff;
+        --border-subtle: #e2e8f0;
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg-canvas); color:var(--text-primary);
+           font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; padding:24px; -webkit-font-smoothing:antialiased; }
+    .card { max-width:420px; width:100%; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:16px;
+            padding:28px; text-align:center; box-shadow:var(--shadow); }
     .dot { width:48px; height:48px; border-radius:999px; background:${accent}22; border:2px solid ${accent};
-           color:${accent}; display:grid; place-items:center; font-size:1.5rem; margin:0 auto 1rem; }
-    h1 { margin:0 0 .5rem; font-size:1.25rem; color:#f8fafc; }
-    p { margin:0; font-size:.92rem; color:#94a3b8; line-height:1.5; }
+           color:${accent}; display:grid; place-items:center; font-size:1.5rem; margin:0 auto 16px; }
+    h1 { margin:0 0 8px; font-size:18px; font-weight:700; letter-spacing:-0.02em; color:var(--text-primary); }
+    p { margin:0; font-size:13.5px; color:var(--text-secondary); line-height:1.5; }
   </style>
 </head>
 <body>
@@ -454,7 +478,7 @@ export async function loginWithBrowserPkce(
         res.end(
           callbackHtml(
             true,
-            "You are now signed in to cf-drop. You can close this browser tab and return to your terminal.",
+            "You are now signed in to cfdrop. You can close this browser tab and return to your terminal.",
           ),
         );
         finishWithResult(tokenSet);
@@ -708,10 +732,10 @@ export async function refreshOAuthTokens(
   } = {},
 ): Promise<OAuthTokenSet> {
   if (!tokens.refreshToken) {
-    throw new Error("OAuth access token expired and no refresh_token is available. Please run `cf-drop login`.");
+    throw new Error("OAuth access token expired and no refresh_token is available. Please run `cfdrop login`.");
   }
   if (!tokens.clientId) {
-    throw new Error("OAuth clientId is missing from token session. Please run `cf-drop login`.");
+    throw new Error("OAuth clientId is missing from token session. Please run `cfdrop login`.");
   }
 
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
@@ -739,7 +763,7 @@ export async function refreshOAuthTokens(
   const raw = (await res.json()) as RawTokenResponse;
   if (!res.ok || raw.error) {
     throw new Error(
-      `Failed to refresh OAuth token: ${raw.error_description || raw.error || res.status}. Please run \`cf-drop login\`.`,
+      `Failed to refresh OAuth token: ${raw.error_description || raw.error || res.status}. Please run \`cfdrop login\`.`,
     );
   }
 

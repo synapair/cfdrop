@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest a new feature, language, or improvement for cf-drop
+about: Suggest a new feature, language, or improvement for cfdrop
 title: "[Feature] "
 labels: enhancement
 ---

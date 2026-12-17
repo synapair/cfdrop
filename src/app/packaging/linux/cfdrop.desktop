@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=cfdrop
+Comment=Drop files onto Cloudflare R2/KV and get shareable short URLs
+Exec=cfdrop %F
+Icon=cfdrop
+Terminal=false
+Type=Application
+Categories=Utility;Network;FileTransfer;
+StartupNotify=true
+StartupWMClass=cfdrop
+MimeType=application/octet-stream;

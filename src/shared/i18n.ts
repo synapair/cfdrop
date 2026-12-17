@@ -102,3 +102,44 @@ export function interpolate(
     key in params ? String(params[key]) : `{${key}}`,
   );
 }
+
+/**
+ * Detect preferred locale from an ordered list of language tags (e.g. `navigator.languages`
+ * or `Intl.DateTimeFormat().resolvedOptions().locale`), falling back to `fallback`.
+ */
+export function detectPreferredLocale(
+  candidates: readonly (string | undefined | null)[],
+  fallback: Locale = DEFAULT_LOCALE,
+): Locale {
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    const cleaned = candidate.trim().toLowerCase().replace(/_/g, "-");
+    if (!cleaned) continue;
+    if (SUPPORTED_SET.has(cleaned)) return cleaned as Locale;
+    const primary = cleaned.split("-")[0]!;
+    if (SUPPORTED_SET.has(primary)) return primary as Locale;
+  }
+  return fallback;
+}
+
+export type CatalogTranslator<K extends string> = (
+  key: K,
+  params?: Record<string, string | number>,
+) => string;
+
+/**
+ * Generic typed translator factory shared by CLI, Desktop GUI, and Web App.
+ * Automatically falls back to the English (`en`) catalog if a key is missing.
+ */
+export function createCatalogTranslator<T extends Record<string, string>>(
+  catalogs: Record<Locale, T>,
+  locale?: string | null,
+): CatalogTranslator<Extract<keyof T, string>> {
+  const resolved = normalizeLocale(locale, DEFAULT_LOCALE);
+  const messages = catalogs[resolved];
+  const fallbackMessages = catalogs[DEFAULT_LOCALE];
+  return (key, params) => {
+    const template = messages[key] ?? fallbackMessages[key] ?? String(key);
+    return interpolate(template, params);
+  };
+}

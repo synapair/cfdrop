@@ -8,6 +8,6 @@
     "declarationMap": true,
     "sourceMap": true
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["tests/**/*.ts"]
+  "include": ["src/cli/**/*.ts", "src/core/**/*.ts", "src/shared/**/*.ts", "src/worker/**/*.ts"],
+  "exclude": ["tests/**/*.ts", "src/app/**", "src/web/**", "src/ui/**"]
 }

@@ -5,9 +5,9 @@
     "clientId": "bb129fa485d56e71cbb9cec02abfdf03",
     "redirectUri": "http://127.0.0.1:8976/oauth/callback"
   },
-  "workerName": "cf-drop-gateway",
-  "r2BucketName": "cf-drop-files",
-  "kvNamespaceTitle": "cf-drop-meta",
+  "workerName": "cfdrop-gateway",
+  "r2BucketName": "cfdrop-files",
+  "kvNamespaceTitle": "cfdrop-meta",
   "defaultCache": "1h",
   "defaultTrack": false,
   "language": "en",

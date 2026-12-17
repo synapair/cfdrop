@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cross-platform standalone executable builder for cf-drop.
+ * Cross-platform standalone executable builder for cfdrop.
  *
  * Steps:
  *   1. Compiles TypeScript (`tsc -p tsconfig.build.json`) to produce `dist/worker/gateway.js`
@@ -25,11 +25,11 @@ const COMPILED_GATEWAY_PATH = join(ROOT, "dist", "worker", "gateway.js");
 const ENTRY_PATH = join(ROOT, "src", "cli", "bin-entry.ts");
 
 const ALL_TARGETS = [
-  { id: "darwin-arm64", bunTarget: "bun-darwin-arm64", outFile: "cf-drop-darwin-arm64" },
-  { id: "darwin-x64", bunTarget: "bun-darwin-x64", outFile: "cf-drop-darwin-x64" },
-  { id: "linux-x64", bunTarget: "bun-linux-x64", outFile: "cf-drop-linux-x64" },
-  { id: "linux-arm64", bunTarget: "bun-linux-arm64", outFile: "cf-drop-linux-arm64" },
-  { id: "windows-x64", bunTarget: "bun-windows-x64", outFile: "cf-drop-windows-x64.exe" },
+  { id: "darwin-arm64", bunTarget: "bun-darwin-arm64", outFile: "cfdrop-darwin-arm64" },
+  { id: "darwin-x64", bunTarget: "bun-darwin-x64", outFile: "cfdrop-darwin-x64" },
+  { id: "linux-x64", bunTarget: "bun-linux-x64", outFile: "cfdrop-linux-x64" },
+  { id: "linux-arm64", bunTarget: "bun-linux-arm64", outFile: "cfdrop-linux-arm64" },
+  { id: "windows-x64", bunTarget: "bun-windows-x64", outFile: "cfdrop-windows-x64.exe" },
 ];
 
 function findLocalBin(name) {

@@ -125,7 +125,7 @@ export function normalizeSlug(raw: string): string {
       `Invalid slug "${raw}". Avoid "..", backslashes, whitespace, "?", "#", and "%".`,
     );
   }
-  if (trimmed.startsWith("_cf-drop/") || trimmed === "_health") {
+  if (trimmed.startsWith("_cfdrop/") || trimmed === "_health") {
     throw new Error(`Slug "${raw}" uses a reserved gateway path prefix.`);
   }
   return trimmed;

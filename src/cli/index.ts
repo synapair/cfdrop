@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * cf-drop CLI entrypoint.
+ * cfdrop CLI entrypoint.
  *
  * Dual-mode, multi-language design (default: English `en`, plus `ja`, `zh`, `ko`, `es`, `fr`, `de`):
- * - Interactive TUI mode: Run `cf-drop` with no arguments (or `cf-drop setup`) in a TTY
+ * - Interactive TUI mode: Run `cfdrop` with no arguments (or `cfdrop setup`) in a TTY
  *   to configure language, Cloudflare credentials/resources after launch, upload files via wizard,
  *   browse/manage uploaded files, view country bar-chart stats, and deploy the Gateway Worker.
- * - Direct command mode: Pass subcommands & flags (`cf-drop upload ...`, `--lang ja`, `--json`, etc.)
+ * - Direct command mode: Pass subcommands & flags (`cfdrop upload ...`, `--lang ja`, `--json`, etc.)
  *   for fast scripting, CI pipelines, and power-user workflows.
  */
 
@@ -22,6 +22,8 @@ import {
   generateGatewayWorker,
   getFileStats,
   getGlobalConfigPath,
+  getR2DashboardUrl,
+  isR2NotEnabledError,
   listFiles,
   loadConfig,
   logoutOAuth,
@@ -29,7 +31,7 @@ import {
   saveConfigFile,
   uploadFileFromPath,
 } from "../core/index.ts";
-import type { CloudflareClient, Locale, ProgressEvent } from "../core/index.ts";
+import type { CloudflareClient, Locale, ProgressEvent, StorageMode } from "../core/index.ts";
 import { copyToClipboard } from "./clipboard.ts";
 import { createTranslator } from "./i18n/index.ts";
 import type { Translator } from "./i18n/index.ts";
@@ -57,22 +59,23 @@ function buildHelpText(t: Translator): string {
     DEFAULTS.GATEWAY_VERSION,
     style.gray(t("banner.helpHint")),
     t("banner.tagline"),
+    t("banner.title"),
   );
   const locales = SUPPORTED_LOCALES.join(", ");
   return `${banner}
 ${style.bold(t("help.usageHeader"))}
-  ${style.brand("cf-drop")}                              ${t("help.cmdInteractive")}
-  ${style.brand("cf-drop login")} [--device]             ${t("help.cmdLogin")}
-  ${style.brand("cf-drop logout")}                       ${t("help.cmdLogout")}
-  ${style.brand("cf-drop whoami")}                       ${t("help.cmdWhoami")}
-  ${style.brand("cf-drop setup")}                        ${t("help.cmdSetup")}
-  ${style.brand("cf-drop upload")} <file> [options]      ${t("help.cmdUpload")}
-  ${style.brand("cf-drop")} <file> [options]             ${t("help.cmdShorthand")}
-  ${style.brand("cf-drop deploy")} [options]             ${t("help.cmdDeploy")}
-  ${style.brand("cf-drop list")} [options]               ${t("help.cmdList")}
-  ${style.brand("cf-drop stats")} <slug> [options]       ${t("help.cmdStats")}
-  ${style.brand("cf-drop delete")} <slug> [options]      ${t("help.cmdDelete")}
-  ${style.brand("cf-drop config")} [show|init] [options] ${t("help.cmdConfig")}
+  ${style.brand("cfdrop")}                              ${t("help.cmdInteractive")}
+  ${style.brand("cfdrop login")} [--device]             ${t("help.cmdLogin")}
+  ${style.brand("cfdrop logout")}                       ${t("help.cmdLogout")}
+  ${style.brand("cfdrop whoami")}                       ${t("help.cmdWhoami")}
+  ${style.brand("cfdrop setup")}                        ${t("help.cmdSetup")}
+  ${style.brand("cfdrop upload")} <file> [options]      ${t("help.cmdUpload")}
+  ${style.brand("cfdrop")} <file> [options]             ${t("help.cmdShorthand")}
+  ${style.brand("cfdrop deploy")} [options]             ${t("help.cmdDeploy")}
+  ${style.brand("cfdrop list")} [options]               ${t("help.cmdList")}
+  ${style.brand("cfdrop stats")} <slug> [options]       ${t("help.cmdStats")}
+  ${style.brand("cfdrop delete")} <slug> [options]      ${t("help.cmdDelete")}
+  ${style.brand("cfdrop config")} [show|init] [options] ${t("help.cmdConfig")}
 
 ${style.bold(t("help.uploadOptsHeader"))}
   --worker <name>          ${t("help.optWorker", { default: DEFAULTS.WORKER_NAME })}
@@ -82,6 +85,7 @@ ${style.bold(t("help.uploadOptsHeader"))}
   --password <password>    ${t("help.optPassword")}
   --track                  ${t("help.optTrack")}
   --content-type <mime>    ${t("help.optContentType")}
+  --storage <auto|r2|kv>   ${t("help.optStorage")}
   --deploy                 ${t("help.optDeploy")}
   --no-copy                ${t("help.optNoCopy")}
 
@@ -134,6 +138,7 @@ export async function runCli(
         expires: { type: "string" },
         password: { type: "string" },
         "content-type": { type: "string" },
+        storage: { type: "string" },
         "emit-worker": { type: "string" },
         "client-id": { type: "string" },
         lang: { type: "string" },
@@ -164,6 +169,10 @@ export async function runCli(
   const langOverride: Locale | undefined = values.lang
     ? normalizeLocale(values.lang)
     : undefined;
+  const storageOverride: StorageMode | undefined =
+    values.storage === "auto" || values.storage === "r2" || values.storage === "kv"
+      ? values.storage
+      : undefined;
 
   const config = await loadConfig({
     cwd: deps.cwd,
@@ -173,6 +182,7 @@ export async function runCli(
     overrides: {
       ...(values.worker ? { workerName: values.worker } : {}),
       ...(langOverride ? { language: langOverride } : {}),
+      ...(storageOverride ? { storageMode: storageOverride } : {}),
       ...(values["client-id"] ? { oauth: { clientId: values["client-id"] } } : {}),
     },
   });
@@ -180,7 +190,7 @@ export async function runCli(
   const t = createTranslator(config.language);
 
   if (values.version) {
-    out(`cf-drop v${DEFAULTS.GATEWAY_VERSION}`);
+    out(`cfdrop v${DEFAULTS.GATEWAY_VERSION}`);
     return 0;
   }
 
@@ -359,7 +369,7 @@ export async function runCli(
       if (commandArgs[0] === "init") {
         const targetPath = values.global
           ? (deps.globalConfigPath ?? getGlobalConfigPath(deps.env))
-          : `${deps.cwd ?? process.cwd()}/.cf-droprc.json`;
+          : `${deps.cwd ?? process.cwd()}/.cfdroprc.json`;
         await saveConfigFile(targetPath, {
           accountId: config.accountId || "YOUR_CLOUDFLARE_ACCOUNT_ID",
           apiToken: config.apiToken || "YOUR_CLOUDFLARE_API_TOKEN",
@@ -391,7 +401,7 @@ export async function runCli(
         apiToken: maskSecret(config.apiToken, t("common.notSet")),
         workerName: config.workerName,
         r2BucketName: config.r2BucketName,
-        kvNamespaceId: config.kvNamespaceId ?? "(auto-resolve by title)",
+        kvNamespaceId: config.kvNamespaceId ?? t("settings.kvAutoResolve"),
         kvNamespaceTitle: config.kvNamespaceTitle,
         defaultCache: config.defaultCache,
         defaultTrack: config.defaultTrack,
@@ -415,7 +425,7 @@ export async function runCli(
               [t("settings.labelTrack"), display.defaultTrack ? t("common.on") : t("common.off")],
               [t("settings.labelDomain"), display.customDomain],
               [
-                "Loaded Configs",
+                t("settings.labelLoadedConfigs"),
                 display.loadedSources.length > 0
                   ? display.loadedSources.join(", ")
                   : t("common.none"),
@@ -473,9 +483,16 @@ export async function runCli(
               t("gateway.deployTitle"),
               renderKeyValue([
                 [t("settings.labelWorker"), result.workerName],
-                ["URL", style.cyan(result.workerBaseUrl)],
-                ["KV", `${result.kvNamespaceTitle} (${result.kvNamespaceId})`],
-                [t("settings.labelR2"), result.r2BucketName],
+                [t("gateway.labelUrl"), style.cyan(result.workerBaseUrl)],
+                [t("gateway.labelKv"), `${result.kvNamespaceTitle} (${result.kvNamespaceId})`],
+                [
+                  t("upload.labelStorage"),
+                  result.storageBackend === "r2"
+                    ? `${t("upload.storageR2")} (${result.r2BucketName})`
+                    : result.r2FallbackUsed
+                      ? style.yellow(t("upload.storageKvFallback"))
+                      : t("upload.storageKv"),
+                ],
               ]),
               { accent: "green" },
             ),
@@ -534,6 +551,12 @@ export async function runCli(
         if (values.json) {
           out(JSON.stringify({ ...result, copiedToClipboard: copied }, null, 2));
         } else {
+          const storageText =
+            result.storageBackend === "r2"
+              ? t("upload.storageR2")
+              : result.r2FallbackUsed
+                ? style.yellow(t("upload.storageKvFallback"))
+                : t("upload.storageKv");
           const rows: Array<[string, string]> = [
             [
               t("upload.labelPublicUrl"),
@@ -545,6 +568,7 @@ export async function runCli(
               t("upload.labelFile"),
               `${result.metadata.fileName} (${formatBytes(result.metadata.size)}, ${result.metadata.contentType})`,
             ],
+            [t("upload.labelStorage"), storageText],
             [t("upload.labelCache"), result.effectiveCacheControl],
           ];
           if (result.metadata.passwordHash) {
@@ -582,8 +606,8 @@ export async function runCli(
       }
       const lines = files.map((file) => {
         const flags = [
-          file.passwordHash ? style.yellow("🔒 LOCKED") : null,
-          file.trackingEnabled ? style.cyan("📊 TRACK") : null,
+          file.passwordHash ? style.yellow(`🔒 ${t("files.badgeLocked")}`) : null,
+          file.trackingEnabled ? style.cyan(`📊 ${t("files.badgeTracked")}`) : null,
           file.expiresAt ? style.gray(`⏳ ${file.expiresAt}`) : null,
         ]
           .filter(Boolean)
@@ -662,7 +686,12 @@ export async function runCli(
   } catch (error: unknown) {
     if (error instanceof CloudflareApiError) {
       errOut(`${t("common.cfApiError")} (${error.status}): ${error.message}`);
-      if (error.status === 401 || error.status === 403) {
+      if (isR2NotEnabledError(error)) {
+        const url = config.accountId
+          ? getR2DashboardUrl(config.accountId)
+          : "https://dash.cloudflare.com/";
+        errOut(t("common.r2NotEnabledHint", { url }));
+      } else if (error.status === 401 || error.status === 403) {
         errOut(t("common.permissionHint"));
       }
       return 1;

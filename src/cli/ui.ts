@@ -1,5 +1,5 @@
 /**
- * Zero-dependency, rich Terminal UI (TUI) toolkit for cf-drop.
+ * Zero-dependency, rich Terminal UI (TUI) toolkit for cfdrop.
  *
  * Features:
  * - ANSI 256-color palette (respects `NO_COLOR`, `TERM=dumb`, and non-TTY streams)
@@ -238,8 +238,9 @@ export function renderBanner(
   version: string,
   statusLine: string,
   tagline: string = "Cloudflare Workers + R2 + Workers KV  ·  Zero External Server",
+  appTitle: string = "BYOA Static File Hosting",
 ): string {
-  const title = `${style.badgeBrand("cf-drop")}  ${style.bold("BYOA Static File Hosting")} ${style.gray(`v${version}`)}`;
+  const title = `${style.badgeBrand("cfdrop")}  ${style.bold(appTitle)} ${style.gray(`v${version}`)}`;
   const subtitle = style.gray(tagline);
   return [
     "",

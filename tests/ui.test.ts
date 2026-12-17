@@ -15,7 +15,7 @@ describe("cli/ui", () => {
     assert.equal(displayWidth("hello"), 5);
     assert.equal(displayWidth("\x1b[31mhello\x1b[0m"), 5);
     assert.equal(displayWidth("設定"), 4);
-    assert.equal(displayWidth("cf-drop 設定"), 12);
+    assert.equal(displayWidth("cfdrop 設定"), 11);
   });
 
   it("renders aligned rounded boxes even with mixed Japanese and ASCII lines", () => {
@@ -57,7 +57,7 @@ describe("core/cloudflare-client verifyConnection", () => {
         return Response.json({ success: true, result: { subdomain: "demo-user" } });
       }
       if (url.includes("/storage/kv/namespaces")) {
-        return Response.json({ success: true, result: [{ id: "kv1", title: "cf-drop-meta" }] });
+        return Response.json({ success: true, result: [{ id: "kv1", title: "cfdrop-meta" }] });
       }
       if (url.endsWith("/r2/buckets")) {
         return Response.json(

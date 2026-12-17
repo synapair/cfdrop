@@ -35,6 +35,7 @@ export interface KVListResult {
 export interface KVNamespaceLike {
   get(key: string, type?: "text"): Promise<string | null>;
   get<T = unknown>(key: string, type: "json"): Promise<T | null>;
+  get(key: string, type: "arrayBuffer"): Promise<ArrayBuffer | null>;
   put(key: string, value: string | ArrayBuffer | ArrayBufferView, options?: KVPutOptions): Promise<void>;
   delete(key: string): Promise<void>;
   list(options?: { prefix?: string; limit?: number; cursor?: string }): Promise<KVListResult>;

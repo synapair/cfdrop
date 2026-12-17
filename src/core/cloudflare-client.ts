@@ -71,11 +71,29 @@ export interface R2BucketInfo {
   creation_date?: string;
 }
 
+export interface WorkerScriptInfo {
+  id: string;
+  etag?: string;
+  created_on?: string;
+  modified_on?: string;
+}
+
+export function isR2NotEnabledError(error: unknown): boolean {
+  if (!(error instanceof CloudflareApiError)) return false;
+  if (error.errors.some((e) => e.code === 10042)) return true;
+  return /enable\s+R2/i.test(error.message);
+}
+
+export function getR2DashboardUrl(accountId: string): string {
+  return `https://dash.cloudflare.com/${encodeURIComponent(accountId)}/r2/overview`;
+}
+
 export interface ConnectionCheckResult {
+  /** True when core delivery (Workers + KV) is ready. R2 is optional when KV fallback is available. */
   ok: boolean;
   workers: { ok: boolean; subdomain?: string; error?: string };
   kv: { ok: boolean; count?: number; error?: string };
-  r2: { ok: boolean; count?: number; error?: string };
+  r2: { ok: boolean; notEnabled?: boolean; dashboardUrl?: string; count?: number; error?: string };
 }
 
 export type WorkerBinding =
@@ -116,7 +134,7 @@ export class CloudflareClient {
 
   /**
    * List Cloudflare accounts accessible to an OAuth access token or API token
-   * without needing an Account ID beforehand (used right after `cf-drop login`).
+   * without needing an Account ID beforehand (used right after `cfdrop login`).
    */
   static async listAccountsWithToken(
     accessToken: string,
@@ -143,7 +161,9 @@ export class CloudflareClient {
       const errors = parsed?.errors ?? [];
       const detail =
         errors.length > 0
-          ? errors.map((e) => `[${e.code}] ${e.message}`).join("; ")
+          ? errors
+              .map((e) => (e.code !== undefined ? `[${e.code}] ${e.message}` : e.message))
+              .join("; ")
           : text || response.statusText;
       throw new CloudflareApiError(
         `Failed to list Cloudflare accounts (${response.status}): ${detail}`,
@@ -194,7 +214,9 @@ export class CloudflareClient {
       const errors = parsed?.errors ?? [];
       const detail =
         errors.length > 0
-          ? errors.map((e) => `[${e.code}] ${e.message}`).join("; ")
+          ? errors
+              .map((e) => (e.code !== undefined ? `[${e.code}] ${e.message}` : e.message))
+              .join("; ")
           : text || response.statusText;
       throw new CloudflareApiError(
         `Cloudflare API ${method} ${path} failed (${response.status}): ${detail}`,
@@ -251,13 +273,24 @@ export class CloudflareClient {
     const r2 =
       r2Res.status === "fulfilled"
         ? { ok: true, count: r2Res.value.length }
-        : {
-            ok: false,
-            error: r2Res.reason instanceof Error ? r2Res.reason.message : String(r2Res.reason),
-          };
+        : isR2NotEnabledError(r2Res.reason)
+          ? {
+              ok: false,
+              notEnabled: true,
+              dashboardUrl: getR2DashboardUrl(this.accountId),
+              error:
+                r2Res.reason instanceof Error
+                  ? r2Res.reason.message
+                  : String(r2Res.reason),
+            }
+          : {
+              ok: false,
+              error: r2Res.reason instanceof Error ? r2Res.reason.message : String(r2Res.reason),
+            };
 
     return {
-      ok: workers.ok && kv.ok && r2.ok,
+      // Workers + KV are sufficient because cfdrop seamlessly falls back to KV (<= 25 MB) when R2 is not enabled.
+      ok: workers.ok && kv.ok && (r2.ok || Boolean(r2.notEnabled)),
       workers,
       kv,
       r2,
@@ -279,6 +312,17 @@ export class CloudflareClient {
       );
     }
     return result.subdomain;
+  }
+
+  /**
+   * List Worker scripts deployed in the user's Cloudflare account.
+   */
+  async listWorkerScripts(): Promise<WorkerScriptInfo[]> {
+    const result = await this.requestJson<WorkerScriptInfo[]>(
+      "GET",
+      `/accounts/${this.accountId}/workers/scripts`,
+    );
+    return Array.isArray(result) ? result : [];
   }
 
   /**
@@ -343,7 +387,9 @@ export class CloudflareClient {
       const errors = parsed?.errors ?? [];
       const detail =
         errors.length > 0
-          ? errors.map((e) => `[${e.code}] ${e.message}`).join("; ")
+          ? errors
+              .map((e) => (e.code !== undefined ? `[${e.code}] ${e.message}` : e.message))
+              .join("; ")
           : text || response.statusText;
       throw new CloudflareApiError(
         `Failed to deploy Worker "${scriptName}" (${response.status}): ${detail}`,
@@ -425,6 +471,35 @@ export class CloudflareClient {
       const text = await response.text();
       throw new CloudflareApiError(
         `Failed to write KV key "${key}" (${response.status}): ${text}`,
+        response.status,
+        path,
+      );
+    }
+  }
+
+  async putKvBinary(
+    namespaceId: string,
+    key: string,
+    content: Uint8Array,
+    options?: { expirationTtl?: number },
+  ): Promise<void> {
+    const query = options?.expirationTtl
+      ? `?expiration_ttl=${Math.max(60, Math.floor(options.expirationTtl))}`
+      : "";
+    const path = `/accounts/${this.accountId}/storage/kv/namespaces/${encodeURIComponent(
+      namespaceId,
+    )}/values/${encodeURIComponent(key)}${query}`;
+
+    const response = await this.fetchImpl(this.url(path), {
+      method: "PUT",
+      headers: this.authHeaders({ "Content-Type": "application/octet-stream" }),
+      body: content as unknown as BodyInit,
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new CloudflareApiError(
+        `Failed to write binary KV key "${key}" (${response.status}): ${text}`,
         response.status,
         path,
       );

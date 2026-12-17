@@ -1,6 +1,6 @@
-# Contributing to cf-drop
+# Contributing to cfdrop
 
-Thank you for considering contributing to **cf-drop**!
+Thank you for considering contributing to **cfdrop**!
 
 ## Design Principles
 

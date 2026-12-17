@@ -1,5 +1,5 @@
 /**
- * Canonical English (en) message catalog — base default language for cf-drop CLI.
+ * Canonical English (en) message catalog — base default language for cfdrop CLI.
  * All other locales must implement `CliMessages` for full key parity.
  */
 
@@ -116,7 +116,7 @@ export const en = {
   "settings.optTestHint": "Verify Workers / KV / R2 access",
   "settings.optSave": "💾 Save Settings to File",
   "settings.optSaveDirty": "💾 Save Unsaved Changes *",
-  "settings.optSaveHint": "Global (~/.config) / Project (.cf-droprc.json)",
+  "settings.optSaveHint": "Global (~/.config) / Project (.cfdroprc.json)",
   "settings.unsavedPrompt": "You have unsaved changes. Save before returning?",
   "settings.customDomainPrompt": "Custom Domain (optional, blank for workers.dev)",
   "settings.customDomainPlaceholder": "e.g. https://files.example.com",
@@ -242,7 +242,7 @@ export const en = {
   "help.cmdInteractive": "Launch interactive dashboard (configure & manage after launch)",
   "help.cmdSetup": "Launch guided setup & connection check wizard",
   "help.cmdUpload": "Upload a local file and issue a public URL",
-  "help.cmdShorthand": "Shorthand for \"cf-drop upload <file>\"",
+  "help.cmdShorthand": "Shorthand for \"cfdrop upload <file>\"",
   "help.cmdDeploy": "Provision KV/R2 and deploy/update the Gateway Worker",
   "help.cmdList": "List files stored in Workers KV",
   "help.cmdStats": "Show lightweight access tracker analytics for a slug",
@@ -262,17 +262,17 @@ export const en = {
   "help.optLang": "Display language ({locales}; default: en)",
   "help.optRotate": "Rotate Worker AUTH_SECRET (invalidates existing cookies)",
   "help.optEmit": "Write generated Gateway Worker JS locally instead of deploying",
-  "help.optGlobal": "Create global config (~/.config/cf-drop/config.json) with config init",
+  "help.optGlobal": "Create global config (~/.config/cfdrop/config.json) with config init",
   "help.optJson": "Output machine-readable JSON",
   "help.optHelp": "Show this help",
   "help.optVersion": "Show version",
 
   "cli.argError": "Argument error: {msg}",
-  "cli.runHelp": "Run \"cf-drop --help\" for usage.",
-  "cli.setupNeedTty": "Error: Interactive setup requires a TTY terminal. Use `cf-drop config init` or set CF_ACCOUNT_ID / CF_API_TOKEN.",
+  "cli.runHelp": "Run \"cfdrop --help\" for usage.",
+  "cli.setupNeedTty": "Error: Interactive setup requires a TTY terminal. Use `cfdrop config init` or set CF_ACCOUNT_ID / CF_API_TOKEN.",
   "cli.createdConfig": "Created config file: {path}",
-  "cli.needFile": "Error: Please specify a file path. Example: cf-drop upload ./report.pdf",
-  "cli.needSlug": "Error: Please specify a slug. Example: cf-drop {cmd} my-slug",
+  "cli.needFile": "Error: Please specify a file path. Example: cfdrop upload ./report.pdf",
+  "cli.needSlug": "Error: Please specify a slug. Example: cfdrop {cmd} my-slug",
   "cli.unknownCmd": "Unknown command: {cmd}",
 
   // OAuth Login / Logout / Whoami
@@ -322,6 +322,20 @@ export const en = {
   "help.optDevice": "Use OAuth Device Authorization Flow (for SSH / VM / headless)",
   "help.optClientId": "Cloudflare OAuth Client ID (env: CF_OAUTH_CLIENT_ID)",
   "help.optNoBrowser": "Do not auto-open the system browser during OAuth login",
+  "help.optStorage": "Storage backend: auto (default), r2, or kv (<= 25 MB)",
+  "common.r2NotEnabledHint": "Hint: R2 is not enabled on this account yet. Enable it at {url} (or use --storage kv for files <= 25 MB).",
+  "conn.r2NotEnabledFallback": "Not enabled — Workers KV fallback active (<= 25 MB): {url}",
+  "upload.labelStorage": "Storage",
+  "upload.storageR2": "Cloudflare R2",
+  "upload.storageKv": "Workers KV",
+  "upload.storageKvFallback": "Workers KV (auto-fallback; R2 not enabled)",
+  "banner.title": "BYOA Static File Hosting",
+  "settings.labelLoadedConfigs": "Loaded Configs",
+  "settings.kvAutoResolve": "(auto-resolve by title)",
+  "files.badgeLocked": "LOCKED",
+  "files.badgeTracked": "TRACK",
+  "gateway.labelUrl": "Gateway URL",
+  "gateway.labelKv": "KV Namespace",
 } as const;
 
 export type MessageKey = keyof typeof en;

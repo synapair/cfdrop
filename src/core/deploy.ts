@@ -12,8 +12,13 @@
  */
 
 import { generateRandomSecret } from "../shared/crypto.ts";
-import type { ProgressCallback, ResolvedConfig } from "../shared/types.ts";
-import { CloudflareClient } from "./cloudflare-client.ts";
+import type {
+  ProgressCallback,
+  ResolvedConfig,
+  StorageBackend,
+  StorageMode,
+} from "../shared/types.ts";
+import { CloudflareClient, isR2NotEnabledError } from "./cloudflare-client.ts";
 import { assertCredentials, resolveValidAuthConfig } from "./config.ts";
 import { generateGatewayWorker } from "./worker-generator.ts";
 
@@ -21,6 +26,8 @@ export interface DeployGatewayOptions {
   config: ResolvedConfig;
   /** Optional custom CloudflareClient (for reuse or mocking in tests). */
   client?: CloudflareClient;
+  /** Storage mode override ("auto" falls back to KV when R2 is not enabled). */
+  storageMode?: StorageMode;
   /** Rotate the Worker's HMAC cookie signing secret (`AUTH_SECRET`). */
   rotateAuthSecret?: boolean;
   /** Optional explicit AUTH_SECRET (if omitted, generated automatically on first deploy). */
@@ -36,7 +43,11 @@ export interface DeployGatewayResult {
   workerBaseUrl: string;
   kvNamespaceId: string;
   kvNamespaceTitle: string;
-  r2BucketName: string;
+  r2BucketName?: string;
+  /** Effective storage backend bound to the deployed Worker ("r2" or "kv"). */
+  storageBackend: StorageBackend;
+  /** True when R2 was not enabled on the account and deployment automatically fell back to KV. */
+  r2FallbackUsed: boolean;
   created: {
     kvNamespace: boolean;
     r2Bucket: boolean;
@@ -59,7 +70,7 @@ export async function resolveWorkerBaseUrl(
 }
 
 /**
- * Provision KV & R2 (if needed) and deploy/update the cf-drop Gateway Worker.
+ * Provision KV & R2 (if needed) and deploy/update the cfdrop Gateway Worker.
  */
 export async function deployGateway(
   options: DeployGatewayOptions,
@@ -85,12 +96,35 @@ export async function deployGateway(
     config.kvNamespaceId,
   );
 
-  // 2. Ensure R2 bucket
-  onProgress?.({
-    step: "provision-r2",
-    message: `Checking R2 bucket "${config.r2BucketName}"...`,
-  });
-  const r2 = await client.ensureR2Bucket(config.r2BucketName);
+  // 2. Ensure R2 bucket (with seamless auto-fallback to KV when R2 is not yet enabled on account)
+  const storageMode: StorageMode = options.storageMode ?? config.storageMode ?? "auto";
+  let r2: { name?: string; created: boolean } = { created: false };
+  let storageBackend: StorageBackend = "r2";
+  let r2FallbackUsed = false;
+
+  if (storageMode === "kv") {
+    storageBackend = "kv";
+  } else {
+    onProgress?.({
+      step: "provision-r2",
+      message: `Checking R2 bucket "${config.r2BucketName}"...`,
+    });
+    try {
+      r2 = await client.ensureR2Bucket(config.r2BucketName);
+      storageBackend = "r2";
+    } catch (err) {
+      if (storageMode === "auto" && isR2NotEnabledError(err)) {
+        storageBackend = "kv";
+        r2FallbackUsed = true;
+        onProgress?.({
+          step: "provision-r2",
+          message: `R2 is not enabled on this account — automatically using Workers KV storage (<= 25 MB).`,
+        });
+      } else {
+        throw err;
+      }
+    }
+  }
 
   // 3. Detect whether this is a first deploy or update (controls AUTH_SECRET lifecycle)
   const workerAlreadyExists = await client.workerExists(config.workerName);
@@ -107,7 +141,7 @@ export async function deployGateway(
   });
   const bundle = await generateGatewayWorker({
     kvNamespaceId: kv.id,
-    r2BucketName: r2.name,
+    ...(storageBackend === "r2" && r2.name ? { r2BucketName: r2.name } : {}),
     authSecret,
     preserveExistingSecrets: workerAlreadyExists && !shouldSetNewSecret,
     siteTitle: config.siteTitle,
@@ -142,7 +176,9 @@ export async function deployGateway(
     workerBaseUrl,
     kvNamespaceId: kv.id,
     kvNamespaceTitle: kv.title,
-    r2BucketName: r2.name,
+    ...(r2.name ? { r2BucketName: r2.name } : {}),
+    storageBackend,
+    r2FallbackUsed,
     created: {
       kvNamespace: kv.created,
       r2Bucket: r2.created,

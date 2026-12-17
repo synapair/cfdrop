@@ -1,5 +1,5 @@
 /**
- * cf-drop Gateway Worker (Cloudflare Workers ES Module).
+ * cfdrop Gateway Worker (Cloudflare Workers ES Module).
  *
  * Responsibilities:
  * 1. Resolve file metadata from Workers KV (`meta:<slug>`)
@@ -29,10 +29,10 @@ import type {
 } from "./cf-types.ts";
 
 export interface GatewayEnv {
-  /** Workers KV namespace storing file metadata (`meta:*`) and tracker logs (`track:*`). */
+  /** Workers KV namespace storing file metadata (`meta:*`), optional KV blobs (`blob:*`), and tracker logs (`track:*`). */
   META_KV: KVNamespaceLike;
-  /** Cloudflare R2 bucket storing raw file payloads. */
-  FILES_BUCKET: R2BucketLike;
+  /** Cloudflare R2 bucket storing raw file payloads (optional when running in KV-only fallback mode). */
+  FILES_BUCKET?: R2BucketLike;
   /** Secret key (`secret_text` binding) used to sign & verify password auth cookies via HMAC-SHA256. */
   AUTH_SECRET: string;
   /** Optional site title override shown on password/status HTML pages. */
@@ -48,7 +48,7 @@ export interface GatewayEnv {
  */
 const GATEWAY_CONFIG = {
   version: "0.1.0",
-  defaultSiteTitle: "cf-drop",
+  defaultSiteTitle: "cfdrop",
   cookieName: "cf_drop_auth",
   authCookieTtlSeconds: 86_400, // 24 hours
   trackEventTtlSeconds: 2_592_000, // 30 days
@@ -479,78 +479,115 @@ function renderLayout(lang: string, title: string, siteTitle: string, bodyHtml: 
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(title)} - ${escapeHtml(siteTitle)}</title>
   <style>
-    :root { color-scheme: light dark; }
+    :root {
+      color-scheme: dark light;
+      --bg-canvas: #090d14;
+      --bg-surface: #131b29;
+      --bg-input: #0c121c;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-default: rgba(148, 163, 184, 0.22);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent: #f38020;
+      --accent-hover: #fb923c;
+      --focus-ring: 0 0 0 3px rgba(243, 128, 32, 0.3);
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.38);
+      --danger-text: #fca5a5;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg-canvas: #f4f6fa;
+        --bg-surface: #ffffff;
+        --bg-input: #ffffff;
+        --border-subtle: #e2e8f0;
+        --border-default: #cbd5e1;
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --accent: #ea580c;
+        --accent-hover: #f38020;
+        --focus-ring: 0 0 0 3px rgba(234, 88, 12, 0.22);
+        --danger-soft: rgba(220, 38, 38, 0.1);
+        --danger-border: rgba(220, 38, 38, 0.32);
+        --danger-text: #dc2626;
+        --shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+      }
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
       display: grid;
       place-items: center;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 1.5rem;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
     }
     .card {
       width: 100%;
       max-width: 420px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 2rem;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: var(--shadow);
     }
-    h1 { margin: 0 0 0.5rem; font-size: 1.25rem; color: #f8fafc; }
-    p { margin: 0 0 1.25rem; font-size: 0.925rem; color: #94a3b8; line-height: 1.5; }
+    h1 { margin: 0 0 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+    p { margin: 0 0 18px; font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
     .meta {
-      font-size: 0.8rem;
-      color: #cbd5e1;
-      background: #0f172a;
-      padding: 0.5rem 0.75rem;
-      border-radius: 6px;
-      margin-bottom: 1.25rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 18px;
       word-break: break-all;
     }
-    label { display: block; font-size: 0.85rem; margin-bottom: 0.4rem; color: #cbd5e1; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-primary); }
     input[type="password"] {
       width: 100%;
-      padding: 0.65rem 0.8rem;
+      padding: 9px 12px;
       border-radius: 8px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 1rem;
-      margin-bottom: 1rem;
+      border: 1px solid var(--border-default);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 14px;
+      margin-bottom: 14px;
     }
-    input[type="password"]:focus { outline: 2px solid #f97316; border-color: #f97316; }
+    input[type="password"]:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
     button {
       width: 100%;
-      padding: 0.7rem 1rem;
+      padding: 10px 16px;
       border: none;
       border-radius: 8px;
-      background: #f97316;
+      background: var(--accent);
       color: #ffffff;
       font-weight: 600;
-      font-size: 0.95rem;
+      font-size: 14px;
       cursor: pointer;
     }
-    button:hover { background: #ea580c; }
+    button:hover { background: var(--accent-hover); }
     .error {
-      background: rgba(239, 68, 68, 0.15);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-      padding: 0.6rem 0.75rem;
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      padding: 9px 12px;
       border-radius: 8px;
-      font-size: 0.85rem;
-      margin-bottom: 1rem;
+      font-size: 13px;
+      margin-bottom: 14px;
     }
-    .footer { margin-top: 1.25rem; font-size: 0.75rem; color: #64748b; text-align: center; }
   </style>
 </head>
 <body>
   <main class="card">
     ${bodyHtml}
-    <div class="footer">${escapeHtml(siteTitle)} · Cloudflare Workers BYOA</div>
   </main>
 </body>
 </html>`;
@@ -711,7 +748,7 @@ export default {
       return new Response(
         JSON.stringify({
           ok: true,
-          service: "cf-drop-gateway",
+          service: "cfdrop-gateway",
           version: GATEWAY_CONFIG.version,
         }),
         {
@@ -860,28 +897,64 @@ export default {
       });
     }
 
-    // 4. Fetch file content (or metadata for HEAD) from R2
-    const r2Object =
-      request.method === "HEAD"
-        ? await env.FILES_BUCKET.head(meta.r2Key)
-        : await env.FILES_BUCKET.get(meta.r2Key);
+    // 4. Fetch file content from KV (fallback mode) or R2 (primary mode)
+    let payloadBody: BodyInit | null = null;
+    let contentLength = meta.size;
+    let etag: string | undefined;
 
-    if (!r2Object) {
-      return htmlResponse(
-        renderStatusPage(lang, siteTitle, strings.notFoundTitle, strings.missingBodyDesc),
-        404,
-      );
+    if (meta.storage === "kv") {
+      const blobKey = meta.kvBlobKey || `blob:${meta.slug}`;
+      if (request.method === "HEAD") {
+        // Avoid reading the full binary payload on HEAD; verify metadata existence is already done.
+        payloadBody = null;
+      } else {
+        const buffer = await env.META_KV.get(blobKey, "arrayBuffer");
+        if (!buffer) {
+          return htmlResponse(
+            renderStatusPage(lang, siteTitle, strings.notFoundTitle, strings.missingBodyDesc),
+            404,
+          );
+        }
+        payloadBody = buffer;
+        contentLength = buffer.byteLength;
+      }
+    } else {
+      if (!env.FILES_BUCKET) {
+        return htmlResponse(
+          renderStatusPage(lang, siteTitle, strings.notFoundTitle, strings.missingBodyDesc),
+          404,
+        );
+      }
+
+      const r2Object =
+        request.method === "HEAD"
+          ? await env.FILES_BUCKET.head(meta.r2Key)
+          : await env.FILES_BUCKET.get(meta.r2Key);
+
+      if (!r2Object) {
+        return htmlResponse(
+          renderStatusPage(lang, siteTitle, strings.notFoundTitle, strings.missingBodyDesc),
+          404,
+        );
+      }
+
+      contentLength = r2Object.size ?? meta.size;
+      etag = r2Object.httpEtag;
+      payloadBody =
+        request.method === "HEAD"
+          ? null
+          : ("body" in r2Object ? (r2Object.body as BodyInit | null) : null);
     }
 
     // 5. Build response headers with Cache-Control enforcement
     const headers = new Headers();
     headers.set("Content-Type", meta.contentType || "application/octet-stream");
-    headers.set("Content-Length", String(r2Object.size ?? meta.size));
+    headers.set("Content-Length", String(contentLength));
     headers.set("Content-Disposition", buildContentDisposition(meta.fileName));
     headers.set("X-Content-Type-Options", "nosniff");
 
-    if (r2Object.httpEtag) {
-      headers.set("ETag", r2Object.httpEtag);
+    if (etag) {
+      headers.set("ETag", etag);
     }
 
     if (isPasswordProtected) {
@@ -902,12 +975,7 @@ export default {
       );
     }
 
-    const body =
-      request.method === "HEAD"
-        ? null
-        : ("body" in r2Object ? r2Object.body : null);
-
-    return new Response(body as BodyInit | null, {
+    return new Response(payloadBody, {
       status: 200,
       headers,
     });

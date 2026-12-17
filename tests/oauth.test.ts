@@ -24,6 +24,7 @@ describe("core/oauth", () => {
     assert.equal(CF_OAUTH_DEFAULTS.CLIENT_ID, "bb129fa485d56e71cbb9cec02abfdf03");
     assert.deepEqual(CF_OAUTH_DEFAULTS.SCOPES, [
       "workers-scripts.edit",
+      "workers-scripts.admin",
       "workers-kv-storage.write",
       "workers-r2-bucket-item.write",
       "workers-r2.write",
@@ -211,7 +212,7 @@ describe("core/oauth", () => {
   });
 
   it("silently refreshes expiring OAuth tokens, persists them, and revokes on logout", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "cf-drop-oauth-"));
+    const tmp = await mkdtemp(join(tmpdir(), "cfdrop-oauth-"));
     const tokenPath = join(tmp, "oauth-tokens.json");
     let revokedToken = "";
 
