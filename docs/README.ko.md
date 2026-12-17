@@ -31,23 +31,11 @@
 
 ## 빠른 시작
 
-### 방법 A: 빌드된 네이티브 앱 실행 (저장소 루트)
+### 방법 A: 사전 빌드된 바이너리 (GitHub Releases)
 
-- **macOS (Apple Silicon)**: [`darwin-arm64/cfdrop`](../darwin-arm64/) (`cfdrop` 및 `cfdrop.app`)
-- **macOS (Intel)**: [`darwin-x64/cfdrop`](../darwin-x64/)
-- **Linux (x86_64)**: [`linux-amd64/cfdrop`](../linux-amd64/)
-- **Linux (ARM64)**: [`linux-arm64/cfdrop`](../linux-arm64/)
-- **Windows (x64)**: [`windows-amd64/cfdrop.exe`](../windows-amd64/)
-- **Windows (ARM64)**: [`windows-arm64/cfdrop.exe`](../windows-arm64/)
+macOS, Linux, Windows용 독립형 CLI 바이너리 및 경량 네이티브 데스크톱 앱(약 7–8 MB)은 [**GitHub Releases**](https://github.com/synapair/cfdrop/releases)에서 다운로드할 수 있습니다.
 
-```bash
-# macOS (Apple Silicon) 예시
-open ./darwin-arm64/cfdrop.app
-# 또는 터미널에서 실행
-./darwin-arm64/cfdrop
-```
-
-> 독립형 CLI 바이너리는 **GitHub Releases**에서 다운로드하거나 `npm run build:bin`으로 로컬 빌드할 수 있습니다(`dist/bin/` 출력).
+> `npm run build:bin`(CLI 바이너리 → `dist/bin/`) 또는 `npm run build:app`(네이티브 앱 → `src/app/dist/`)으로 로컬에서 직접 빌드할 수도 있습니다.
 
 ### 방법 B: 소스에서 실행 (Node.js >= 22.18)
 
@@ -81,13 +69,8 @@ cfdrop deploy [--rotate-secret]         # Gateway Worker 배포
 
 ```text
 cfdrop/
-├── .github/workflows/          # CI (Node 22/24) 및 릴리스 워크플로
-├── darwin-arm64/               # macOS Apple Silicon 네이티브 바이너리 & cfdrop.app
-├── darwin-x64/                 # macOS Intel 네이티브 바이너리
-├── linux-amd64/                # Linux x86_64 네이티브 바이너리
-├── linux-arm64/                # Linux ARM64 네이티브 바이너리
-├── windows-amd64/              # Windows x64 네이티브 실행 파일
-├── windows-arm64/              # Windows ARM64 네이티브 실행 파일
+├── .github/workflows/          # CI (Node 22/24 & Go) 및 릴리스 워크플로
+├── assets/                     # 프로젝트 로고 및 애셋
 ├── docs/                       # 아키텍처 문서 & 7개 언어 README
 ├── examples/                   # 설정 예제 & Core SDK 사용 예제
 ├── scripts/                    # 크로스 OS CLI 바이너리 빌더 (Bun)

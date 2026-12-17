@@ -35,25 +35,11 @@
 
 ## クイックスタート
 
-### 方法 A: ビルド済みネイティブアプリ（リポジトリ直下）
+### 方法 A: ビルド済みバイナリ（GitHub Releases）
 
-各 OS・アーキテクチャ向けの軽量ネイティブ実行ファイル（約 7〜8 MB）がリポジトリ直下に配置されています。
+macOS / Linux / Windows 向けの単体 CLI バイナリおよび軽量ネイティブデスクトップアプリ（約 7〜8 MB）は [**GitHub Releases**](https://github.com/synapair/cfdrop/releases) からダウンロードできます。
 
-- **macOS (Apple Silicon)**: [`darwin-arm64/cfdrop`](../darwin-arm64/)（`cfdrop` バイナリ & `cfdrop.app`）
-- **macOS (Intel)**: [`darwin-x64/cfdrop`](../darwin-x64/)
-- **Linux (x86_64)**: [`linux-amd64/cfdrop`](../linux-amd64/)
-- **Linux (ARM64)**: [`linux-arm64/cfdrop`](../linux-arm64/)
-- **Windows (x64)**: [`windows-amd64/cfdrop.exe`](../windows-amd64/)
-- **Windows (ARM64)**: [`windows-arm64/cfdrop.exe`](../windows-arm64/)
-
-```bash
-# macOS (Apple Silicon) の例
-open ./darwin-arm64/cfdrop.app
-# またはターミナルから起動
-./darwin-arm64/cfdrop
-```
-
-> 単体 CLI バイナリ（macOS / Linux / Windows）は **GitHub Releases** から取得するか、`npm run build:bin` でローカルビルドできます（`dist/bin/` に出力）。
+> ソースからローカルビルドする場合は `npm run build:bin`（CLI バイナリ → `dist/bin/`）または `npm run build:app`（ネイティブアプリ → `src/app/dist/`）を実行してください。
 
 ### 方法 B: ソースコードから実行 (Node.js >= 22.18)
 
@@ -128,13 +114,8 @@ cfdrop deploy [--rotate-secret]         # Gateway Worker デプロイ
 
 ```text
 cfdrop/
-├── .github/workflows/          # CI (Node 22/24) & タグリリース用ワークフロー
-├── darwin-arm64/               # macOS Apple Silicon バイナリ & cfdrop.app
-├── darwin-x64/                 # macOS Intel バイナリ
-├── linux-amd64/                # Linux x86_64 バイナリ
-├── linux-arm64/                # Linux ARM64 バイナリ
-├── windows-amd64/              # Windows x64 実行ファイル
-├── windows-arm64/              # Windows ARM64 実行ファイル
+├── .github/workflows/          # CI (Node 22/24 & Go) & タグリリース用ワークフロー
+├── assets/                     # プロジェクトロゴ・アセット
 ├── docs/                       # アーキテクチャ設計書 & 7言語 README
 ├── examples/                   # 設定サンプル & Core SDK 利用例
 ├── scripts/                    # クロスプラットフォーム CLI バイナリビルド (Bun)

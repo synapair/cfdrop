@@ -68,5 +68,13 @@
     "static-hosting",
     "cli"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/synapair/cfdrop.git"
+  },
+  "homepage": "https://github.com/synapair/cfdrop#readme",
+  "bugs": {
+    "url": "https://github.com/synapair/cfdrop/issues"
+  },
   "license": "MIT"
 }

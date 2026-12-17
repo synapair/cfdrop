@@ -31,23 +31,11 @@
 
 ## 快速开始
 
-### 方式 A：直接运行预编译原生应用（仓库根目录）
+### 方式 A：下载预编译二进制文件（GitHub Releases）
 
-- **macOS (Apple Silicon)**: [`darwin-arm64/cfdrop`](../darwin-arm64/)（`cfdrop` 与 `cfdrop.app`）
-- **macOS (Intel)**: [`darwin-x64/cfdrop`](../darwin-x64/)
-- **Linux (x86_64)**: [`linux-amd64/cfdrop`](../linux-amd64/)
-- **Linux (ARM64)**: [`linux-arm64/cfdrop`](../linux-arm64/)
-- **Windows (x64)**: [`windows-amd64/cfdrop.exe`](../windows-amd64/)
-- **Windows (ARM64)**: [`windows-arm64/cfdrop.exe`](../windows-arm64/)
+适用于 macOS、Linux 和 Windows 的独立 CLI 二进制文件及轻量原生桌面应用（约 7–8 MB）可从 [**GitHub Releases**](https://github.com/synapair/cfdrop/releases) 下载。
 
-```bash
-# macOS (Apple Silicon) 示例
-open ./darwin-arm64/cfdrop.app
-# 或从终端运行
-./darwin-arm64/cfdrop
-```
-
-> 独立 CLI 二进制文件可从 **GitHub Releases** 下载，或通过 `npm run build:bin` 本地构建（输出至 `dist/bin/`）。
+> 也可通过 `npm run build:bin`（CLI 二进制 → `dist/bin/`）或 `npm run build:app`（原生桌面应用 → `src/app/dist/`）在本地构建。
 
 ### 方式 B：从源码运行 (Node.js >= 22.18)
 
@@ -81,13 +69,8 @@ cfdrop deploy [--rotate-secret]         # 部署 Gateway Worker
 
 ```text
 cfdrop/
-├── .github/workflows/          # CI (Node 22/24) 与多平台发布工作流
-├── darwin-arm64/               # macOS Apple Silicon 原生应用
-├── darwin-x64/                 # macOS Intel 原生应用
-├── linux-amd64/                # Linux x86_64 原生应用
-├── linux-arm64/                # Linux ARM64 原生应用
-├── windows-amd64/              # Windows x64 原生应用
-├── windows-arm64/              # Windows ARM64 原生应用
+├── .github/workflows/          # CI (Node 22/24 & Go) 与多平台发布工作流
+├── assets/                     # 项目图标与视觉资源
 ├── docs/                       # 架构文档与 7 语言 README
 ├── examples/                   # 配置示例与 Core SDK 示例
 ├── scripts/                    # 跨平台 CLI 二进制构建脚本 (Bun)

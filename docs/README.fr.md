@@ -31,23 +31,11 @@ Aucun serveur externe · Zéro dépendance d'exécution · TUI interactive & CLI
 
 ## Démarrage rapide
 
-### Option A : Binaires natifs précompilés (à la racine du dépôt)
+### Option A : Binaires précompilés (GitHub Releases)
 
-- **macOS (Apple Silicon)** : [`darwin-arm64/cfdrop`](../darwin-arm64/) (`cfdrop` et `cfdrop.app`)
-- **macOS (Intel)** : [`darwin-x64/cfdrop`](../darwin-x64/)
-- **Linux (x86_64)** : [`linux-amd64/cfdrop`](../linux-amd64/)
-- **Linux (ARM64)** : [`linux-arm64/cfdrop`](../linux-arm64/)
-- **Windows (x64)** : [`windows-amd64/cfdrop.exe`](../windows-amd64/)
-- **Windows (ARM64)** : [`windows-arm64/cfdrop.exe`](../windows-arm64/)
+Les binaires CLI autonomes et les applications de bureau natives (~7–8 Mo) pour macOS, Linux et Windows sont disponibles sur [**GitHub Releases**](https://github.com/synapair/cfdrop/releases).
 
-```bash
-# Exemple sur macOS (Apple Silicon)
-open ./darwin-arm64/cfdrop.app
-# ou depuis le terminal
-./darwin-arm64/cfdrop
-```
-
-> Les binaires CLI autonomes sont disponibles dans **GitHub Releases** ou via `npm run build:bin` (`dist/bin/`).
+> Vous pouvez également les compiler localement avec `npm run build:bin` (CLI → `dist/bin/`) ou `npm run build:app` (application native → `src/app/dist/`).
 
 ### Option B : Exécuter depuis les sources (Node.js >= 22.18)
 
@@ -81,13 +69,8 @@ Variables d'environnement : `CF_ACCOUNT_ID`, `CF_API_TOKEN`. Ordre de priorité 
 
 ```text
 cfdrop/
-├── .github/workflows/          # CI (Node 22/24) & Release multi-OS
-├── darwin-arm64/               # Binaire natif macOS Apple Silicon & cfdrop.app
-├── darwin-x64/                 # Binaire natif macOS Intel
-├── linux-amd64/                # Binaire natif Linux x86_64
-├── linux-arm64/                # Binaire natif Linux ARM64
-├── windows-amd64/              # Exécutable natif Windows x64
-├── windows-arm64/              # Exécutable natif Windows ARM64
+├── .github/workflows/          # CI (Node 22/24 & Go) & Release multi-OS
+├── assets/                     # Logo et ressources visuelles
 ├── docs/                       # Architecture & README en 7 langues
 ├── examples/                   # Exemple de config & SDK Core
 ├── scripts/                    # Constructeur de binaires CLI multi-OS (Bun)

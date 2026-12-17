@@ -36,25 +36,11 @@ Zero external servers · Zero runtime dependencies · Interactive TUI & Scriptab
 
 ## Quick Start
 
-### Option A: Prebuilt Native App Binaries (Directly in Repo)
+### Option A: Prebuilt Binaries (GitHub Releases)
 
-Ready-to-run native desktop binaries (~7–8 MB) are organized by OS & architecture at the repository root:
+Ready-to-run standalone CLI binaries and native desktop executables (~7–8 MB) for macOS, Linux, and Windows are published on [**GitHub Releases**](https://github.com/synapair/cfdrop/releases).
 
-- **macOS (Apple Silicon)**: [`darwin-arm64/cfdrop`](./darwin-arm64/) (`cfdrop` binary & `cfdrop.app`)
-- **macOS (Intel)**: [`darwin-x64/cfdrop`](./darwin-x64/)
-- **Linux (x86_64)**: [`linux-amd64/cfdrop`](./linux-amd64/)
-- **Linux (ARM64)**: [`linux-arm64/cfdrop`](./linux-arm64/)
-- **Windows (x64)**: [`windows-amd64/cfdrop.exe`](./windows-amd64/)
-- **Windows (ARM64)**: [`windows-arm64/cfdrop.exe`](./windows-arm64/)
-
-```bash
-# Example on macOS (Apple Silicon)
-open ./darwin-arm64/cfdrop.app
-# or run from terminal
-./darwin-arm64/cfdrop
-```
-
-> Standalone CLI binaries (macOS / Linux / Windows) can also be downloaded from **GitHub Releases** or built locally via `npm run build:bin` (outputs to `dist/bin/`).
+> You can also build them locally from source via `npm run build:bin` (CLI binaries → `dist/bin/`) or `npm run build:app` (Native desktop app → `src/app/dist/`).
 
 ### Option B: Run from Source (Node.js >= 22.18)
 
@@ -207,13 +193,8 @@ npm run web             # Launch the local Web GUI server
 
 ```text
 cfdrop/
-├── .github/workflows/          # CI (Node 22/24) & tag-based 5-OS binary Release
-├── darwin-arm64/               # macOS Apple Silicon native binary & cfdrop.app
-├── darwin-x64/                 # macOS Intel native binary
-├── linux-amd64/                # Linux x86_64 native binary
-├── linux-arm64/                # Linux ARM64 native binary
-├── windows-amd64/              # Windows x64 native executable
-├── windows-arm64/              # Windows ARM64 native executable
+├── .github/workflows/          # CI (Node 22/24 & Go) & tag-based Release
+├── assets/                     # Project logo & visual assets
 ├── docs/
 │   ├── ARCHITECTURE.md         # Architecture, KV/R2 schema & security model
 │   └── README.{ja,zh,ko,es,fr,de}.md

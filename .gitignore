@@ -4,10 +4,19 @@ node_modules/
 # Build & binary outputs
 dist/
 src/app/dist/
+src/app/internal/assets/dist/
 src/web/dist/
 coverage/
 *.tsbuildinfo
 *.tgz
+
+# Prebuilt native output directories at repo root (distributed via GitHub Releases)
+/darwin-arm64/
+/darwin-x64/
+/linux-amd64/
+/linux-arm64/
+/windows-amd64/
+/windows-arm64/
 
 # Local secrets & user configuration (NEVER commit)
 .cfdroprc.json

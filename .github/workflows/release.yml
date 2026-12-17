@@ -10,8 +10,8 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    name: Build & Publish Cross-OS Binaries
+  release-cli:
+    name: Build Standalone CLI Binaries
     runs-on: ubuntu-latest
 
     steps:
@@ -29,21 +29,116 @@ jobs:
 
       - name: Typecheck & Test
         run: |
-          npm run typecheck
+          npm run typecheck:all
           npm test
 
-      - name: Build standalone binaries for macOS, Linux, and Windows
+      - name: Build standalone CLI binaries for macOS, Linux, and Windows
         run: npm run build:bin
 
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+      - name: Upload CLI release artifacts
+        uses: actions/upload-artifact@v4
         with:
-          generate_release_notes: true
-          files: |
+          name: cli-binaries
+          path: |
             dist/bin/cfdrop-darwin-arm64
             dist/bin/cfdrop-darwin-x64
             dist/bin/cfdrop-linux-x64
             dist/bin/cfdrop-linux-arm64
             dist/bin/cfdrop-windows-x64.exe
             dist/bin/SHA256SUMS.txt
+
+  release-app-windows:
+    name: Build Native App (Windows)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Install devDependencies
+        run: npm ci
+
+      - name: Build Windows Native Apps
+        run: |
+          npm run build:app -- --target=windows-amd64
+          npm run build:app -- --target=windows-arm64
+
+      - name: Upload Windows App artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-windows
+          path: |
+            src/app/dist/cfdrop-windows-amd64.exe
+            src/app/dist/cfdrop-windows-arm64.exe
+
+  release-app-macos:
+    name: Build Native App (macOS)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Install devDependencies
+        run: npm ci
+
+      - name: Build macOS Native Apps
+        run: |
+          npm run build:app -- --target=darwin-arm64
+          npm run build:app -- --target=darwin-x64
+          npm run build:app
+
+      - name: Archive macOS .app bundle
+        run: |
+          cd src/app/dist
+          zip -r cfdrop-darwin-arm64.app.zip cfdrop.app
+
+      - name: Upload macOS App artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-macos
+          path: |
+            src/app/dist/cfdrop-darwin-arm64
+            src/app/dist/cfdrop-darwin-x64
+            src/app/dist/cfdrop-darwin-arm64.app.zip
+
+  publish:
+    name: Publish GitHub Release
+    needs: [release-cli, release-app-windows, release-app-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/*

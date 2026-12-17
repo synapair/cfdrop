@@ -31,23 +31,11 @@ Mit `cfdrop` laden Sie lokale statische Dateien direkt in **Ihr eigenes Cloudfla
 
 ## Schnellstart
 
-### Option A: Vorgefertigte Native Apps (im Repository-Stammverzeichnis)
+### Option A: Vorgefertigte Binaries (GitHub Releases)
 
-- **macOS (Apple Silicon)**: [`darwin-arm64/cfdrop`](../darwin-arm64/) (`cfdrop` & `cfdrop.app`)
-- **macOS (Intel)**: [`darwin-x64/cfdrop`](../darwin-x64/)
-- **Linux (x86_64)**: [`linux-amd64/cfdrop`](../linux-amd64/)
-- **Linux (ARM64)**: [`linux-arm64/cfdrop`](../linux-arm64/)
-- **Windows (x64)**: [`windows-amd64/cfdrop.exe`](../windows-amd64/)
-- **Windows (ARM64)**: [`windows-arm64/cfdrop.exe`](../windows-arm64/)
+Eigenständige CLI-Binaries und schlanke native Desktop-Apps (~7–8 MB) für macOS, Linux und Windows stehen unter [**GitHub Releases**](https://github.com/synapair/cfdrop/releases) zum Download bereit.
 
-```bash
-# Beispiel unter macOS (Apple Silicon)
-open ./darwin-arm64/cfdrop.app
-# oder im Terminal
-./darwin-arm64/cfdrop
-```
-
-> Eigenständige CLI-Binaries stehen unter **GitHub Releases** bereit oder lassen sich lokal mit `npm run build:bin` (`dist/bin/`) erstellen.
+> Alternativ lassen sie sich lokal über `npm run build:bin` (CLI → `dist/bin/`) oder `npm run build:app` (Native App → `src/app/dist/`) erstellen.
 
 ### Option B: Aus dem Quellcode starten (Node.js >= 22.18)
 
@@ -81,13 +69,8 @@ Umgebungsvariablen: `CF_ACCOUNT_ID`, `CF_API_TOKEN`. Priorität: CLI-Flags > Umg
 
 ```text
 cfdrop/
-├── .github/workflows/          # CI (Node 22/24) & Multi-OS-Release-Workflow
-├── darwin-arm64/               # macOS Apple Silicon Native Binary & cfdrop.app
-├── darwin-x64/                 # macOS Intel Native Binary
-├── linux-amd64/                # Linux x86_64 Native Binary
-├── linux-arm64/                # Linux ARM64 Native Binary
-├── windows-amd64/              # Windows x64 Native Binary
-├── windows-arm64/              # Windows ARM64 Native Binary
+├── .github/workflows/          # CI (Node 22/24 & Go) & Multi-OS-Release-Workflow
+├── assets/                     # Projektlogo & visuelle Assets
 ├── docs/                       # Architektur & 7-sprachige READMEs
 ├── examples/                   # Beispielkonfiguration & Core-SDK-Beispiel
 ├── scripts/                    # Plattformübergreifender CLI-Binary-Builder (Bun)
