@@ -1,5 +1,5 @@
 import React from "react";
-import type { DeviceFlowStartResult } from "../../../../src/shared/index.ts";
+import type { DeviceFlowStartResult } from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
 import { CopyIcon, ExternalLinkIcon } from "./Icons.tsx";
 import { Button, Modal } from "./Primitives.tsx";

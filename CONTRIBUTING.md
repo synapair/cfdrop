@@ -15,24 +15,27 @@ Thank you for considering contributing to **cfdrop**!
 # 1. Install devDependencies (TypeScript, @types/node, Bun)
 npm install
 
-# 2. Run typecheck and full test suite
-npm run typecheck
+# 2. Run typecheck and full test suite (all workspaces)
+npm run typecheck:all
 npm test
+npm run test:app
 
-# 3. Run CLI directly from TypeScript source
+# 3. Run CLI or live-reload Web UI directly from source
 npm start
+npm run dev:web
 
-# 4. Build dist/ (JS + .d.ts) and standalone cross-OS binaries
-npm run build
+# 4. Build CLI, Web UI, Native App, and standalone cross-OS binaries
+npm run build:all
 npm run build:bin
 ```
 
 ## Adding a New Language (i18n)
 
 1. Add the language code to `SUPPORTED_LOCALES` and `LOCALE_INFO` in `src/shared/i18n.ts`.
-2. Create `src/cli/i18n/<code>.ts` implementing `CliMessages` (with `src/cli/i18n/en.ts` as the canonical reference) and register it in `src/cli/i18n/index.ts`.
-3. Add the corresponding HTML page strings to `GATEWAY_STRINGS` in `src/worker/gateway.ts`.
-4. Run `npm test` — `tests/i18n.test.ts` automatically verifies 100% key parity and `{placeholder}` parity across all locales!
+2. Create `src/cli/i18n/<code>.ts` implementing `CliMessages` (with `src/cli/i18n/en.ts` as reference) and register it in `src/cli/i18n/index.ts`.
+3. Create `src/shared/app-i18n/<code>.ts` for the shared GUI/Web UI (with `src/shared/app-i18n/en.ts` as reference) and register it in `src/shared/app-i18n/index.ts`.
+4. Add the corresponding HTML page strings to `GATEWAY_STRINGS` in `src/worker/gateway.ts`.
+5. Run `npm test` — `tests/i18n.test.ts` and `tests/gui-web-shared.test.ts` automatically verify 100% key and `{placeholder}` parity across all locales!
 
 ## Security Disclosures
 

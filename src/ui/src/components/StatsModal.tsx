@@ -1,5 +1,5 @@
 import React from "react";
-import type { TrackerSummary } from "../../../../src/shared/index.ts";
+import type { TrackerSummary } from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
 import { Badge, Button, Modal } from "./Primitives.tsx";
 

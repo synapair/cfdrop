@@ -1,0 +1,187 @@
+/* Core reusable UI primitives: cards, buttons, and badges. */
+
+/* Cards */
+.cf-card {
+  background: var(--cf-bg-surface);
+  border: 1px solid var(--cf-border-subtle);
+  border-radius: var(--cf-radius-lg);
+  padding: 20px;
+  box-shadow: var(--cf-shadow-sm);
+}
+
+.cf-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cf-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cf-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cf-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cf-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Buttons */
+.cf-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: var(--cf-radius-sm);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 7px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--cf-transition), border-color var(--cf-transition),
+    color var(--cf-transition), transform var(--cf-transition);
+}
+
+.cf-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--cf-focus-ring);
+}
+
+.cf-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cf-btn-primary {
+  background: var(--cf-accent);
+  color: var(--cf-accent-fg);
+}
+
+.cf-btn-primary:hover:not(:disabled) {
+  background: var(--cf-accent-hover);
+}
+
+.cf-btn-primary:active:not(:disabled) {
+  background: var(--cf-accent-active);
+}
+
+.cf-btn-secondary {
+  background: var(--cf-bg-elevated);
+  border-color: var(--cf-border-default);
+  color: var(--cf-text-primary);
+}
+
+.cf-btn-secondary:hover:not(:disabled) {
+  background: var(--cf-bg-hover);
+  border-color: var(--cf-border-strong);
+}
+
+.cf-btn-ghost {
+  background: transparent;
+  color: var(--cf-text-secondary);
+}
+
+.cf-btn-ghost:hover:not(:disabled) {
+  background: var(--cf-bg-hover);
+  color: var(--cf-text-primary);
+}
+
+.cf-btn-danger {
+  background: var(--cf-danger-soft);
+  border-color: var(--cf-danger-border);
+  color: var(--cf-danger);
+}
+
+.cf-btn-danger:hover:not(:disabled) {
+  background: var(--cf-danger);
+  color: #ffffff;
+}
+
+.cf-btn-sm {
+  font-size: 12.5px;
+  min-height: 30px;
+  padding: 4px 10px;
+}
+
+.cf-btn-lg {
+  font-size: 14.5px;
+  padding: 11px 18px;
+  width: 100%;
+}
+
+/* Badges & Status Pills */
+.cf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--cf-radius-full);
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--cf-border-subtle);
+  background: var(--cf-bg-elevated);
+  color: var(--cf-text-secondary);
+}
+
+.cf-badge-accent {
+  background: var(--cf-accent-soft);
+  border-color: var(--cf-accent-border);
+  color: var(--cf-accent);
+}
+
+.cf-badge-success {
+  background: var(--cf-success-soft);
+  border-color: var(--cf-success-border);
+  color: var(--cf-success);
+}
+
+.cf-badge-warning {
+  background: var(--cf-warning-soft);
+  border-color: var(--cf-warning-border);
+  color: var(--cf-warning);
+}
+
+.cf-badge-danger {
+  background: var(--cf-danger-soft);
+  border-color: var(--cf-danger-border);
+  color: var(--cf-danger);
+}
+
+.cf-badge-info {
+  background: var(--cf-info-soft);
+  border-color: var(--cf-info-border);
+  color: var(--cf-info);
+}
+
+.cf-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}

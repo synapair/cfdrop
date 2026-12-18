@@ -7,7 +7,7 @@ import type {
   SafeAccountInfo,
   SafeConfigSnapshot,
   StorageMode,
-} from "../../../../src/shared/index.ts";
+} from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
 import { useTheme } from "../context/ThemeContext.tsx";
 import type { ThemePreference } from "../context/ThemeContext.tsx";

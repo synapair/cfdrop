@@ -5,8 +5,8 @@ import {
   SUPPORTED_LOCALES,
   createAppTranslator,
   normalizeLocale,
-} from "../../../../src/shared/index.ts";
-import type { AppTranslator, Locale } from "../../../../src/shared/index.ts";
+} from "../../../shared/index.ts";
+import type { AppTranslator, Locale } from "../../../shared/index.ts";
 
 interface I18nContextValue {
   locale: Locale;

@@ -1,6 +1,6 @@
 /**
  * Shared transport / platform adapter contract implemented by:
- * - Desktop GUI (`apps/desktop` via Electron preload IPC -> `src/core`)
+ * - Native Desktop App (`src/app` via authenticated `127.0.0.1` Go bridge + SSE)
  * - Web App (`src/web` via same-origin `/api/*` BYOA bridge -> `src/core`)
  *
  * `@cfdrop/ui` programs strictly against this interface so Desktop and Web
@@ -107,7 +107,7 @@ export interface StagedUploadFile {
   fileName: string;
   size: number;
   contentType: string;
-  /** Native absolute path (Electron Desktop GUI / Open With). */
+  /** Native absolute path (Native Desktop App / Open With). */
   localPath?: string;
   /** Browser File object (Web App or renderer drag-and-drop). */
   browserFile?: File;

@@ -1,0 +1,188 @@
+/* Base reset, root viewport, app shell, topbar, and upload grid. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--cf-bg-canvas);
+  color: var(--cf-text-primary);
+  font-family: var(--cf-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* App Shell Layout */
+.cf-shell {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.cf-topbar {
+  flex-shrink: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 24px;
+  background: var(--cf-bg-subtle);
+  border-bottom: 1px solid var(--cf-border-subtle);
+  -webkit-app-region: drag;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cf-shell[data-platform="desktop"][data-os="darwin"] .cf-topbar {
+  padding-left: 84px;
+}
+
+.cf-topbar-left,
+.cf-topbar-center,
+.cf-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  -webkit-app-region: no-drag;
+}
+
+.cf-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  color: var(--cf-text-primary);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cf-brand-mark {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cf-brand-mark svg {
+  display: block;
+  -webkit-user-drag: none;
+}
+
+.cf-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--cf-bg-canvas);
+  border: 1px solid var(--cf-border-subtle);
+  border-radius: var(--cf-radius-md);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cf-nav-item {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--cf-text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: var(--cf-radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background var(--cf-transition), color var(--cf-transition);
+}
+
+.cf-nav-item:hover {
+  color: var(--cf-text-primary);
+  background: var(--cf-bg-hover);
+}
+
+.cf-nav-item[data-active="true"] {
+  background: var(--cf-bg-surface);
+  color: var(--cf-text-primary);
+  box-shadow: var(--cf-shadow-sm);
+}
+
+.cf-scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+}
+
+.cf-main {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 24px 28px;
+}
+
+.cf-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.cf-page-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.cf-page-subtitle {
+  margin: 4px 0 0;
+  color: var(--cf-text-secondary);
+  font-size: 13.5px;
+}
+
+/* Responsive 2-Column Upload Grid */
+.cf-upload-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .cf-upload-grid {
+    grid-template-columns: 1fr;
+  }
+  .cf-topbar {
+    flex-wrap: wrap;
+    padding: 10px 16px;
+  }
+  .cf-shell[data-platform="desktop"][data-os="darwin"] .cf-topbar {
+    padding-left: 84px;
+  }
+  .cf-main {
+    padding: 18px 16px 40px;
+  }
+}

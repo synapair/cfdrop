@@ -1,5 +1,5 @@
 import React from "react";
-import type { AppMessageKey, ProgressEvent } from "../../../../src/shared/index.ts";
+import type { AppMessageKey, ProgressEvent } from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
 import { CheckIcon } from "./Icons.tsx";
 

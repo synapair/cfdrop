@@ -1,7 +1,9 @@
 /**
- * High-level BYOA Application Service shared by:
- * - Electron Desktop GUI Main Process (`apps/desktop`)
+ * High-level BYOA Application Service used by:
  * - Local/Self-hosted Web App API Bridge (`src/web/server`)
+ * - Custom Node.js / SDK integrations
+ *
+ * (The native desktop app in `src/app/` implements the same HTTP contract in Go.)
  *
  * Encapsulates config loading/sanitization, OAuth PKCE & Device Flow sessions,
  * Worker discovery, upload execution with local history persistence, and Gateway operations
@@ -64,7 +66,7 @@ export interface CoreServiceOptions {
   oauthTokenPath?: string;
   historyPath?: string;
   fetchImpl?: typeof fetch;
-  /** Callback to open the browser during OAuth PKCE flow (e.g. Electron `shell.openExternal`). */
+  /** Optional callback to open the browser during OAuth PKCE flow. */
   openExternalUrl?: (url: string) => void | Promise<void>;
 }
 

@@ -9,25 +9,18 @@ import type {
   StagedUploadFile,
   UploadHistoryEntry,
   WorkerDiscoveryResult,
-} from "../../../src/shared/index.ts";
+} from "../../shared/index.ts";
+import { DeviceLoginModal } from "./components/DeviceLoginModal.tsx";
+import { CloudUploadIcon } from "./components/Icons.tsx";
+import { TopBar } from "./components/TopBar.tsx";
 import { I18nProvider, useI18n } from "./context/I18nContext.tsx";
 import { ThemeProvider } from "./context/ThemeContext.tsx";
 import { ToastProvider, useToast } from "./context/ToastContext.tsx";
-import { DeviceLoginModal } from "./components/DeviceLoginModal.tsx";
-import { browserFilesToStaged } from "./components/Dropzone.tsx";
-import {
-  CfDropLogo,
-  CloudUploadIcon,
-  GlobeIcon,
-  HistoryIcon,
-  SettingsIcon,
-} from "./components/Icons.tsx";
-import { Button, StatusDot } from "./components/Primitives.tsx";
+import { useWindowFileHandlers } from "./hooks/useWindowFileHandlers.ts";
+import type { ActiveTab } from "./hooks/useWindowFileHandlers.ts";
 import { HistoryView } from "./views/HistoryView.tsx";
 import { SettingsView } from "./views/SettingsView.tsx";
 import { UploadView } from "./views/UploadView.tsx";
-
-type ActiveTab = "upload" | "history" | "settings";
 
 function CfDropShell({
   adapter,
@@ -38,7 +31,7 @@ function CfDropShell({
   config: SafeConfigSnapshot;
   setConfig: React.Dispatch<React.SetStateAction<SafeConfigSnapshot | null>>;
 }) {
-  const { t, locale, setLocale, supportedLocales, localeInfo } = useI18n();
+  const { t, setLocale } = useI18n();
   const { pushToast } = useToast();
 
   const [tab, setTab] = useState<ActiveTab>("upload");
@@ -121,110 +114,23 @@ function CfDropShell({
     return undefined;
   }, [adapter]);
 
-  // Global keyboard shortcuts (Cmd/Ctrl+1/2/3 tabs, Cmd/Ctrl+O file picker) & clipboard file/image paste
-  useEffect(() => {
-    const onKeyDown = (ev: KeyboardEvent) => {
-      if (!(ev.metaKey || ev.ctrlKey)) return;
-      if (ev.key === "1") {
-        ev.preventDefault();
-        setTab("upload");
-      } else if (ev.key === "2") {
-        ev.preventDefault();
-        setTab("history");
-      } else if (ev.key === "3") {
-        ev.preventDefault();
-        setTab("settings");
-      } else if (ev.key.toLowerCase() === "o") {
-        ev.preventDefault();
-        setTab("upload");
-        window.dispatchEvent(new CustomEvent("cfdrop:pick-files"));
-      }
-    };
+  const handleAddFiles = useCallback((incoming: StagedUploadFile[]) => {
+    setStagedFiles((prev) => [...prev, ...incoming]);
+  }, []);
 
-    const onPaste = (ev: ClipboardEvent) => {
-      const target = ev.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      const files: File[] = [];
-      if (ev.clipboardData?.files && ev.clipboardData.files.length > 0) {
-        files.push(...Array.from(ev.clipboardData.files));
-      } else if (ev.clipboardData?.items) {
-        for (const item of Array.from(ev.clipboardData.items)) {
-          if (item.kind === "file") {
-            const f = item.getAsFile();
-            if (f) files.push(f);
-          }
-        }
-      }
-      if (files.length === 0) return;
-      ev.preventDefault();
-      const staged = browserFilesToStaged(files);
-      setStagedFiles((prev) => [...prev, ...staged]);
-      setTab("upload");
-      pushToast(t("upload.pasteAdded", { count: staged.length }), "success");
-    };
+  const handlePastedFiles = useCallback(
+    (count: number) => {
+      pushToast(t("upload.pasteAdded", { count }), "success");
+    },
+    [pushToast, t],
+  );
 
-    let dragDepth = 0;
-    const hasFiles = (ev: DragEvent) =>
-      Boolean(ev.dataTransfer?.types && Array.from(ev.dataTransfer.types).includes("Files"));
-
-    const onDragEnter = (ev: DragEvent) => {
-      if (!hasFiles(ev)) return;
-      ev.preventDefault();
-      dragDepth++;
-      setWindowDragging(true);
-    };
-    const onDragOver = (ev: DragEvent) => {
-      if (!hasFiles(ev)) return;
-      ev.preventDefault();
-    };
-    const onDragLeave = (ev: DragEvent) => {
-      if (!hasFiles(ev)) return;
-      dragDepth = Math.max(0, dragDepth - 1);
-      if (dragDepth === 0) setWindowDragging(false);
-    };
-    const onDrop = (ev: DragEvent) => {
-      if (!hasFiles(ev)) return;
-      ev.preventDefault();
-      dragDepth = 0;
-      setWindowDragging(false);
-      // If drop occurred outside the Dropzone card itself, stage files and switch to Upload tab
-      const target = ev.target as HTMLElement | null;
-      if (target?.closest(".cfdropzone")) return;
-      if (ev.dataTransfer?.files && ev.dataTransfer.files.length > 0) {
-        const staged = browserFilesToStaged(ev.dataTransfer.files);
-        setStagedFiles((prev) => [...prev, ...staged]);
-        setTab("upload");
-      }
-    };
-    const onNativeDrag = (ev: Event) => {
-      const active = Boolean((ev as CustomEvent<boolean>).detail);
-      setWindowDragging(active);
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("paste", onPaste);
-    window.addEventListener("dragenter", onDragEnter);
-    window.addEventListener("dragover", onDragOver);
-    window.addEventListener("dragleave", onDragLeave);
-    window.addEventListener("drop", onDrop);
-    window.addEventListener("cfdrop-native-drag", onNativeDrag);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("paste", onPaste);
-      window.removeEventListener("dragenter", onDragEnter);
-      window.removeEventListener("dragover", onDragOver);
-      window.removeEventListener("dragleave", onDragLeave);
-      window.removeEventListener("drop", onDrop);
-      window.removeEventListener("cfdrop-native-drag", onNativeDrag);
-    };
-  }, [pushToast, t]);
+  useWindowFileHandlers({
+    onSelectTab: setTab,
+    onAddFiles: handleAddFiles,
+    onPastedFiles: handlePastedFiles,
+    onDraggingChange: setWindowDragging,
+  });
 
   // Poll Device Authorization Grant while modal is open
   useEffect(() => {
@@ -317,84 +223,14 @@ function CfDropShell({
       data-platform={runtimeInfo?.platform}
       data-os={runtimeInfo?.os}
     >
-      <header className="cf-topbar">
-        <div className="cf-topbar-left">
-          <div className="cf-brand">
-            <span className="cf-brand-mark">
-              <CfDropLogo size={28} />
-            </span>
-            <span>{t("app.name")}</span>
-          </div>
-        </div>
-
-        <nav className="cf-topbar-center cf-nav" aria-label={t("nav.ariaLabel")}>
-          <button
-            type="button"
-            className="cf-nav-item"
-            data-active={tab === "upload"}
-            onClick={() => setTab("upload")}
-          >
-            <CloudUploadIcon size={15} />
-            {t("nav.upload")}
-          </button>
-          <button
-            type="button"
-            className="cf-nav-item"
-            data-active={tab === "history"}
-            onClick={() => setTab("history")}
-          >
-            <HistoryIcon size={15} />
-            {t("nav.history")}
-          </button>
-          <button
-            type="button"
-            className="cf-nav-item"
-            data-active={tab === "settings"}
-            onClick={() => setTab("settings")}
-          >
-            <SettingsIcon size={15} />
-            {t("nav.settings")}
-          </button>
-        </nav>
-
-        <div className="cf-topbar-right">
-          <label className="cf-topbar-lang">
-            <GlobeIcon size={14} />
-            <select
-              aria-label={t("settings.languageLabel")}
-              className="cf-select cf-select-compact"
-              value={locale}
-              onChange={(ev) => void handleQuickLocaleChange(ev.target.value as Locale)}
-            >
-              {supportedLocales.map((code) => (
-                <option key={code} value={code}>
-                  {localeInfo[code].nativeName}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {/* Auth Status Pill */}
-          {config.hasCredentials ? (
-            <Button variant="secondary" size="sm" onClick={() => setTab("settings")}>
-              <StatusDot color="success" />
-              {config.userEmail ||
-                (config.authMode === "oauth"
-                  ? t("auth.connectedOAuth")
-                  : t("auth.connectedToken"))}
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              size="sm"
-              loading={authBusy}
-              onClick={() => void handleStartOAuthPkce()}
-            >
-              {t("auth.signInOAuth")}
-            </Button>
-          )}
-        </div>
-      </header>
+      <TopBar
+        tab={tab}
+        onSelectTab={setTab}
+        config={config}
+        authBusy={authBusy}
+        onStartOAuthPkce={() => void handleStartOAuthPkce()}
+        onChangeLocale={(next) => void handleQuickLocaleChange(next)}
+      />
 
       <div className="cf-scroll-area">
         <main className="cf-main">
@@ -406,7 +242,7 @@ function CfDropShell({
             loadingWorkers={loadingWorkers}
             onRefreshWorkers={() => void refreshWorkers()}
             stagedFiles={stagedFiles}
-            onAddFiles={(incoming) => setStagedFiles((prev) => [...prev, ...incoming])}
+            onAddFiles={handleAddFiles}
             onRemoveFile={(id) =>
               setStagedFiles((prev) => prev.filter((item) => item.id !== id))
             }

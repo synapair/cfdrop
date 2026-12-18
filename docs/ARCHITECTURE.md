@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-  subgraph Local["User Machine (CLI / Binary / Future GUI)"]
+  subgraph Local["User Machine (CLI / Binary / Native App / Web UI)"]
     UI["CLI / Interactive TUI (src/cli)"]
     SDK["Core SDK (src/core)"]
     Store["Local Config & OAuth Store (chmod 0600)"]
@@ -35,13 +35,28 @@ flowchart LR
 
 | Layer | Directory | Responsibility |
 | :--- | :--- | :--- |
-| **Shared** | `src/shared/` | Pure, runtime-agnostic types (`FileMetadata`, `TrackerSummary`), Web Crypto PBKDF2 helpers, MIME detection, duration/cache parsers, and locale negotiation. |
+| **Shared** | `src/shared/` | Pure, runtime-agnostic types (`FileMetadata`, `TrackerSummary`), Web Crypto PBKDF2 helpers, MIME detection, duration/cache parsers, locale negotiation, `CfDropAdapter` contract, and shared HTTP+NDJSON client (`http-adapter.ts`). |
 | **Gateway Worker** | `src/worker/` | Self-contained Cloudflare Workers ES module (zero runtime imports) handling KV lookup, expiration, password auth cookies, R2 streaming, and non-blocking analytics. |
-| **Core SDK** | `src/core/` | Platform-agnostic orchestration (`uploadFile`, `deployGateway`, `listFiles`, `getFileStats`, `deleteFile`, `CloudflareClient`, `oauth.ts`, `config.ts`). Emits progress events via callbacks and accepts `Uint8Array` directly so desktop GUIs or Web UIs can call it cleanly. |
-| **CLI / TUI** | `src/cli/` | Thin presentation layer providing both a zero-dependency interactive TUI and scriptable CLI commands (`--json`, exit codes, clipboard, browser opener, 7-language catalogs). |
-| **Shared UI** | `src/ui/` | Unified React UI (`CfDropApp`, `tokens.css`, light/dark themes, keyboard shortcuts, global drop overlay, clipboard paste, 7-language UI). |
-| **Native Desktop** | `src/app/` | Lightweight Go backend + OS-native WebView shell (`WKWebView` / `WebView2` / `WebKitGTK`), embedding the built Gateway Worker & `@cfdrop/ui` bundle, exposing an authenticated `127.0.0.1:0` HTTP+NDJSON+SSE bridge and single-instance file forwarding while sharing `~/.config/cfdrop/`. |
-| **Web / Legacy Desktop** | `src/web/`, `apps/desktop/` | Localhost Web GUI server and legacy Electron wrapper sharing `@cfdrop/ui` and `src/core/`. |
+| **Core SDK** | `src/core/` | Platform-agnostic orchestration (`uploadFile`, `deployGateway`, `listFiles`, `getFileStats`, `deleteFile`, `CloudflareClient`, `oauth.ts`, `config.ts`, `service.ts`). Emits progress events via callbacks and accepts `Uint8Array` directly. |
+| **CLI / TUI** | `src/cli/` | Thin presentation layer split into `commands/` (direct subcommands), `interactive/` (TUI dashboard & wizards), `ui/` (`style.ts`, `render.ts`, `prompts.ts`), and 7-language `i18n/` catalogs. |
+| **Shared UI** | `src/ui/` | Unified React 19 UI (`CfDropApp.tsx`, `components/`, `views/`, `hooks/`, `context/`) and modular stylesheets under `src/ui/src/styles/` (`tokens.css`, `layout.css`, `components.css`, `forms.css`, `features.css`, `utilities.css`). |
+| **Native Desktop** | `src/app/` | Lightweight Go backend + OS-native WebView shell (`WKWebView` / `WebView2` / `WebKitGTK`), embedding the built Gateway Worker & `@cfdrop/ui` bundle, exposing an authenticated `127.0.0.1:0` HTTP+NDJSON+SSE bridge (`internal/server/{bridge,handlers}.go`), config/token/history storage (`internal/config/`), and single-instance file forwarding while sharing `~/.config/cfdrop/`. |
+| **Web UI** | `src/web/` | Localhost Web GUI server (`server/index.ts` over Node `node:http`) and Vite client sharing `@cfdrop/ui` and `src/core/`. |
+
+## Where to Edit What
+
+| Goal | Primary File(s) |
+| :--- | :--- |
+| Change colors, fonts, radius, dark/light theme | `src/ui/src/styles/tokens.css` |
+| Change shell layout, topbar, or upload grid | `src/ui/src/styles/layout.css`, `src/ui/src/components/TopBar.tsx` |
+| Change buttons, cards, badges, or form inputs | `src/ui/src/styles/components.css`, `src/ui/src/styles/forms.css`, `src/ui/src/components/Primitives.tsx` |
+| Change upload / history / settings screens | `src/ui/src/views/{UploadView,HistoryView,SettingsView}.tsx` |
+| Change global shortcuts, paste, or window drag-and-drop | `src/ui/src/hooks/useWindowFileHandlers.ts` |
+| Add/change a shared Web + Native API call | `src/shared/adapter.ts`, `src/shared/http-adapter.ts`, `src/web/server/index.ts`, `src/app/internal/server/handlers.go` |
+| Change a CLI subcommand (`upload`, `deploy`, etc.) | `src/cli/commands/{auth,config,deploy,files}.ts` and `src/cli/index.ts` |
+| Change an interactive TUI menu or wizard | `src/cli/interactive/{index,auth,settings,upload,files,gateway}.ts` |
+| Change terminal colors, boxes, or prompts | `src/cli/ui/{style,render,prompts}.ts` |
+| Change public share pages (password, expired, 404) | `src/worker/gateway.ts` (then run `cfdrop deploy` or `npm run build:app`) |
 
 ## Storage Schema
 

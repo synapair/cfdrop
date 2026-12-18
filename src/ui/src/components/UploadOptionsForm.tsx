@@ -6,11 +6,11 @@ import {
   generateRandomSlug,
   isValidWorkerName,
   normalizeSlug,
-} from "../../../../src/shared/index.ts";
+} from "../../../shared/index.ts";
 import type {
   ExpirationPresetId,
   WorkerDiscoveryResult,
-} from "../../../../src/shared/index.ts";
+} from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
 import { LockIcon, RefreshIcon } from "./Icons.tsx";
 import { Button, SegmentedControl, ToggleSwitch } from "./Primitives.tsx";

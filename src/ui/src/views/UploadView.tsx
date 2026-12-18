@@ -4,7 +4,7 @@ import {
   generateRandomSlug,
   isValidWorkerName,
   normalizeSlug,
-} from "../../../../src/shared/index.ts";
+} from "../../../shared/index.ts";
 import type {
   AppUploadResponse,
   CfDropAdapter,
@@ -12,7 +12,7 @@ import type {
   SafeConfigSnapshot,
   StagedUploadFile,
   WorkerDiscoveryResult,
-} from "../../../../src/shared/index.ts";
+} from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
 import { useToast } from "../context/ToastContext.tsx";
 import { Dropzone } from "../components/Dropzone.tsx";

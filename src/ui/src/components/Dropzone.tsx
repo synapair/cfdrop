@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
-import { detectMimeType, formatFileSize } from "../../../../src/shared/index.ts";
-import type { StagedUploadFile } from "../../../../src/shared/index.ts";
+import { detectMimeType, formatFileSize } from "../../../shared/index.ts";
+import type { StagedUploadFile } from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
 import { CloudUploadIcon, FileIcon, TrashIcon } from "./Icons.tsx";
 import { Badge, Button } from "./Primitives.tsx";

@@ -1,6 +1,6 @@
 /**
  * Browser-safe & runtime-agnostic shared entry point (`cfdrop/shared`).
- * Safe to import directly from Web apps, Electron renderers, Workers, and Node.js.
+ * Safe to import directly from Web apps, native WebView UIs, Workers, and Node.js.
  */
 
 export * from "./types.ts";
@@ -11,3 +11,4 @@ export * from "./mime.ts";
 export * from "./parse.ts";
 export * from "./upload-helpers.ts";
 export * from "./adapter.ts";
+export * from "./http-adapter.ts";

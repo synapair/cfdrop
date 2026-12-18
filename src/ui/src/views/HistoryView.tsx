@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { buildPublicUrl, formatFileSize } from "../../../../src/shared/index.ts";
+import { buildPublicUrl, formatFileSize } from "../../../shared/index.ts";
 import type {
   CfDropAdapter,
   FileMetadata,
   SafeConfigSnapshot,
   TrackerSummary,
   UploadHistoryEntry,
-} from "../../../../src/shared/index.ts";
+} from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
 import { useToast } from "../context/ToastContext.tsx";
 import {

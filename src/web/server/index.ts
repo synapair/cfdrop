@@ -13,15 +13,16 @@ import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CfDropCoreService } from "../../../src/core/service.ts";
-import type { CoreServiceOptions } from "../../../src/core/service.ts";
+import { CfDropCoreService } from "../../core/service.ts";
+import type { CoreServiceOptions } from "../../core/service.ts";
 import type {
   OAuthLoginResult,
   RuntimeInfo,
   SettingsUpdateInput,
-} from "../../../src/shared/adapter.ts";
-import { detectMimeType } from "../../../src/shared/mime.ts";
-import type { ProgressEvent, StorageMode } from "../../../src/shared/types.ts";
+} from "../../shared/adapter.ts";
+import { detectMimeType } from "../../shared/mime.ts";
+import { DEFAULTS } from "../../shared/types.ts";
+import type { ProgressEvent, StorageMode } from "../../shared/types.ts";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const DEFAULT_STATIC_DIR = resolve(__dirname, "../dist");
@@ -115,6 +116,144 @@ async function tryServeStatic(
   }
 }
 
+async function streamNdjson<T>(
+  res: ServerResponse,
+  run: (onProgress: (event: ProgressEvent) => void) => Promise<T>,
+): Promise<void> {
+  res.writeHead(200, {
+    "Content-Type": "application/x-ndjson; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
+  const writeFrame = (frame: unknown) => {
+    res.write(`${JSON.stringify(frame)}\n`);
+  };
+  try {
+    const result = await run((event) => writeFrame({ type: "progress", event }));
+    writeFrame({ type: "result", data: result });
+  } catch (err) {
+    writeFrame({
+      type: "error",
+      error: err instanceof Error ? err.message : String(err),
+    });
+  } finally {
+    res.end();
+  }
+}
+
+async function handleAuthRoute(
+  method: string,
+  pathname: string,
+  req: IncomingMessage,
+  res: ServerResponse,
+  service: CfDropCoreService,
+  pkceSessions: Map<string, PkcePendingSession>,
+): Promise<boolean> {
+  if (method === "POST" && pathname === "/api/auth/oauth/pkce/start") {
+    const body = await readJsonBody<{ clientId?: string }>(req);
+    const sessionId = crypto.randomUUID();
+    const controller = new AbortController();
+
+    let resolveAuthUrl!: (authorizeUrl: string) => void;
+    let rejectAuthUrl!: (err: Error) => void;
+    const authUrlReady = new Promise<string>((resolveUrl, rejectUrl) => {
+      resolveAuthUrl = resolveUrl;
+      rejectAuthUrl = rejectUrl;
+    });
+
+    let urlSent = false;
+    const promise = service.loginWithBrowserPkce({
+      clientId: body.clientId,
+      signal: controller.signal,
+      onAuthUrl: ({ authorizeUrl }) => {
+        urlSent = true;
+        resolveAuthUrl(authorizeUrl);
+      },
+    });
+
+    promise.catch((err) => {
+      if (!urlSent) {
+        rejectAuthUrl(err instanceof Error ? err : new Error(String(err)));
+      }
+    });
+
+    pkceSessions.set(sessionId, { promise, controller });
+    const authorizeUrl = await authUrlReady;
+    sendJson(res, 200, { sessionId, authorizeUrl });
+    return true;
+  }
+
+  if (method === "GET" && pathname.startsWith("/api/auth/oauth/pkce/wait/")) {
+    const sessionId = decodeURIComponent(pathname.slice("/api/auth/oauth/pkce/wait/".length));
+    const session = pkceSessions.get(sessionId);
+    if (!session) {
+      sendError(res, 404, "OAuth PKCE session not found.");
+      return true;
+    }
+    try {
+      const result = await session.promise;
+      pkceSessions.delete(sessionId);
+      sendJson(res, 200, result);
+    } catch (err) {
+      pkceSessions.delete(sessionId);
+      sendError(res, 400, err);
+    }
+    return true;
+  }
+
+  if (method === "POST" && pathname === "/api/auth/oauth/device/start") {
+    const body = await readJsonBody<{ clientId?: string }>(req);
+    sendJson(res, 200, await service.startDeviceFlow({ clientId: body.clientId }));
+    return true;
+  }
+
+  if (method === "GET" && pathname.startsWith("/api/auth/oauth/device/status/")) {
+    const sessionId = decodeURIComponent(pathname.slice("/api/auth/oauth/device/status/".length));
+    sendJson(res, 200, service.pollDeviceFlow(sessionId));
+    return true;
+  }
+
+  if (method === "POST" && pathname.startsWith("/api/auth/oauth/device/cancel/")) {
+    const sessionId = decodeURIComponent(pathname.slice("/api/auth/oauth/device/cancel/".length));
+    service.cancelDeviceFlow(sessionId);
+    sendJson(res, 200, { ok: true });
+    return true;
+  }
+
+  if (method === "POST" && pathname === "/api/auth/logout") {
+    sendJson(res, 200, await service.logout());
+    return true;
+  }
+
+  return false;
+}
+
+async function handleUploadRoute(
+  req: IncomingMessage,
+  res: ServerResponse,
+  service: CfDropCoreService,
+): Promise<void> {
+  const rawMetaHeader = req.headers["x-cfdrop-meta"];
+  if (typeof rawMetaHeader !== "string" || !rawMetaHeader) {
+    sendError(res, 400, "Missing X-cfdrop-Meta header.");
+    return;
+  }
+  const meta = JSON.parse(decodeURIComponent(rawMetaHeader)) as {
+    fileName: string;
+    contentType?: string;
+    workerName?: string;
+    slug?: string;
+    cache?: string;
+    expires?: string;
+    password?: string;
+    track?: boolean;
+    storage?: StorageMode;
+    forceDeploy?: boolean;
+  };
+
+  const content = await readBuffer(req, MAX_UPLOAD_BYTES);
+  await streamNdjson(res, (onProgress) => service.uploadBuffer({ ...meta, content }, onProgress));
+}
+
 export function createWebApiServer(options: WebServerOptions = {}): Server {
   const service = options.service ?? new CfDropCoreService(options.serviceOptions);
   const staticDir = options.staticDir ?? DEFAULT_STATIC_DIR;
@@ -126,228 +265,71 @@ export function createWebApiServer(options: WebServerOptions = {}): Server {
     const pathname = url.pathname;
 
     try {
-      // -----------------------------------------------------------------------
       // Runtime & Config
-      // -----------------------------------------------------------------------
       if (method === "GET" && pathname === "/api/runtime") {
         const info: RuntimeInfo = {
           platform: "web",
           os: "browser",
-          version: "0.1.0",
+          version: DEFAULTS.GATEWAY_VERSION,
           supportsOpenWith: false,
           supportsNativeFilePicker: false,
         };
         sendJson(res, 200, info);
         return;
       }
-
       if (method === "GET" && pathname === "/api/config") {
         sendJson(res, 200, await service.getSafeConfig());
         return;
       }
-
       if (method === "PATCH" && pathname === "/api/config") {
         const patch = await readJsonBody<SettingsUpdateInput>(req);
         sendJson(res, 200, await service.updateSettings(patch));
         return;
       }
-
       if (method === "POST" && pathname === "/api/connection/verify") {
         sendJson(res, 200, await service.verifyConnection());
         return;
       }
-
       if (method === "GET" && pathname === "/api/accounts") {
         sendJson(res, 200, await service.listAccounts());
         return;
       }
-
       if (method === "GET" && pathname === "/api/workers") {
         sendJson(res, 200, await service.listWorkers());
         return;
       }
 
-      // -----------------------------------------------------------------------
-      // OAuth 2.0 PKCE + Device Flow + Logout
-      // -----------------------------------------------------------------------
-      if (method === "POST" && pathname === "/api/auth/oauth/pkce/start") {
-        const body = await readJsonBody<{ clientId?: string }>(req);
-        const sessionId = crypto.randomUUID();
-        const controller = new AbortController();
-
-        let resolveAuthUrl!: (authorizeUrl: string) => void;
-        let rejectAuthUrl!: (err: Error) => void;
-        const authUrlReady = new Promise<string>((resolve, reject) => {
-          resolveAuthUrl = resolve;
-          rejectAuthUrl = reject;
-        });
-
-        let urlSent = false;
-        const promise = service.loginWithBrowserPkce({
-          clientId: body.clientId,
-          signal: controller.signal,
-          onAuthUrl: ({ authorizeUrl }) => {
-            urlSent = true;
-            resolveAuthUrl(authorizeUrl);
-          },
-        });
-
-        promise.catch((err) => {
-          if (!urlSent) {
-            rejectAuthUrl(err instanceof Error ? err : new Error(String(err)));
-          }
-        });
-
-        pkceSessions.set(sessionId, { promise, controller });
-        const authorizeUrl = await authUrlReady;
-        sendJson(res, 200, { sessionId, authorizeUrl });
+      // OAuth 2.0 & Logout
+      if (await handleAuthRoute(method, pathname, req, res, service, pkceSessions)) {
         return;
       }
 
-      if (method === "GET" && pathname.startsWith("/api/auth/oauth/pkce/wait/")) {
-        const sessionId = decodeURIComponent(
-          pathname.slice("/api/auth/oauth/pkce/wait/".length),
-        );
-        const session = pkceSessions.get(sessionId);
-        if (!session) {
-          sendError(res, 404, "OAuth PKCE session not found.");
-          return;
-        }
-        try {
-          const result = await session.promise;
-          pkceSessions.delete(sessionId);
-          sendJson(res, 200, result);
-        } catch (err) {
-          pkceSessions.delete(sessionId);
-          sendError(res, 400, err);
-        }
-        return;
-      }
-
-      if (method === "POST" && pathname === "/api/auth/oauth/device/start") {
-        const body = await readJsonBody<{ clientId?: string }>(req);
-        sendJson(res, 200, await service.startDeviceFlow({ clientId: body.clientId }));
-        return;
-      }
-
-      if (method === "GET" && pathname.startsWith("/api/auth/oauth/device/status/")) {
-        const sessionId = decodeURIComponent(
-          pathname.slice("/api/auth/oauth/device/status/".length),
-        );
-        sendJson(res, 200, service.pollDeviceFlow(sessionId));
-        return;
-      }
-
-      if (method === "POST" && pathname.startsWith("/api/auth/oauth/device/cancel/")) {
-        const sessionId = decodeURIComponent(
-          pathname.slice("/api/auth/oauth/device/cancel/".length),
-        );
-        service.cancelDeviceFlow(sessionId);
-        sendJson(res, 200, { ok: true });
-        return;
-      }
-
-      if (method === "POST" && pathname === "/api/auth/logout") {
-        sendJson(res, 200, await service.logout());
-        return;
-      }
-
-      // -----------------------------------------------------------------------
-      // Upload & Deploy (NDJSON Streaming Progress)
-      // -----------------------------------------------------------------------
+      // Upload & Deploy (NDJSON streaming progress)
       if (method === "POST" && pathname === "/api/upload") {
-        const rawMetaHeader = req.headers["x-cfdrop-meta"];
-        if (typeof rawMetaHeader !== "string" || !rawMetaHeader) {
-          sendError(res, 400, "Missing X-cfdrop-Meta header.");
-          return;
-        }
-        const meta = JSON.parse(decodeURIComponent(rawMetaHeader)) as {
-          fileName: string;
-          contentType?: string;
-          workerName?: string;
-          slug?: string;
-          cache?: string;
-          expires?: string;
-          password?: string;
-          track?: boolean;
-          storage?: StorageMode;
-          forceDeploy?: boolean;
-        };
-
-        const content = await readBuffer(req, MAX_UPLOAD_BYTES);
-
-        res.writeHead(200, {
-          "Content-Type": "application/x-ndjson; charset=utf-8",
-          "Cache-Control": "no-store",
-        });
-
-        const writeFrame = (frame: unknown) => {
-          res.write(`${JSON.stringify(frame)}\n`);
-        };
-
-        try {
-          const result = await service.uploadBuffer(
-            {
-              ...meta,
-              content,
-            },
-            (event: ProgressEvent) => writeFrame({ type: "progress", event }),
-          );
-          writeFrame({ type: "result", data: result });
-        } catch (err) {
-          writeFrame({
-            type: "error",
-            error: err instanceof Error ? err.message : String(err),
-          });
-        } finally {
-          res.end();
-        }
+        await handleUploadRoute(req, res, service);
         return;
       }
-
       if (method === "POST" && pathname === "/api/deploy") {
         const body = await readJsonBody<{ workerName?: string; rotateAuthSecret?: boolean }>(req);
-        res.writeHead(200, {
-          "Content-Type": "application/x-ndjson; charset=utf-8",
-          "Cache-Control": "no-store",
-        });
-        const writeFrame = (frame: unknown) => res.write(`${JSON.stringify(frame)}\n`);
-        try {
-          const result = await service.deployWorker(body, (event) =>
-            writeFrame({ type: "progress", event }),
-          );
-          writeFrame({ type: "result", data: result });
-        } catch (err) {
-          writeFrame({
-            type: "error",
-            error: err instanceof Error ? err.message : String(err),
-          });
-        } finally {
-          res.end();
-        }
+        await streamNdjson(res, (onProgress) => service.deployWorker(body, onProgress));
         return;
       }
 
-      // -----------------------------------------------------------------------
       // History & Remote Hosted Files
-      // -----------------------------------------------------------------------
       if (method === "GET" && pathname === "/api/history") {
         sendJson(res, 200, await service.getUploadHistory());
         return;
       }
-
       if (method === "DELETE" && pathname === "/api/history") {
         await service.clearUploadHistory();
         sendJson(res, 200, { ok: true });
         return;
       }
-
       if (method === "GET" && pathname === "/api/files") {
         const worker = url.searchParams.get("worker") ?? undefined;
         sendJson(res, 200, await service.listHostedFiles(worker));
         return;
       }
-
       if (method === "GET" && pathname === "/api/files/stats") {
         const slug = url.searchParams.get("slug");
         if (!slug) {
@@ -357,7 +339,6 @@ export function createWebApiServer(options: WebServerOptions = {}): Server {
         sendJson(res, 200, await service.getFileStats(slug));
         return;
       }
-
       if (method === "DELETE" && pathname === "/api/files") {
         const slug = url.searchParams.get("slug");
         if (!slug) {
@@ -370,8 +351,7 @@ export function createWebApiServer(options: WebServerOptions = {}): Server {
 
       // Static built SPA assets
       if (method === "GET" || method === "HEAD") {
-        const served = await tryServeStatic(staticDir, pathname, res);
-        if (served) return;
+        if (await tryServeStatic(staticDir, pathname, res)) return;
       }
 
       sendError(res, 404, `Not found: ${method} ${pathname}`);
