@@ -1,7 +1,8 @@
 import React from "react";
 import type { TrackerSummary } from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
-import { Badge, Button, Modal } from "./Primitives.tsx";
+import { BarChartIcon } from "./Icons.tsx";
+import { Badge, Button, EmptyState, Modal } from "./Primitives.tsx";
 
 export function StatsModal({
   slug,
@@ -25,65 +26,56 @@ export function StatsModal({
   return (
     <Modal open={true} title={t("history.statsTitle", { slug })} onClose={onClose}>
       {loading ? (
-        <div className="cf-row" style={{ padding: "18px 0" }}>
+        <div className="cf-row cf-empty-state">
           <span className="cf-spinner" />
           <span>{t("common.loading")}</span>
         </div>
       ) : !stats ? (
-        <p className="cf-hint cf-empty-state">
-          {t("history.statsEmpty")}
-        </p>
+        <EmptyState icon={<BarChartIcon size={22} />} message={t("history.statsEmpty")} />
       ) : (
         <div className="cf-stack">
           <div className="cf-row-between">
             <div>
               <div className="cf-hint">{t("history.statsTotalViews")}</div>
-              <div style={{ fontSize: 24, fontWeight: 700 }}>{stats.totalViews}</div>
+              <div className="cf-stat-hero">{stats.totalViews}</div>
             </div>
-            <div style={{ textAlign: "right" }}>
+            <div className="cf-text-right">
               <div className="cf-hint">{t("history.statsLastAccess")}</div>
-              <div style={{ fontSize: 13 }}>
+              <div className="cf-text-secondary">
                 {new Date(stats.lastAccessedAt).toLocaleString(locale)}
               </div>
             </div>
           </div>
 
           {countries.length > 0 && (
-            <div className="cf-stack" style={{ gap: 8 }}>
+            <div className="cf-stack-sm">
               <span className="cf-label">{t("history.statsCountries")}</span>
               {countries.slice(0, 8).map(([code, count]) => (
                 <div key={code} className="cf-bar-row">
-                  <Badge>{code}</Badge>
+                  <Badge mono>{code}</Badge>
                   <div className="cf-bar-track">
                     <div
                       className="cf-bar-fill"
                       style={{ width: `${Math.max(6, (count / maxCountryCount) * 100)}%` }}
                     />
                   </div>
-                  <span style={{ textAlign: "right", fontFamily: "var(--cf-font-mono)" }}>
-                    {count}
-                  </span>
+                  <span className="cf-bar-count">{count}</span>
                 </div>
               ))}
             </div>
           )}
 
           {stats.recent.length > 0 && (
-            <div className="cf-stack" style={{ gap: 6 }}>
+            <div className="cf-stack-sm">
               <span className="cf-label">{t("history.statsRecent")}</span>
-              <div className="cf-stack cf-recent-list">
+              <div className="cf-stack-sm cf-recent-list">
                 {stats.recent.slice(0, 10).map((ev, idx) => (
-                  <div
-                    key={`${ev.accessedAt}-${idx}`}
-                    className="cf-recent-row"
-                  >
+                  <div key={`${ev.accessedAt}-${idx}`} className="cf-recent-row">
                     <span>
-                      <Badge>{ev.country}</Badge>{" "}
+                      <Badge mono>{ev.country}</Badge>{" "}
                       {new Date(ev.accessedAt).toLocaleString(locale)}
                     </span>
-                    <span className="cf-recent-meta">
-                      {ev.referer || ev.userAgent || "-"}
-                    </span>
+                    <span className="cf-recent-meta">{ev.referer || ev.userAgent || "-"}</span>
                   </div>
                 ))}
               </div>

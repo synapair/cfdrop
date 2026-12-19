@@ -2,6 +2,7 @@
  * Terminal layout renderers: rounded boxes, key-value tables, bar charts, banner, and spinner.
  */
 
+import { APP_DISPLAY_NAME } from "../../shared/constants.ts";
 import { displayWidth, padEndVisual, style, supportsColor } from "./style.ts";
 
 // ---------------------------------------------------------------------------
@@ -85,7 +86,7 @@ export function renderBanner(
   tagline: string = "Cloudflare Workers + R2 + Workers KV  ·  Zero External Server",
   appTitle: string = "BYOA Static File Hosting",
 ): string {
-  const title = `${style.badgeBrand("cfdrop")}  ${style.bold(appTitle)} ${style.gray(`v${version}`)}`;
+  const title = `${style.badgeBrand(APP_DISPLAY_NAME)}  ${style.bold(appTitle)} ${style.gray(`v${version}`)}`;
   const subtitle = style.gray(tagline);
   return [
     "",

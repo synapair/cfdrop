@@ -3,9 +3,11 @@
  */
 
 import { stat } from "node:fs/promises";
-import { basename } from "node:path";
+import { basename, resolve } from "node:path";
 import {
+  appendUploadHistory,
   detectMimeType,
+  getUploadHistoryPath,
   normalizeSlug,
   parseCacheControl,
   parseExpiration,
@@ -228,6 +230,31 @@ export async function runUploadWizard(
       ctx.client,
     );
     spinner.succeed(t("upload.doneSpinner"));
+
+    try {
+      await appendUploadHistory(
+        {
+          id: `${Date.now()}-${result.metadata.slug}`,
+          slug: result.metadata.slug,
+          publicUrl: result.publicUrl,
+          workerName: config.workerName,
+          fileName: result.metadata.fileName,
+          contentType: result.metadata.contentType,
+          size: result.metadata.size,
+          storageBackend: result.storageBackend,
+          cacheControl: result.metadata.cacheControl,
+          effectiveCacheControl: result.effectiveCacheControl,
+          ...(result.metadata.expiresAt ? { expiresAt: result.metadata.expiresAt } : {}),
+          passwordProtected: Boolean(result.metadata.passwordHash),
+          trackingEnabled: result.metadata.trackingEnabled,
+          uploadedAt: result.metadata.createdAt,
+          sourcePath: resolve(ctx.cwd ?? process.cwd(), filePath),
+        },
+        { filePath: getUploadHistoryPath(ctx.env, ctx.globalConfigPath) },
+      );
+    } catch {
+      // Non-fatal
+    }
 
     const clipboardFn = ctx.copyClipboard ?? copyToClipboard;
     const copied = await clipboardFn(result.publicUrl);

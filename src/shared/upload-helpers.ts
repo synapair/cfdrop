@@ -40,9 +40,14 @@ export const EXPIRATION_PRESETS: readonly ExpirationPresetId[] = [
 ] as const;
 
 const WORKER_NAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const R2_BUCKET_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 
 export function isValidWorkerName(name: string): boolean {
   return WORKER_NAME_PATTERN.test(name.trim());
+}
+
+export function isValidR2BucketName(name: string): boolean {
+  return R2_BUCKET_NAME_PATTERN.test(name.trim());
 }
 
 /**

@@ -327,10 +327,24 @@ export async function deleteFile(
   if (meta.storage === "kv") {
     await client.deleteKvValue(kv.id, meta.kvBlobKey || `${KV_PREFIX.BLOB}${slug}`);
   } else {
-    await client.deleteR2Object(config.r2BucketName, meta.r2Key);
+    try {
+      await client.deleteR2Object(config.r2BucketName, meta.r2Key);
+    } catch (err) {
+      if (!isR2NotEnabledError(err)) {
+        throw err;
+      }
+    }
   }
   await client.deleteKvValue(kv.id, metaKey);
   await client.deleteKvValue(kv.id, `${KV_PREFIX.TRACK_SUMMARY}${slug}`);
+
+  // Best-effort cleanup of individual tracker event keys for this slug
+  try {
+    const eventKeys = await client.listKvKeys(kv.id, `${KV_PREFIX.TRACK_EVENT}${slug}:`);
+    await Promise.all(eventKeys.map((entry) => client.deleteKvValue(kv.id, entry.name)));
+  } catch {
+    // Non-fatal: event keys also carry automatic 30-day KV TTL
+  }
 
   return { deleted: true, slug };
 }

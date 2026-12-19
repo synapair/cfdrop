@@ -94,7 +94,7 @@ func TestBridgeRuntimeConfigUploadAndHistory(t *testing.T) {
 		p := r.URL.Path
 		switch {
 		case p == "/accounts/acc-1/workers/scripts" && r.Method == http.MethodGet:
-			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []map[string]string{{"id": "cfdrop-gateway"}}})
+			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []map[string]string{{"id": "cfdrop"}}})
 		case p == "/accounts/acc-1/workers/subdomain" && r.Method == http.MethodGet:
 			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": map[string]string{"subdomain": "tester"}})
 		case strings.HasPrefix(p, "/accounts/acc-1/workers/scripts/") && strings.HasSuffix(p, "/subdomain") && r.Method == http.MethodPost:
@@ -102,12 +102,12 @@ func TestBridgeRuntimeConfigUploadAndHistory(t *testing.T) {
 		case strings.HasPrefix(p, "/accounts/acc-1/workers/scripts/") && r.Method == http.MethodGet:
 			_, _ = w.Write([]byte("export default {}"))
 		case strings.HasPrefix(p, "/accounts/acc-1/workers/scripts/") && r.Method == http.MethodPut:
-			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": map[string]string{"id": "cfdrop-gateway"}})
+			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": map[string]string{"id": "cfdrop"}})
 		case p == "/accounts/acc-1/storage/kv/namespaces" && r.Method == http.MethodGet:
-			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []map[string]string{{"id": "kv-1", "title": "cfdrop-meta"}}})
+			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []map[string]string{{"id": "kv-1", "title": "cfdrop"}}})
 		case p == "/accounts/acc-1/r2/buckets" && r.Method == http.MethodGet:
-			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": map[string]any{"buckets": []map[string]string{{"name": "cfdrop-files"}}}})
-		case strings.HasPrefix(p, "/accounts/acc-1/r2/buckets/cfdrop-files/objects/") && r.Method == http.MethodPut:
+			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": map[string]any{"buckets": []map[string]string{{"name": "cfdrop"}}}})
+		case strings.HasPrefix(p, "/accounts/acc-1/r2/buckets/cfdrop/objects/") && r.Method == http.MethodPut:
 			b, _ := io.ReadAll(r.Body)
 			uploadedBody = string(b)
 			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": map[string]string{}})
@@ -174,7 +174,7 @@ func TestBridgeRuntimeConfigUploadAndHistory(t *testing.T) {
 	patchResp := doAuthReq(
 		http.MethodPatch,
 		"/api/config",
-		strings.NewReader(`{"apiToken":"tok-secret-value","accountId":"acc-1","defaultWorker":"cfdrop-gateway"}`),
+		strings.NewReader(`{"apiToken":"tok-secret-value","accountId":"acc-1","workerName":"cfdrop"}`),
 		map[string]string{"Content-Type": "application/json"},
 	)
 	defer patchResp.Body.Close()

@@ -20,8 +20,8 @@ import type {
   RuntimeInfo,
   SettingsUpdateInput,
 } from "../../shared/adapter.ts";
+import { APP_DISPLAY_NAME, DEFAULTS } from "../../shared/constants.ts";
 import { detectMimeType } from "../../shared/mime.ts";
-import { DEFAULTS } from "../../shared/types.ts";
 import type { ProgressEvent, StorageMode } from "../../shared/types.ts";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
@@ -41,11 +41,37 @@ interface PkcePendingSession {
   controller: AbortController;
 }
 
+const LOCAL_HOSTNAMES = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+
+function isAllowedApiRequest(req: IncomingMessage): boolean {
+  const secFetchSite = req.headers["sec-fetch-site"];
+  if (secFetchSite === "cross-site") {
+    return false;
+  }
+  const rawOrigin = req.headers.origin;
+  if (!rawOrigin) {
+    return true;
+  }
+  try {
+    const originUrl = new URL(rawOrigin);
+    if (LOCAL_HOSTNAMES.has(originUrl.hostname)) {
+      return true;
+    }
+    const reqHost = (req.headers.host ?? "").split(":")[0]?.trim().toLowerCase();
+    return Boolean(reqHost && originUrl.hostname.toLowerCase() === reqHost);
+  } catch {
+    return false;
+  }
+}
+
 function sendJson(res: ServerResponse, status: number, payload: unknown): void {
   const body = JSON.stringify(payload);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
   });
   res.end(body);
 }
@@ -107,7 +133,12 @@ async function tryServeStatic(
     const data = await readFile(target);
     res.writeHead(200, {
       "Content-Type": detectMimeType(target),
-      "Cache-Control": target.endsWith("index.html") ? "no-cache" : "public, max-age=31536000, immutable",
+      "Cache-Control": target.endsWith("index.html")
+        ? "no-cache"
+        : "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
     });
     res.end(data);
     return true;
@@ -265,6 +296,11 @@ export function createWebApiServer(options: WebServerOptions = {}): Server {
     const pathname = url.pathname;
 
     try {
+      if (pathname.startsWith("/api/") && !isAllowedApiRequest(req)) {
+        sendError(res, 403, "Cross-origin API requests are forbidden.");
+        return;
+      }
+
       // Runtime & Config
       if (method === "GET" && pathname === "/api/runtime") {
         const info: RuntimeInfo = {
@@ -372,10 +408,12 @@ const isDirectEntry =
   process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
 
 if (isDirectEntry) {
-  const host = process.env.CF_DROP_WEB_HOST || "127.0.0.1";
-  const port = Number(process.env.CF_DROP_WEB_PORT || process.env.PORT || 4173);
+  const host = process.env.CFDROP_WEB_HOST || process.env.CF_DROP_WEB_HOST || "127.0.0.1";
+  const port = Number(
+    process.env.CFDROP_WEB_PORT || process.env.CF_DROP_WEB_PORT || process.env.PORT || 4173,
+  );
   const server = createWebApiServer();
   server.listen(port, host, () => {
-    console.log(`cfdrop Web App server listening at http://${host}:${port}`);
+    console.log(`${APP_DISPLAY_NAME} Web App listening at http://${host}:${port}`);
   });
 }

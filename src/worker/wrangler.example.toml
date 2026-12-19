@@ -1,10 +1,10 @@
-# Optional Wrangler configuration reference.
-# Note: `cfdrop deploy` / `cfdrop upload` deploys the Gateway Worker directly
+# Optional Wrangler configuration reference for CF Drop (`cfdrop`).
+# Note: `cfdrop deploy` / `cfdrop upload` deploys the Worker directly
 # via the Cloudflare REST API without requiring Wrangler. This file is provided
 # for local debugging with `wrangler dev` or custom manual deployments.
 
-name = "cfdrop-gateway"
-main = "gateway.ts"
+name = "cfdrop"
+main = "index.ts"
 compatibility_date = "2025-01-01"
 
 [[kv_namespaces]]
@@ -13,10 +13,10 @@ id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
 
 [[r2_buckets]]
 binding = "FILES_BUCKET"
-bucket_name = "cfdrop-files"
+bucket_name = "cfdrop"
 
 [vars]
-SITE_TITLE = "cfdrop"
+SITE_TITLE = "CF Drop"
 DEFAULT_LANG = "en"
 EXPIRED_STATUS_CODE = "404"
 

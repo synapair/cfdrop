@@ -26,7 +26,7 @@ $IconValue = if (Test-Path $IconPath) { "`"$IconPath`"" } else { "`"$ResolvedBin
 
 foreach ($KeyPath in $KeyPaths) {
   New-Item -Path $KeyPath -Force | Out-Null
-  Set-ItemProperty -Path $KeyPath -Name "(Default)" -Value "Upload with cfdrop"
+  Set-ItemProperty -Path $KeyPath -Name "(Default)" -Value "Upload with CF Drop"
   Set-ItemProperty -Path $KeyPath -Name "Icon" -Value $IconValue
 
   $CommandPath = Join-Path $KeyPath "command"

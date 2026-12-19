@@ -1,7 +1,8 @@
 import React from "react";
 import type { DeviceFlowStartResult } from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
-import { CopyIcon, ExternalLinkIcon } from "./Icons.tsx";
+import { CopyButton } from "./CopyButton.tsx";
+import { ExternalLinkIcon } from "./Icons.tsx";
 import { Button, Modal } from "./Primitives.tsx";
 
 export function DeviceLoginModal({
@@ -12,7 +13,7 @@ export function DeviceLoginModal({
 }: {
   session: DeviceFlowStartResult | null;
   onOpenVerification: (url: string) => void;
-  onCopyCode: (code: string) => void;
+  onCopyCode: (code: string) => Promise<void>;
   onCancel: () => void;
 }) {
   const { t } = useI18n();
@@ -22,21 +23,22 @@ export function DeviceLoginModal({
 
   return (
     <Modal open={true} title={t("auth.deviceTitle")} onClose={onCancel}>
-      <p className="cf-page-subtitle" style={{ margin: 0 }}>
-        {t("auth.deviceDesc")}
-      </p>
+      <p className="cf-page-subtitle">{t("auth.deviceDesc")}</p>
       <div className="cf-device-code">{session.userCode}</div>
       <div className="cf-row-between">
-        <Button variant="secondary" onClick={() => onCopyCode(session.userCode)}>
-          <CopyIcon size={14} />
-          {t("auth.deviceCopyCode")}
-        </Button>
+        <CopyButton
+          text={session.userCode}
+          label={t("auth.deviceCopyCode")}
+          onCopy={onCopyCode}
+          variant="secondary"
+          size="md"
+        />
         <Button variant="primary" onClick={() => onOpenVerification(targetUrl)}>
           <ExternalLinkIcon size={14} />
-          {t("auth.deviceOpenLink")}
+          <span>{t("auth.deviceOpenLink")}</span>
         </Button>
       </div>
-      <div className="cf-row" style={{ color: "var(--cf-text-secondary)", fontSize: 13 }}>
+      <div className="cf-row cf-text-secondary">
         <span className="cf-spinner" aria-hidden="true" />
         <span>{t("auth.deviceWaiting")}</span>
       </div>

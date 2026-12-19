@@ -1,6 +1,7 @@
 [Desktop Entry]
-Name=cfdrop
-Comment=Drop files onto Cloudflare R2/KV and get shareable short URLs
+Name=CF Drop
+GenericName=Cloudflare File Sharing
+Comment=BYOA static file hosting and sharing on Cloudflare Workers, R2, and KV
 Exec=cfdrop %F
 Icon=cfdrop
 Terminal=false

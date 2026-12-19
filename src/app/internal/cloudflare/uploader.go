@@ -395,6 +395,7 @@ func DeleteFile(cfg *config.ResolvedConfig, client *Client, slugInput, historyPa
 		return false, slug, err
 	}
 	if !ok {
+		_ = config.RemoveUploadHistoryEntry(slug, historyPath)
 		return false, slug, nil
 	}
 	var meta FileMetadata
@@ -410,7 +411,7 @@ func DeleteFile(cfg *config.ResolvedConfig, client *Client, slugInput, historyPa
 			return false, slug, err
 		}
 	} else {
-		if err := client.DeleteR2Object(cfg.R2BucketName, meta.R2Key); err != nil {
+		if err := client.DeleteR2Object(cfg.R2BucketName, meta.R2Key); err != nil && !IsR2NotEnabledError(err) {
 			return false, slug, err
 		}
 	}
@@ -418,6 +419,11 @@ func DeleteFile(cfg *config.ResolvedConfig, client *Client, slugInput, historyPa
 		return false, slug, err
 	}
 	_ = client.DeleteKvValue(kvID, "track:summary:"+slug)
+	if eventKeys, err := client.ListKvKeys(kvID, "track:event:"+slug+":"); err == nil {
+		for _, k := range eventKeys {
+			_ = client.DeleteKvValue(kvID, k.Name)
+		}
+	}
 	_ = config.RemoveUploadHistoryEntry(slug, historyPath)
 	return true, slug, nil
 }

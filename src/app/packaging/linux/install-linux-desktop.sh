@@ -7,7 +7,7 @@ BINARY_PATH="${1:-$NATIVE_ROOT/dist/cfdrop}"
 
 if [[ ! -x "$BINARY_PATH" ]]; then
   echo "Executable not found: $BINARY_PATH" >&2
-  echo "Build the native app first with: npm run build:native" >&2
+  echo "Build the native app first with: npm run build:app" >&2
   exit 1
 fi
 

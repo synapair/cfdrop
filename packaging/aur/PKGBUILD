@@ -1,0 +1,20 @@
+# Maintainer: CF Drop contributors <https://github.com/synapair/cfdrop>
+pkgname=cfdrop-bin
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="CF Drop — BYOA static file hosting & sharing on Cloudflare Workers, R2, and Workers KV"
+arch=('x86_64' 'aarch64')
+url="https://github.com/synapair/cfdrop"
+license=('MIT')
+provides=('cfdrop')
+conflicts=('cfdrop')
+source_x86_64=("cfdrop-cli-linux-x64-${pkgver}.tar.gz::https://github.com/synapair/cfdrop/releases/download/v${pkgver}/cfdrop-cli-linux-x64.tar.gz")
+source_aarch64=("cfdrop-cli-linux-arm64-${pkgver}.tar.gz::https://github.com/synapair/cfdrop/releases/download/v${pkgver}/cfdrop-cli-linux-arm64.tar.gz")
+sha256sums_x86_64=('0000000000000000000000000000000000000000000000000000000000000000')
+sha256sums_aarch64=('0000000000000000000000000000000000000000000000000000000000000000')
+
+package() {
+  install -Dm755 "${srcdir}/cfdrop" "${pkgdir}/usr/bin/cfdrop"
+  install -Dm644 "${srcdir}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 "${srcdir}/README.md" "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+}

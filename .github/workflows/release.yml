@@ -1,4 +1,4 @@
-name: Release Binaries
+name: Release Packages & Binaries
 
 on:
   push:
@@ -8,10 +8,11 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release-cli:
-    name: Build Standalone CLI Binaries
+    name: Build CLI Binaries, Archives & Linux Packages
     runs-on: ubuntu-latest
 
     steps:
@@ -24,31 +25,45 @@ jobs:
           node-version: "24"
           cache: npm
 
-      - name: Install devDependencies
+      - name: Setup Go (for nFPM packaging)
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck & Test
+      - name: Verify, Typecheck & Test
         run: |
+          npm run verify
           npm run typecheck:all
           npm test
 
-      - name: Build standalone CLI binaries for macOS, Linux, and Windows
-        run: npm run build:bin
+      - name: Build standalone CLI binaries & tar.gz/zip archives
+        run: node scripts/build-binaries.mjs --archive
 
-      - name: Upload CLI release artifacts
+      - name: Build .deb, .rpm, and .apk packages via nFPM
+        run: |
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.41.2
+          for pair in "amd64:./dist/bin/cfdrop-linux-x64" "arm64:./dist/bin/cfdrop-linux-arm64"; do
+            arch="${pair%%:*}"
+            bin="${pair#*:}"
+            for fmt in deb rpm apk; do
+              NFPM_ARCH="$arch" NFPM_BIN="$bin" nfpm package -f packaging/nfpm/nfpm.yaml -p "$fmt" -t dist/bin/
+            done
+          done
+          rm -f dist/bin/SHA256SUMS.txt
+
+      - name: Upload CLI & Linux package artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: cli-binaries
+          name: cli-packages
           path: |
-            dist/bin/cfdrop-darwin-arm64
-            dist/bin/cfdrop-darwin-x64
-            dist/bin/cfdrop-linux-x64
-            dist/bin/cfdrop-linux-arm64
-            dist/bin/cfdrop-windows-x64.exe
-            dist/bin/SHA256SUMS.txt
+            dist/bin/cfdrop-*
+            dist/bin/cfdrop_*
 
   release-app-windows:
-    name: Build Native App (Windows)
+    name: Build Native Desktop App (Windows)
     runs-on: ubuntu-latest
 
     steps:
@@ -66,12 +81,12 @@ jobs:
         with:
           go-version: "1.24"
 
-      - name: Install devDependencies
+      - name: Install dependencies
         run: npm ci
 
-      - name: Build Windows Native Apps
+      - name: Build Windows Native Apps (x64 & arm64)
         run: |
-          npm run build:app -- --target=windows-amd64
+          npm run build:app -- --target=windows-x64
           npm run build:app -- --target=windows-arm64
 
       - name: Upload Windows App artifacts
@@ -79,11 +94,51 @@ jobs:
         with:
           name: app-windows
           path: |
-            src/app/dist/cfdrop-windows-amd64.exe
-            src/app/dist/cfdrop-windows-arm64.exe
+            src/app/dist/cfdrop-app-windows-x64.exe
+            src/app/dist/cfdrop-app-windows-arm64.exe
+
+  release-app-linux:
+    name: Build Native Desktop App (Linux)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install GTK3 & WebKit2GTK headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Linux Native Apps (x64 & arm64)
+        run: |
+          npm run build:app -- --target=linux-x64
+          npm run build:app -- --target=linux-arm64
+
+      - name: Upload Linux App artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-linux
+          path: |
+            src/app/dist/cfdrop-app-linux-x64
+            src/app/dist/cfdrop-app-linux-arm64
 
   release-app-macos:
-    name: Build Native App (macOS)
+    name: Build Native Desktop App (macOS)
     runs-on: macos-latest
 
     steps:
@@ -101,44 +156,79 @@ jobs:
         with:
           go-version: "1.24"
 
-      - name: Install devDependencies
+      - name: Install dependencies
         run: npm ci
 
-      - name: Build macOS Native Apps
+      - name: Build & package macOS Native Apps (arm64 & x64)
         run: |
-          npm run build:app -- --target=darwin-arm64
-          npm run build:app -- --target=darwin-x64
-          npm run build:app
-
-      - name: Archive macOS .app bundle
-        run: |
-          cd src/app/dist
-          zip -r cfdrop-darwin-arm64.app.zip cfdrop.app
+          npm run build:app -- --target=darwin-arm64 --bundle-app
+          (cd src/app/dist && zip -qry cfdrop-app-darwin-arm64.app.zip "CF Drop.app" && rm -rf "CF Drop.app")
+          npm run build:app -- --target=darwin-x64 --bundle-app
+          (cd src/app/dist && zip -qry cfdrop-app-darwin-x64.app.zip "CF Drop.app" && rm -rf "CF Drop.app")
 
       - name: Upload macOS App artifacts
         uses: actions/upload-artifact@v4
         with:
           name: app-macos
           path: |
-            src/app/dist/cfdrop-darwin-arm64
-            src/app/dist/cfdrop-darwin-x64
-            src/app/dist/cfdrop-darwin-arm64.app.zip
+            src/app/dist/cfdrop-app-darwin-arm64
+            src/app/dist/cfdrop-app-darwin-x64
+            src/app/dist/cfdrop-app-darwin-arm64.app.zip
+            src/app/dist/cfdrop-app-darwin-x64.app.zip
 
   publish:
-    name: Publish GitHub Release
-    needs: [release-cli, release-app-windows, release-app-macos]
-    if: startsWith(github.ref, 'refs/tags/v')
+    name: Stamp Manifests & Publish Release
+    needs: [release-cli, release-app-windows, release-app-linux, release-app-macos]
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          cache: npm
+
       - name: Download all release artifacts
         uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
 
+      - name: Generate unified SHA256SUMS.txt & stamp package manager manifests
+        run: |
+          rm -f artifacts/SHA256SUMS.txt
+          (cd artifacts && sha256sum * | sort -k2 > SHA256SUMS.txt)
+          RAW_VER="${GITHUB_REF_NAME#v}"
+          if [[ ! "$RAW_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+            RAW_VER="$(node -p "require('./package.json').version")"
+          fi
+          node scripts/update-package-manifests.mjs --version="$RAW_VER" --checksums=artifacts/SHA256SUMS.txt
+          tar -czf artifacts/cfdrop-package-manifests.tar.gz packaging flake.nix
+          rm -f artifacts/SHA256SUMS.txt
+          (cd artifacts && sha256sum * | sort -k2 > SHA256SUMS.txt)
+
+      - name: Upload stamped release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle
+          path: artifacts/*
+
       - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: artifacts/*
+
+      - name: Publish npm package with provenance
+        if: startsWith(github.ref, 'refs/tags/v') && env.NPM_TOKEN != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm ci
+          npm publish --provenance --access public

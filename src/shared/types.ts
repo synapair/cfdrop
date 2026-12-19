@@ -7,9 +7,12 @@
  * - CLI
  */
 
+import { DEFAULTS } from "./constants.ts";
 import type { Locale } from "./i18n.ts";
 
-/** KV key prefix conventions used by both the Core SDK and Gateway Worker. */
+export { APP_DISPLAY_NAME, APP_NAME, APP_VERSION, DEFAULTS } from "./constants.ts";
+
+/** KV key prefix conventions used by both the Core SDK and CF Drop Worker. */
 export const KV_PREFIX = {
   /** File metadata key: `meta:<slug>` */
   META: "meta:",
@@ -28,19 +31,8 @@ export type StorageBackend = "r2" | "kv";
 /** Maximum single-value payload size for Cloudflare Workers KV fallback (25 MiB). */
 export const KV_MAX_BLOB_BYTES = 25 * 1024 * 1024;
 
-/** Default resource & gateway settings. */
-export const DEFAULTS = {
-  WORKER_NAME: "cfdrop-gateway",
-  R2_BUCKET_NAME: "cfdrop-files",
-  KV_NAMESPACE_TITLE: "cfdrop-meta",
-  CACHE_CONTROL: "public, max-age=3600",
-  COMPATIBILITY_DATE: "2025-01-01",
-  COOKIE_NAME: "cf_drop_auth",
-  AUTH_COOKIE_TTL_SECONDS: 60 * 60 * 24, // 24 hours
-  TRACK_EVENT_TTL_SECONDS: 60 * 60 * 24 * 30, // 30 days
-  TRACK_SUMMARY_RECENT_LIMIT: 20,
-  GATEWAY_VERSION: "0.1.0",
-} as const;
+// Keep `DEFAULTS` referenced for JSDoc compatibility
+void DEFAULTS;
 
 /**
  * File metadata stored in Workers KV under `meta:<slug>`.

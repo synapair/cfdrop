@@ -1,8 +1,9 @@
 /**
- * Example: Using the cfdrop Core SDK programmatically (e.g. from Electron, Tauri, or a Node backend).
+ * Example: Using the CF Drop (`cfdrop`) Core SDK programmatically
+ * (e.g. from Electron, Tauri, or a Node.js backend).
  *
  * Run with:
- *   CF_ACCOUNT_ID=... CF_API_TOKEN=... node examples/sdk-usage.ts
+ *   CFDROP_ACCOUNT_ID=... CFDROP_API_TOKEN=... node examples/sdk-usage.ts
  */
 
 import { loadConfig, uploadFile } from "../src/core/index.ts";
@@ -10,11 +11,11 @@ import { loadConfig, uploadFile } from "../src/core/index.ts";
 async function main() {
   const config = await loadConfig({
     overrides: {
-      workerName: "cfdrop-gateway",
+      workerName: "cfdrop",
     },
   });
 
-  const payload = new TextEncoder().encode("# Hello from cfdrop SDK!\n");
+  const payload = new TextEncoder().encode("# Hello from CF Drop SDK!\n");
 
   const result = await uploadFile(config, {
     fileName: "hello.md",

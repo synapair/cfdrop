@@ -1,8 +1,10 @@
 import { spawn } from "node:child_process";
 
+const webPort = process.env.CFDROP_WEB_PORT || process.env.CF_DROP_WEB_PORT || "4173";
+
 const api = spawn(process.execPath, ["server/index.ts"], {
   stdio: "inherit",
-  env: { ...process.env, CF_DROP_WEB_PORT: process.env.CF_DROP_WEB_PORT || "4173" },
+  env: { ...process.env, CFDROP_WEB_PORT: webPort },
 });
 
 const vite = spawn("npx", ["vite", "--port", "5173"], {

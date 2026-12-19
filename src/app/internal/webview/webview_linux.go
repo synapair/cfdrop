@@ -243,7 +243,7 @@ type linuxWebView struct {
 
 func New(opts Options) (Handle, error) {
 	if opts.Title == "" {
-		opts.Title = "cfdrop"
+		opts.Title = "CF Drop"
 	}
 	if opts.Width <= 0 {
 		opts.Width = 1140

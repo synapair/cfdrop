@@ -614,9 +614,7 @@ export class CfDropCoreService {
   async deleteHostedFile(slug: string): Promise<{ deleted: boolean; slug: string }> {
     const { config, client } = await this.createClient();
     const res = await deleteFile(config, slug, client);
-    if (res.deleted) {
-      await removeUploadHistoryEntry(res.slug, { filePath: this.historyPath });
-    }
+    await removeUploadHistoryEntry(res.slug, { filePath: this.historyPath });
     return res;
   }
 }

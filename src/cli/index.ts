@@ -13,6 +13,8 @@
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import {
+  APP_DISPLAY_NAME,
+  APP_NAME,
   CloudflareApiError,
   DEFAULTS,
   SUPPORTED_LOCALES,
@@ -155,7 +157,7 @@ export async function runCli(
     values = parsed.values as CliFlags;
     positionals = parsed.positionals;
   } catch (error: unknown) {
-    const fallbackT = createTranslator(deps.env?.CF_DROP_LANG);
+    const fallbackT = createTranslator(deps.env?.CFDROP_LANG || deps.env?.CF_DROP_LANG);
     errOut(
       fallbackT("cli.argError", {
         msg: error instanceof Error ? error.message : String(error),
@@ -189,7 +191,7 @@ export async function runCli(
   const t = createTranslator(config.language);
 
   if (values.version) {
-    out(`cfdrop v${DEFAULTS.GATEWAY_VERSION}`);
+    out(`${APP_DISPLAY_NAME} (${APP_NAME}) v${DEFAULTS.GATEWAY_VERSION}`);
     return 0;
   }
 

@@ -28,6 +28,7 @@ oauth-tokens.json
 !.env.example
 
 # Generated local artifacts & Cloudflare Wrangler cache
+cfdrop-worker.js
 dist-gateway.js
 .wrangler/
 

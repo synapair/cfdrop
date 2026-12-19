@@ -11,6 +11,7 @@ import {
   generateGatewayWorker,
   listFiles,
   loadConfig,
+  loadUploadHistory,
   uploadFile,
 } from "../src/core/index.ts";
 import type { FileMetadata } from "../src/shared/types.ts";
@@ -185,14 +186,14 @@ describe("core/worker-generator", () => {
       siteTitle: "MyDrop",
     });
 
-    assert.equal(bundle.metadata.main_module, "gateway.js");
-    assert.ok(bundle.jsModule.includes("export default {"));
+    assert.equal(bundle.metadata.main_module, "worker.js");
+    assert.ok(bundle.jsModule.includes("export default"));
     assert.ok(!/^\s*import\b/m.test(bundle.jsModule), "generated bundle must not have runtime imports");
 
     // Verify generated JS is syntactically & functionally valid as a standalone ES Module
     const tmp = await mkdtemp(join(tmpdir(), "cfdrop-mod-"));
     try {
-      const modPath = join(tmp, "gateway.mjs");
+      const modPath = join(tmp, "worker.mjs");
       await writeFile(modPath, bundle.jsModule, "utf8");
       const mod = (await import(modPath)) as {
         default: { fetch: (req: Request, env: unknown, ctx: unknown) => Promise<Response> };
@@ -203,8 +204,9 @@ describe("core/worker-generator", () => {
         { waitUntil() {} },
       );
       assert.equal(healthRes.status, 200);
-      const body = (await healthRes.json()) as { ok: boolean };
+      const body = (await healthRes.json()) as { ok: boolean; service: string };
       assert.equal(body.ok, true);
+      assert.equal(body.service, "cfdrop");
     } finally {
       await rm(tmp, { recursive: true, force: true });
     }
@@ -351,18 +353,28 @@ describe("core + cli end-to-end upload, list, delete flow", () => {
       assert.ok(deployedWorker);
       assert.equal(deployedWorker.subdomainEnabled, true);
 
-      // Verify R2 object and KV metadata exist
-      const r2Obj = state.r2Objects.get("cfdrop-files")?.get("files/q4/report/report.pdf");
+      // Verify R2 object and KV metadata exist under simplified `cfdrop` default bucket & KV
+      const r2Obj = state.r2Objects.get("cfdrop")?.get("files/q4/report/report.pdf");
       assert.ok(r2Obj);
       assert.equal(r2Obj.contentType, "application/pdf");
 
       const kvNsId = [...state.kvNamespaces.keys()][0]!;
+      assert.equal(state.kvNamespaces.get(kvNsId)?.title, "cfdrop");
       const rawMeta = state.kvValues.get(kvNsId)?.get("meta:q4/report");
       assert.ok(rawMeta);
       const parsedMeta = JSON.parse(rawMeta) as FileMetadata;
       assert.equal(parsedMeta.slug, "q4/report");
 
-      // Verify Core listFiles & deleteFile
+      // Verify CLI upload recorded entry in shared local upload history
+      const historyAfterUpload = await loadUploadHistory(join(tmp, "history.json"));
+      assert.equal(historyAfterUpload.length, 1);
+      assert.equal(historyAfterUpload[0]?.slug, "q4/report");
+
+      // Seed a tracker event key to ensure deleteFile cleans up `track:event:<slug>:*`
+      state.kvValues.get(kvNsId)?.set("track:event:q4/report:12345", "{}");
+      state.kvValues.get(kvNsId)?.set("track:summary:q4/report", "{}");
+
+      // Verify Core listFiles & CLI delete (cleans up R2, KV meta/tracker keys, and local history)
       const config = await loadConfig({
         cwd: tmp,
         globalConfigPath: join(tmp, "nonexistent-global.json"),
@@ -374,10 +386,20 @@ describe("core + cli end-to-end upload, list, delete flow", () => {
       assert.equal(listed.length, 1);
       assert.equal(listed[0]?.slug, "q4/report");
 
-      const del = await deleteFile(config, "q4/report", client);
-      assert.equal(del.deleted, true);
+      const delExit = await runCli(["delete", "q4/report", "--worker", "my-drop", "--json"], {
+        client,
+        cwd: tmp,
+        globalConfigPath: join(tmp, "nonexistent-global.json"),
+        env: { CF_ACCOUNT_ID: "acc-123", CF_API_TOKEN: "tok-123" },
+        stdout: () => {},
+        stderr: () => {},
+      });
+      assert.equal(delExit, 0);
       assert.equal((await listFiles(config, client)).length, 0);
-      assert.equal(state.r2Objects.get("cfdrop-files")?.has("files/q4/report/report.pdf"), false);
+      assert.equal(state.r2Objects.get("cfdrop")?.has("files/q4/report/report.pdf"), false);
+      assert.equal(state.kvValues.get(kvNsId)?.has("track:event:q4/report:12345"), false);
+      assert.equal(state.kvValues.get(kvNsId)?.has("track:summary:q4/report"), false);
+      assert.equal((await loadUploadHistory(join(tmp, "history.json"))).length, 0);
     } finally {
       await rm(tmp, { recursive: true, force: true });
     }
@@ -436,8 +458,8 @@ describe("core + cli end-to-end upload, list, delete flow", () => {
       assert.equal(uploaded.metadata.storage, "kv");
       assert.equal(uploaded.metadata.kvBlobKey, "blob:zero-friction");
 
-      // Worker should have been deployed cleanly WITHOUT an r2_bucket binding
-      const worker = state.workers.get("cfdrop-gateway");
+      // Worker should have been deployed cleanly under default `cfdrop` name WITHOUT an r2_bucket binding
+      const worker = state.workers.get("cfdrop");
       assert.ok(worker);
       assert.equal(
         worker.metadata.bindings.some((b: { type: string }) => b.type === "r2_bucket"),
@@ -469,5 +491,36 @@ describe("core + cli end-to-end upload, list, delete flow", () => {
     } finally {
       await rm(tmp, { recursive: true, force: true });
     }
+  });
+
+  it("paginates Cloudflare KV key listings via result_info.cursor", async () => {
+    const seenCursors: string[] = [];
+    const paginatedFetch: typeof fetch = async (input) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+      const cursor = url.searchParams.get("cursor") ?? "";
+      seenCursors.push(cursor);
+      if (!cursor) {
+        return Response.json({
+          success: true,
+          result: [{ name: "meta:one" }, { name: "meta:two" }],
+          result_info: { cursor: "page-2" },
+        });
+      }
+      return Response.json({
+        success: true,
+        result: [{ name: "meta:three" }],
+        result_info: { cursor: "" },
+      });
+    };
+
+    const client = new CloudflareClient({
+      accountId: "acc-page",
+      apiToken: "tok-page",
+      fetchImpl: paginatedFetch,
+    });
+
+    const keys = await client.listKvKeys("kv-ns-1", "meta:");
+    assert.deepEqual(keys.map((k) => k.name), ["meta:one", "meta:two", "meta:three"]);
+    assert.deepEqual(seenCursors, ["", "page-2"]);
   });
 });

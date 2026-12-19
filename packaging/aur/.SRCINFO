@@ -1,0 +1,16 @@
+pkgbase = cfdrop-bin
+	pkgdesc = CF Drop — BYOA static file hosting & sharing on Cloudflare Workers, R2, and Workers KV
+	pkgver = 0.2.0
+	pkgrel = 1
+	url = https://github.com/synapair/cfdrop
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	provides = cfdrop
+	conflicts = cfdrop
+	source_x86_64 = cfdrop-cli-linux-x64-0.2.0.tar.gz::https://github.com/synapair/cfdrop/releases/download/v0.2.0/cfdrop-cli-linux-x64.tar.gz
+	sha256sums_x86_64 = 0000000000000000000000000000000000000000000000000000000000000000
+	source_aarch64 = cfdrop-cli-linux-arm64-0.2.0.tar.gz::https://github.com/synapair/cfdrop/releases/download/v0.2.0/cfdrop-cli-linux-arm64.tar.gz
+	sha256sums_aarch64 = 0000000000000000000000000000000000000000000000000000000000000000
+
+pkgname = cfdrop-bin

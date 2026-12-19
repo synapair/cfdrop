@@ -25,6 +25,13 @@ func extractArgPaths(args []string) []string {
 }
 
 func main() {
+	for _, arg := range os.Args[1:] {
+		if arg == "-v" || arg == "--version" {
+			fmt.Printf("%s (cfdrop) v%s\n", config.AppDisplayName, config.GatewayVersion)
+			return
+		}
+	}
+
 	initialPaths := extractArgPaths(os.Args[1:])
 	if singleinstance.TryForward(initialPaths) {
 		return
@@ -55,7 +62,7 @@ func main() {
 	}
 
 	wv, err = webview.New(webview.Options{
-		Title:     "cfdrop",
+		Title:     config.AppDisplayName,
 		URL:       bridge.EntryURL(),
 		Width:     1140,
 		Height:    780,

@@ -77,25 +77,38 @@ export async function findProjectConfigPath(startDir: string = process.cwd()): P
 
 function readEnvConfig(env: NodeJS.ProcessEnv): CfDropConfigFile {
   const cfg: CfDropConfigFile = {};
-  if (env.CF_ACCOUNT_ID) cfg.accountId = env.CF_ACCOUNT_ID.trim();
-  if (env.CF_API_TOKEN) cfg.apiToken = env.CF_API_TOKEN.trim();
-  if (env.CF_WORKER_NAME) cfg.workerName = env.CF_WORKER_NAME.trim();
-  if (env.CF_R2_BUCKET) cfg.r2BucketName = env.CF_R2_BUCKET.trim();
-  if (env.CF_STORAGE_MODE) {
-    const mode = env.CF_STORAGE_MODE.trim().toLowerCase();
+  const accountId = env.CFDROP_ACCOUNT_ID || env.CF_ACCOUNT_ID;
+  const apiToken = env.CFDROP_API_TOKEN || env.CF_API_TOKEN;
+  const workerName = env.CFDROP_WORKER_NAME || env.CF_WORKER_NAME;
+  const r2Bucket = env.CFDROP_R2_BUCKET || env.CF_R2_BUCKET;
+  const storageRaw = env.CFDROP_STORAGE_MODE || env.CF_STORAGE_MODE;
+  const kvId = env.CFDROP_KV_NAMESPACE_ID || env.CF_KV_NAMESPACE_ID;
+  const kvTitle = env.CFDROP_KV_NAMESPACE_TITLE || env.CF_KV_NAMESPACE_TITLE;
+  const defaultCache = env.CFDROP_DEFAULT_CACHE || env.CF_DEFAULT_CACHE;
+  const defaultTrack = env.CFDROP_DEFAULT_TRACK || env.CF_DEFAULT_TRACK;
+  const customDomain = env.CFDROP_CUSTOM_DOMAIN || env.CF_CUSTOM_DOMAIN;
+  const siteTitle = env.CFDROP_SITE_TITLE || env.CF_SITE_TITLE;
+  const rawLang = env.CFDROP_LANG || env.CF_DROP_LANG;
+
+  if (accountId) cfg.accountId = accountId.trim();
+  if (apiToken) cfg.apiToken = apiToken.trim();
+  if (workerName) cfg.workerName = workerName.trim();
+  if (r2Bucket) cfg.r2BucketName = r2Bucket.trim();
+  if (storageRaw) {
+    const mode = storageRaw.trim().toLowerCase();
     if (mode === "auto" || mode === "r2" || mode === "kv") {
       cfg.storageMode = mode;
     }
   }
-  if (env.CF_KV_NAMESPACE_ID) cfg.kvNamespaceId = env.CF_KV_NAMESPACE_ID.trim();
-  if (env.CF_KV_NAMESPACE_TITLE) cfg.kvNamespaceTitle = env.CF_KV_NAMESPACE_TITLE.trim();
-  if (env.CF_DEFAULT_CACHE) cfg.defaultCache = env.CF_DEFAULT_CACHE.trim();
-  if (env.CF_DEFAULT_TRACK) {
-    cfg.defaultTrack = ["1", "true", "yes"].includes(env.CF_DEFAULT_TRACK.trim().toLowerCase());
+  if (kvId) cfg.kvNamespaceId = kvId.trim();
+  if (kvTitle) cfg.kvNamespaceTitle = kvTitle.trim();
+  if (defaultCache) cfg.defaultCache = defaultCache.trim();
+  if (defaultTrack) {
+    cfg.defaultTrack = ["1", "true", "yes"].includes(defaultTrack.trim().toLowerCase());
   }
-  if (env.CF_CUSTOM_DOMAIN) cfg.customDomain = env.CF_CUSTOM_DOMAIN.trim();
-  if (env.CF_SITE_TITLE) cfg.siteTitle = env.CF_SITE_TITLE.trim();
-  if (env.CF_DROP_LANG) cfg.language = normalizeLocale(env.CF_DROP_LANG, DEFAULT_LOCALE);
+  if (customDomain) cfg.customDomain = customDomain.trim();
+  if (siteTitle) cfg.siteTitle = siteTitle.trim();
+  if (rawLang) cfg.language = normalizeLocale(rawLang, DEFAULT_LOCALE);
 
   const oauth: OAuthClientConfig = {};
   if (env.CF_OAUTH_CLIENT_ID) oauth.clientId = env.CF_OAUTH_CLIENT_ID.trim();
@@ -224,7 +237,7 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<Resol
     defaultTrack: merged.defaultTrack ?? false,
     ...(merged.customDomain ? { customDomain: merged.customDomain.replace(/\/+$/, "") } : {}),
     compatibilityDate: merged.compatibilityDate || DEFAULTS.COMPATIBILITY_DATE,
-    siteTitle: merged.siteTitle || "cfdrop",
+    siteTitle: merged.siteTitle || DEFAULTS.SITE_TITLE,
     language: normalizeLocale(merged.language, DEFAULT_LOCALE),
     loadedSources,
   };

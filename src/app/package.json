@@ -1,6 +1,6 @@
 {
   "name": "@cfdrop/app",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,10 +8,10 @@
     "build": "node scripts/build-app.mjs",
     "start": "node scripts/build-app.mjs --run",
     "typecheck": "tsc --noEmit",
-    "test": "go test ./..."
+    "test": "CGO_ENABLED=0 go test ./..."
   },
   "dependencies": {
-    "@cfdrop/ui": "0.1.0",
+    "@cfdrop/ui": "0.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

@@ -1,7 +1,8 @@
 {
   "name": "cfdrop",
-  "version": "0.1.0",
-  "description": "BYOA (Bring Your Own Account) static file hosting & sharing tool powered by Cloudflare Workers, R2, and Workers KV",
+  "version": "0.2.0",
+  "description": "CF Drop — BYOA static file hosting & sharing on Cloudflare Workers, R2, and Workers KV",
+  "author": "CF Drop contributors",
   "type": "module",
   "workspaces": [
     "src/ui",
@@ -15,7 +16,10 @@
     "cfdrop": "./dist/cli/index.js"
   },
   "files": [
-    "dist",
+    "dist/cli",
+    "dist/core",
+    "dist/shared",
+    "dist/worker",
     "README.md",
     "LICENSE"
   ],
@@ -29,9 +33,13 @@
       "import": "./dist/shared/index.js"
     },
     "./worker": {
-      "types": "./dist/worker/gateway.d.ts",
-      "import": "./dist/worker/gateway.js"
+      "types": "./dist/worker/index.d.ts",
+      "import": "./dist/worker/index.js"
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "start": "node src/cli/index.ts",
@@ -39,18 +47,23 @@
     "cli": "node src/cli/index.ts",
     "setup": "node src/cli/index.ts setup",
     "clean": "rm -rf dist",
-    "build": "tsc -p tsconfig.build.json && chmod +x dist/cli/index.js",
+    "build:worker": "node scripts/build-worker.mjs",
+    "build": "npm run build:worker && tsc -p tsconfig.build.json && chmod +x dist/cli/index.js",
     "build:web": "npm run build --workspace=@cfdrop/web",
     "build:app": "npm run build --workspace=@cfdrop/app",
     "build:all": "npm run build && npm run build:web && npm run build:app",
+    "build:bin": "node scripts/build-binaries.mjs",
     "dev:web": "npm run dev --workspace=@cfdrop/web",
     "web": "npm run start --workspace=@cfdrop/web",
     "app": "npm run start --workspace=@cfdrop/app",
-    "build:bin": "node scripts/build-binaries.mjs",
+    "verify": "node scripts/verify-repo.mjs",
     "test": "node --test tests/*.test.ts",
     "test:app": "npm run test --workspace=@cfdrop/app",
     "typecheck": "tsc --noEmit",
-    "typecheck:all": "tsc --noEmit && npm run typecheck --workspace=@cfdrop/ui && npm run typecheck --workspace=@cfdrop/web && npm run typecheck --workspace=@cfdrop/app"
+    "typecheck:all": "tsc --noEmit && npm run typecheck --workspace=@cfdrop/ui && npm run typecheck --workspace=@cfdrop/web && npm run typecheck --workspace=@cfdrop/app",
+    "check": "npm run verify && npm run typecheck:all && npm test && npm run test:app",
+    "update:manifests": "node scripts/update-package-manifests.mjs",
+    "prepublishOnly": "npm run verify && npm run typecheck:all && npm test && npm run build"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250101.0",
@@ -59,10 +72,11 @@
     "typescript": "^5.8.0"
   },
   "keywords": [
+    "cfdrop",
     "cloudflare",
     "cloudflare-workers",
     "r2",
-    "kv",
+    "workers-kv",
     "byoa",
     "file-sharing",
     "static-hosting",

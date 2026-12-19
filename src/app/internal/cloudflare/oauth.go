@@ -180,39 +180,47 @@ func oauthCallbackHTML(success bool, message string) string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>cfdrop OAuth</title>
+  <title>CF Drop — Cloudflare OAuth</title>
   <style>
     :root {
       color-scheme: dark light;
-      --bg-canvas: #090d14;
-      --bg-surface: #131b29;
+      --bg-canvas: #090b10;
+      --bg-glow: rgba(244, 125, 32, 0.11);
+      --bg-surface: #121722;
       --border-subtle: rgba(148, 163, 184, 0.14);
       --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
-      --shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     }
     @media (prefers-color-scheme: light) {
       :root {
-        --bg-canvas: #f4f6fa;
+        --bg-canvas: #f6f8fb;
+        --bg-glow: rgba(244, 125, 32, 0.09);
         --bg-surface: #ffffff;
         --border-subtle: #e2e8f0;
         --text-primary: #0f172a;
         --text-secondary: #475569;
-        --shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+        --shadow: 0 20px 50px rgba(15, 23, 42, 0.09);
       }
     }
     * { box-sizing: border-box; }
-    body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg-canvas); color:var(--text-primary);
-           font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; padding:24px; }
-    .card { max-width:420px; width:100%%; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:16px;
-            padding:28px; text-align:center; box-shadow:var(--shadow); }
-    .dot { width:48px; height:48px; border-radius:999px; background:%s22; border:2px solid %s;
-           color:%s; display:grid; place-items:center; font-size:1.5rem; margin:0 auto 16px; }
-    h1 { margin:0 0 8px; font-size:18px; font-weight:700; letter-spacing:-0.02em; color:var(--text-primary); }
-    p { margin:0; font-size:13.5px; color:var(--text-secondary); line-height:1.5; }
+    body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+           background-color:var(--bg-canvas); background-image:radial-gradient(640px circle at 50%% 0%%, var(--bg-glow), transparent 70%%);
+           color:var(--text-primary); font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif; padding:24px; }
+    .brand { display:flex; align-items:center; gap:9px; margin-bottom:18px; font-weight:700; font-size:15px; letter-spacing:-0.02em; }
+    .card { max-width:420px; width:100%%; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:20px;
+            padding:30px 28px; text-align:center; box-shadow:var(--shadow); }
+    .dot { width:48px; height:48px; border-radius:14px; background:%s1f; border:1.5px solid %s66;
+           color:%s; display:grid; place-items:center; font-size:1.4rem; font-weight:700; margin:0 auto 16px; }
+    h1 { margin:0 0 8px; font-size:19px; font-weight:700; letter-spacing:-0.025em; color:var(--text-primary); }
+    p { margin:0; font-size:13.75px; color:var(--text-secondary); line-height:1.55; }
   </style>
 </head>
 <body>
+  <div class="brand">
+    <svg width="24" height="24" viewBox="0 0 1024 1024" aria-hidden="true"><path fill="#f47d20" fill-rule="evenodd" d="M241.5,769.04h511.43c87.58.27,158.8-70.52,159.07-158.1.26-87-69.61-157.96-156.59-159.05,4.38-104.28-76.6-192.37-180.88-196.75-83.93-3.53-160.12,48.77-186.99,128.36-63.31-20.07-130.91,14.97-150.98,78.29-4.98,15.69-6.68,32.24-5,48.62-71.32,5.5-124.67,67.77-119.17,139.08,5.2,67.46,61.45,119.54,129.11,119.55ZM511.09,414.86c34.36,50.22,92.51,130.83,92.51,183.69s-41.42,92.51-92.51,92.51-92.51-41.42-92.51-92.51,58.15-133.48,92.51-183.69Z"/></svg>
+    <span>CF Drop</span>
+  </div>
   <main class="card">
     <div class="dot">%s</div>
     <h1>%s</h1>
@@ -381,7 +389,7 @@ func LoginWithBrowserPkce(
 		tok.UserEmail = fetchUserEmail(endpoints.UserinfoEndpoint, tok.AccessToken, httpClient)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
-		_, _ = io.WriteString(w, oauthCallbackHTML(true, "You are now signed in to cfdrop. You can close this tab and return to the app."))
+		_, _ = io.WriteString(w, oauthCallbackHTML(true, "You are now signed in to CF Drop. You can close this tab and return to the app."))
 		select {
 		case resCh <- result{tok: tok}:
 		default:

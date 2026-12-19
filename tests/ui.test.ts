@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { homedir } from "node:os";
 import { describe, it } from "node:test";
+import { CLI_CATALOGS } from "../src/cli/i18n/index.ts";
 import {
   cleanFilePathInput,
   displayWidth,
@@ -12,16 +13,17 @@ import { CloudflareClient } from "../src/core/cloudflare-client.ts";
 
 describe("cli/ui", () => {
   it("computes visual width accurately for ASCII, ANSI, and CJK full-width characters", () => {
+    const twoWideCjk = "\u8a2d\u5b9a"; // 2 full-width CJK ideographs => width 4
     assert.equal(displayWidth("hello"), 5);
     assert.equal(displayWidth("\x1b[31mhello\x1b[0m"), 5);
-    assert.equal(displayWidth("設定"), 4);
-    assert.equal(displayWidth("cfdrop 設定"), 11);
+    assert.equal(displayWidth(twoWideCjk), 4);
+    assert.equal(displayWidth(`cfdrop ${twoWideCjk}`), 11);
   });
 
-  it("renders aligned rounded boxes even with mixed Japanese and ASCII lines", () => {
-    const box = renderBox("アップロード完了", [
+  it("renders aligned rounded boxes even with mixed localized and ASCII lines", () => {
+    const box = renderBox(CLI_CATALOGS.ja["upload.doneTitle"], [
       "URL: https://drop.workers.dev/abc",
-      "状態: クリップボードへコピー済み",
+      `Status: ${CLI_CATALOGS.ja["common.copiedBadge"]}`,
     ]);
     const lines = box.split("\n").map((l) => displayWidth(stripAnsi(l)));
     assert.ok(lines.length === 4);
@@ -57,7 +59,7 @@ describe("core/cloudflare-client verifyConnection", () => {
         return Response.json({ success: true, result: { subdomain: "demo-user" } });
       }
       if (url.includes("/storage/kv/namespaces")) {
-        return Response.json({ success: true, result: [{ id: "kv1", title: "cfdrop-meta" }] });
+        return Response.json({ success: true, result: [{ id: "kv1", title: "cfdrop" }] });
       }
       if (url.endsWith("/r2/buckets")) {
         return Response.json(

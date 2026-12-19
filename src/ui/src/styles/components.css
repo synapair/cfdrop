@@ -1,12 +1,16 @@
-/* Core reusable UI primitives: cards, buttons, and badges. */
+/* Core reusable UI primitives: cards, section groups, buttons, badges, and keycaps. */
 
 /* Cards */
 .cf-card {
   background: var(--cf-bg-surface);
   border: 1px solid var(--cf-border-subtle);
   border-radius: var(--cf-radius-lg);
-  padding: 20px;
+  padding: 18px 20px;
   box-shadow: var(--cf-shadow-sm);
+}
+
+.cf-card-compact {
+  padding: 16px 18px;
 }
 
 .cf-card-header {
@@ -20,22 +24,51 @@
 .cf-card-title {
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.015em;
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
+/* Grouped Form Sections inside a Card */
+.cf-section-group {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.cf-section-group + .cf-section-group {
+  padding-top: 13px;
+  border-top: 1px solid var(--cf-border-subtle);
+}
+
+.cf-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cf-text-muted);
+  margin: 0;
+}
+
+/* Flex Primitives */
 .cf-stack {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 13px;
+}
+
+.cf-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .cf-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -63,8 +96,10 @@
   gap: 7px;
   cursor: pointer;
   white-space: nowrap;
+  user-select: none;
   transition: background var(--cf-transition), border-color var(--cf-transition),
-    color var(--cf-transition), transform var(--cf-transition);
+    color var(--cf-transition), box-shadow var(--cf-transition), transform 100ms ease,
+    filter var(--cf-transition);
 }
 
 .cf-btn:focus-visible {
@@ -72,22 +107,38 @@
   box-shadow: var(--cf-focus-ring);
 }
 
+.cf-btn:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
 .cf-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.48;
   cursor: not-allowed;
 }
 
 .cf-btn-primary {
-  background: var(--cf-accent);
+  background: var(--cf-accent-gradient);
+  box-shadow: var(--cf-accent-shadow);
   color: var(--cf-accent-fg);
 }
 
 .cf-btn-primary:hover:not(:disabled) {
-  background: var(--cf-accent-hover);
+  background: var(--cf-accent-gradient-hover);
+  filter: brightness(1.03);
 }
 
-.cf-btn-primary:active:not(:disabled) {
-  background: var(--cf-accent-active);
+.cf-btn-primary:disabled {
+  opacity: 1;
+  background: var(--cf-bg-elevated);
+  border-color: var(--cf-border-default);
+  color: var(--cf-text-muted);
+  box-shadow: none;
+}
+
+.cf-btn-primary:disabled .cf-kbd {
+  background: var(--cf-bg-input);
+  border-color: var(--cf-border-subtle);
+  color: var(--cf-text-muted);
 }
 
 .cf-btn-secondary {
@@ -119,18 +170,37 @@
 
 .cf-btn-danger:hover:not(:disabled) {
   background: var(--cf-danger);
+  border-color: var(--cf-danger);
   color: #ffffff;
+}
+
+.cf-btn[data-copied="true"] {
+  background: var(--cf-success-soft);
+  border-color: var(--cf-success-border);
+  color: var(--cf-success);
+  box-shadow: none;
 }
 
 .cf-btn-sm {
   font-size: 12.5px;
   min-height: 30px;
   padding: 4px 10px;
+  border-radius: 8px;
+}
+
+.cf-btn-icon {
+  min-width: 30px;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
 }
 
 .cf-btn-lg {
   font-size: 14.5px;
+  min-height: 44px;
   padding: 11px 18px;
+  border-radius: 11px;
   width: 100%;
 }
 
@@ -139,13 +209,19 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px;
+  padding: 2px 8.5px;
   border-radius: var(--cf-radius-full);
   font-size: 11.5px;
   font-weight: 600;
+  line-height: 1.45;
   border: 1px solid var(--cf-border-subtle);
   background: var(--cf-bg-elevated);
   color: var(--cf-text-secondary);
+}
+
+.cf-badge-mono {
+  font-family: var(--cf-font-mono);
+  font-size: 11px;
 }
 
 .cf-badge-accent {
@@ -179,9 +255,33 @@
 }
 
 .cf-status-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   display: inline-block;
   flex-shrink: 0;
+}
+
+/* Keyboard Shortcut Keycaps */
+.cf-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 5.5px;
+  min-width: 20px;
+  height: 19px;
+  border-radius: 5px;
+  font-family: var(--cf-font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: inherit;
+  line-height: 1;
+}
+
+.cf-kbd-subtle {
+  background: var(--cf-bg-elevated);
+  border-color: var(--cf-border-subtle);
+  color: var(--cf-text-muted);
 }

@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  formatFileSize,
+  DEFAULTS,
   generateRandomSlug,
   isValidWorkerName,
   normalizeSlug,
@@ -13,11 +13,9 @@ import type {
   StagedUploadFile,
   WorkerDiscoveryResult,
 } from "../../../shared/index.ts";
-import { useI18n } from "../context/I18nContext.tsx";
-import { useToast } from "../context/ToastContext.tsx";
 import { Dropzone } from "../components/Dropzone.tsx";
-import { CheckIcon, CloudUploadIcon, CopyIcon, ExternalLinkIcon, LockIcon } from "../components/Icons.tsx";
-import { Badge, Button, Card } from "../components/Primitives.tsx";
+import { CloseIcon, CloudUploadIcon, GlobeIcon } from "../components/Icons.tsx";
+import { Badge, Button, Card, Kbd } from "../components/Primitives.tsx";
 import { ProgressStepper } from "../components/ProgressStepper.tsx";
 import {
   UploadOptionsForm,
@@ -25,6 +23,9 @@ import {
   resolveUploadFormValues,
 } from "../components/UploadOptionsForm.tsx";
 import type { UploadFormState } from "../components/UploadOptionsForm.tsx";
+import { UploadResultCard } from "../components/UploadResultCard.tsx";
+import { useI18n } from "../context/I18nContext.tsx";
+import { useToast } from "../context/ToastContext.tsx";
 
 export function UploadView({
   adapter,
@@ -75,24 +76,37 @@ export function UploadView({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    setForm((prev) => ({
-      ...prev,
-      workerName: prev.workerName || config.workerName,
-    }));
+    setForm((prev) => {
+      if (prev.customWorkerMode) return prev;
+      return {
+        ...prev,
+        workerName: prev.workerName || config.workerName,
+      };
+    });
   }, [config.workerName]);
 
   const patchForm = (patch: Partial<UploadFormState>) => {
     setForm((prev) => ({ ...prev, ...patch }));
   };
 
-  const handleCopy = async (url: string) => {
+  const handleCopy = async (text: string) => {
     try {
-      await adapter.copyText(url);
+      await adapter.copyText(text);
       pushToast(t("common.copied"), "success");
     } catch {
       pushToast(t("common.copyFailed"), "error");
     }
   };
+
+  const activeEndpointHost = useMemo(() => {
+    if (workerDiscovery.customDomain) {
+      return workerDiscovery.customDomain.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+    }
+    if (workerDiscovery.subdomain) {
+      return `${form.workerName.trim() || DEFAULTS.WORKER_NAME}.${workerDiscovery.subdomain}.workers.dev`;
+    }
+    return form.workerName.trim() || DEFAULTS.WORKER_NAME;
+  }, [workerDiscovery.customDomain, workerDiscovery.subdomain, form.workerName]);
 
   const validateBeforeUpload = (): string | null => {
     if (stagedFiles.length === 0) return t("upload.noFileSelected");
@@ -177,11 +191,17 @@ export function UploadView({
     }
   };
 
-  const formRef = React.useRef<HTMLFormElement | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
 
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
-      if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter" && !uploading && config.hasCredentials && stagedFiles.length > 0) {
+      if (
+        (ev.metaKey || ev.ctrlKey) &&
+        ev.key === "Enter" &&
+        !uploading &&
+        config.hasCredentials &&
+        stagedFiles.length > 0
+      ) {
         ev.preventDefault();
         formRef.current?.requestSubmit();
       }
@@ -193,16 +213,23 @@ export function UploadView({
   return (
     <div className="cf-stack">
       <div className="cf-page-header">
-        <h1 className="cf-page-title">{t("upload.title")}</h1>
+        <div className="cf-page-heading">
+          <h1 className="cf-page-title">{t("upload.title")}</h1>
+          <p className="cf-page-subtitle">{t("upload.subtitle")}</p>
+        </div>
+        {config.hasCredentials && (
+          <Badge mono tone="neutral">
+            <GlobeIcon size={12} />
+            <span>{activeEndpointHost}</span>
+          </Badge>
+        )}
       </div>
 
       {!config.hasCredentials && (
         <div className="cf-banner cf-banner-warning">
           <div>
-            <div style={{ fontWeight: 600 }}>{t("auth.connectPromptTitle")}</div>
-            <div style={{ color: "var(--cf-text-secondary)", marginTop: 2 }}>
-              {t("auth.connectPromptDesc")}
-            </div>
+            <div className="cf-banner-title">{t("auth.connectPromptTitle")}</div>
+            <div className="cf-banner-desc">{t("auth.connectPromptDesc")}</div>
           </div>
           <div className="cf-row">
             <Button variant="primary" size="sm" loading={authBusy} onClick={onStartOAuthPkce}>
@@ -227,11 +254,11 @@ export function UploadView({
           </div>
           <Button
             variant="ghost"
-            size="sm"
+            size="icon"
             onClick={onDismissOpenWithNotice}
             aria-label={t("common.close")}
           >
-            ×
+            <CloseIcon size={14} />
           </Button>
         </div>
       )}
@@ -252,7 +279,9 @@ export function UploadView({
                 onClearFiles();
                 onDismissOpenWithNotice();
               }}
-              onPickNativeFiles={adapter.pickLocalFiles ? () => adapter.pickLocalFiles!() : undefined}
+              onPickNativeFiles={
+                adapter.pickLocalFiles ? () => adapter.pickLocalFiles!() : undefined
+              }
               disabled={uploading}
             />
           </Card>
@@ -265,89 +294,19 @@ export function UploadView({
 
           {uploading && progressEvents.length > 0 && <ProgressStepper events={progressEvents} />}
 
-          {results.length > 0 && (
-            <Card
-              title={
-                <>
-                  <span style={{ color: "var(--cf-success)", display: "flex" }}>
-                    <CheckIcon size={18} />
-                  </span>
-                  {t("upload.successTitle")}
-                </>
-              }
-              actions={
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setResults([]);
-                    setProgressEvents([]);
-                    onClearFiles();
-                  }}
-                >
-                  {t("upload.uploadAnother")}
-                </Button>
-              }
-            >
-              <div className="cf-stack">
-                {results.map((res) => (
-                  <div key={res.metadata.slug} className="cf-result-item">
-                    <div className="cf-row-between">
-                      <div style={{ fontWeight: 600 }}>
-                        {res.metadata.fileName}{" "}
-                        <span style={{ color: "var(--cf-text-muted)", fontWeight: 400 }}>
-                          ({formatFileSize(res.metadata.size)})
-                        </span>
-                      </div>
-                      <div className="cf-row">
-                        {res.metadata.passwordHash && (
-                          <Badge tone="warning">
-                            <LockIcon size={11} />
-                            {t("history.protectedBadge")}
-                          </Badge>
-                        )}
-                        {res.metadata.trackingEnabled && (
-                          <Badge tone="success">{t("history.trackedBadge")}</Badge>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="cf-url-preview">
-                      <span>{res.publicUrl}</span>
-                    </div>
-
-                    <div className="cf-row">
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => void handleCopy(res.publicUrl)}
-                      >
-                        <CopyIcon size={14} />
-                        {t("upload.copyUrl")}
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => void adapter.openExternalUrl(res.publicUrl)}
-                      >
-                        <ExternalLinkIcon size={14} />
-                        {t("upload.openUrl")}
-                      </Button>
-                    </div>
-
-                    {res.r2FallbackUsed && (
-                      <div className="cf-banner cf-banner-warning cf-banner-compact">
-                        {t("upload.fallbackNotice")}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
+          <UploadResultCard
+            results={results}
+            onCopy={handleCopy}
+            onOpenExternal={(url) => void adapter.openExternalUrl(url)}
+            onReset={() => {
+              setResults([]);
+              setProgressEvents([]);
+              onClearFiles();
+            }}
+          />
         </div>
 
-        {/* Right Column: Delivery Options + Primary CTA */}
+        {/* Right Column: Grouped Delivery Options + Primary CTA */}
         <Card>
           <div className="cf-stack">
             <UploadOptionsForm
@@ -359,22 +318,23 @@ export function UploadView({
               stagedFileCount={stagedFiles.length}
               disabled={uploading}
             />
-            <div style={{ paddingTop: 6 }}>
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                loading={uploading}
-                disabled={!config.hasCredentials || stagedFiles.length === 0}
-              >
-                <CloudUploadIcon size={18} />
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              loading={uploading}
+              disabled={!config.hasCredentials || stagedFiles.length === 0}
+            >
+              <CloudUploadIcon size={18} />
+              <span>
                 {uploading
                   ? t("upload.uploading")
                   : stagedFiles.length > 1
                     ? t("upload.submitMulti", { count: stagedFiles.length })
                     : t("upload.submitSingle")}
-              </Button>
-            </div>
+              </span>
+              {!uploading && <Kbd>⌘↵</Kbd>}
+            </Button>
           </div>
         </Card>
       </form>

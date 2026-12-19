@@ -1,18 +1,36 @@
-/* Small layout helpers and global drag-and-drop overlay. */
+/* Utility helpers, empty states, result items, and global window drop overlay. */
 
-/* Layout & Component Utilities */
 .cf-topbar-lang {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  padding: 0 8px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--cf-bg-elevated);
+  border: 1px solid var(--cf-border-subtle);
   color: var(--cf-text-secondary);
 }
 
-.cf-select-compact {
-  width: auto;
-  min-height: 30px;
-  padding: 4px 8px;
+.cf-topbar-lang:focus-within {
+  border-color: var(--cf-accent);
+  box-shadow: var(--cf-focus-ring);
+}
+
+.cf-select-bare {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--cf-text-primary);
+  font-family: inherit;
   font-size: 12.5px;
+  font-weight: 500;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.cf-select-bare:focus {
+  outline: none;
 }
 
 .cf-center-screen {
@@ -36,11 +54,78 @@
 .cf-result-item {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: 11px;
+  padding: 14px;
   border-radius: var(--cf-radius-md);
   background: var(--cf-bg-elevated);
   border: 1px solid var(--cf-border-subtle);
+}
+
+.cf-result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cf-result-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.cf-text-muted {
+  color: var(--cf-text-muted);
+  font-weight: 400;
+}
+
+.cf-text-secondary {
+  color: var(--cf-text-secondary);
+}
+
+.cf-text-success {
+  color: var(--cf-success);
+  display: inline-flex;
+}
+
+.cf-stat-hero {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-text-right {
+  text-align: right;
+}
+
+.cf-max-w-md {
+  max-width: 440px;
+}
+
+/* Designed Empty State */
+.cf-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 38px 20px;
+}
+
+.cf-empty-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background: var(--cf-bg-elevated);
+  border: 1px solid var(--cf-border-subtle);
+  color: var(--cf-text-muted);
+  display: grid;
+  place-items: center;
 }
 
 .cf-empty-state {
@@ -49,7 +134,7 @@
 }
 
 .cf-recent-list {
-  max-height: 180px;
+  max-height: 190px;
   overflow-y: auto;
 }
 
@@ -59,14 +144,14 @@
   justify-content: space-between;
   gap: 12px;
   font-size: 12px;
-  padding: 6px 10px;
+  padding: 7px 10px;
   border-radius: var(--cf-radius-sm);
   background: var(--cf-bg-elevated);
 }
 
 .cf-recent-meta {
   color: var(--cf-text-muted);
-  max-width: 200px;
+  max-width: 210px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -83,8 +168,9 @@
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(9, 13, 20, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(8, 11, 16, 0.76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
   padding: 24px;
@@ -92,13 +178,13 @@
 }
 
 :root[data-theme="light"] .cfdrop-overlay {
-  background: rgba(244, 246, 250, 0.78);
+  background: rgba(245, 247, 251, 0.8);
 }
 
 .cfdrop-overlay-box {
   width: min(460px, 100%);
-  padding: 40px 28px;
-  border-radius: var(--cf-radius-lg);
+  padding: 44px 28px;
+  border-radius: var(--cf-radius-xl);
   border: 2px dashed var(--cf-accent);
   background: var(--cf-bg-surface);
   box-shadow: var(--cf-shadow-lg);
@@ -106,8 +192,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   color: var(--cf-text-primary);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 650;
 }

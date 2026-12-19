@@ -20,6 +20,7 @@ import {
   detectPreferredLocale,
   formatFileSize,
   generatePassphrase,
+  isValidR2BucketName,
   isValidWorkerName,
   prepareUploadMetadata,
 } from "../src/shared/index.ts";
@@ -88,8 +89,14 @@ describe("shared/upload-helpers", () => {
       buildPublicUrl("https://drop.example.workers.dev/", "q4/my report.pdf"),
       "https://drop.example.workers.dev/q4/my%20report.pdf",
     );
-    assert.equal(isValidWorkerName("cfdrop-gateway"), true);
+    assert.equal(isValidWorkerName("cfdrop"), true);
+    assert.equal(isValidWorkerName("my-worker-1"), true);
+    assert.equal(isValidWorkerName("-bad"), false);
+    assert.equal(isValidWorkerName("bad-"), false);
     assert.equal(isValidWorkerName("Invalid_Name!"), false);
+    assert.equal(isValidR2BucketName("cfdrop"), true);
+    assert.equal(isValidR2BucketName("ab"), false);
+    assert.equal(isValidR2BucketName("bad-"), false);
     assert.equal(formatFileSize(1536), "1.5 KB");
     assert.equal(generatePassphrase(16).length, 16);
   });
@@ -165,31 +172,31 @@ describe("web/server API bridge & core service end-to-end", () => {
 
       if (url.endsWith("/workers/scripts") && method === "GET") {
         return new Response(
-          JSON.stringify({ success: true, result: [{ id: "cfdrop-gateway" }, { id: "my-cdn" }] }),
+          JSON.stringify({ success: true, result: [{ id: "cfdrop" }, { id: "my-cdn" }] }),
         );
       }
       if (url.endsWith("/workers/subdomain") && method === "GET") {
         return new Response(JSON.stringify({ success: true, result: { subdomain: "demo-user" } }));
       }
-      if (url.includes("/workers/scripts/cfdrop-gateway") && method === "GET") {
+      if (url.includes("/workers/scripts/cfdrop") && method === "GET") {
         return new Response("export default {}", { status: 200 });
       }
       if (url.includes("/storage/kv/namespaces?per_page=100") && method === "GET") {
         return new Response(
-          JSON.stringify({ success: true, result: [{ id: "kv-1", title: "cfdrop-meta" }] }),
+          JSON.stringify({ success: true, result: [{ id: "kv-1", title: "cfdrop" }] }),
         );
       }
       if (url.endsWith("/r2/buckets") && method === "GET") {
         return new Response(
-          JSON.stringify({ success: true, result: { buckets: [{ name: "cfdrop-files" }] } }),
+          JSON.stringify({ success: true, result: { buckets: [{ name: "cfdrop" }] } }),
         );
       }
-      if (url.includes("/r2/buckets/cfdrop-files/objects/") && method === "PUT") {
+      if (url.includes("/r2/buckets/cfdrop/objects/") && method === "PUT") {
         const key = decodeURIComponent(url.split("/objects/")[1]!);
         r2Store.set(key, new Uint8Array(init?.body as Uint8Array));
         return new Response(JSON.stringify({ success: true, result: {} }));
       }
-      if (url.includes("/r2/buckets/cfdrop-files/objects/") && method === "DELETE") {
+      if (url.includes("/r2/buckets/cfdrop/objects/") && method === "DELETE") {
         const key = decodeURIComponent(url.split("/objects/")[1]!);
         r2Store.delete(key);
         return new Response(JSON.stringify({ success: true, result: {} }));
@@ -236,6 +243,17 @@ describe("web/server API bridge & core service end-to-end", () => {
     const baseUrl = `http://127.0.0.1:${port}`;
 
     try {
+      // 0. Reject cross-origin / cross-site CSRF requests to local API
+      const csrfOriginRes = await fetch(`${baseUrl}/api/config`, {
+        headers: { Origin: "https://evil.example" },
+      });
+      assert.equal(csrfOriginRes.status, 403);
+
+      const csrfFetchSiteRes = await fetch(`${baseUrl}/api/config`, {
+        headers: { "Sec-Fetch-Site": "cross-site" },
+      });
+      assert.equal(csrfFetchSiteRes.status, 403);
+
       // 1. Save credentials & language via PATCH /api/config
       const patchRes = await fetch(`${baseUrl}/api/config`, {
         method: "PATCH",
@@ -266,7 +284,7 @@ describe("web/server API bridge & core service end-to-end", () => {
       // 3. Stream upload via POST /api/upload
       const meta = {
         fileName: "hello.txt",
-        workerName: "cfdrop-gateway",
+        workerName: "cfdrop",
         slug: "team/hello.txt",
         cache: "1d",
         expires: "24h",
@@ -288,7 +306,7 @@ describe("web/server API bridge & core service end-to-end", () => {
       assert.ok(progressFrames.length >= 2);
       assert.equal(
         resultFrame.data.publicUrl,
-        "https://cfdrop-gateway.demo-user.workers.dev/team/hello.txt",
+        "https://cfdrop.demo-user.workers.dev/team/hello.txt",
       );
       assert.equal(resultFrame.data.effectiveCacheControl, "private, no-store");
       assert.equal(r2Store.size, 1);

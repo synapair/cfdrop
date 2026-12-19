@@ -227,6 +227,7 @@ function CfDropShell({
         tab={tab}
         onSelectTab={setTab}
         config={config}
+        historyCount={history.length}
         authBusy={authBusy}
         onStartOAuthPkce={() => void handleStartOAuthPkce()}
         onChangeLocale={(next) => void handleQuickLocaleChange(next)}
@@ -265,6 +266,7 @@ function CfDropShell({
             config={config}
             history={history}
             onHistoryUpdated={refreshHistory}
+            onNavigateUpload={() => setTab("upload")}
           />
         )}
 
@@ -301,8 +303,8 @@ function CfDropShell({
       {windowDragging && (
         <div className="cfdrop-overlay" aria-hidden="true">
           <div className="cfdrop-overlay-box">
-            <span className="cfdropzone-icon" style={{ margin: 0 }}>
-              <CloudUploadIcon size={24} />
+            <span className="cfdropzone-halo">
+              <CloudUploadIcon size={26} />
             </span>
             <span>{t("upload.dropOverlay")}</span>
           </div>

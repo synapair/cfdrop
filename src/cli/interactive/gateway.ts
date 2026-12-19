@@ -167,7 +167,7 @@ export async function runGatewayMenu(
     try {
       const outPath = await textPrompt({
         message: t("gateway.emitPrompt"),
-        defaultValue: "./dist-gateway.js",
+        defaultValue: "./cfdrop-worker.js",
         emptyLabel: t("common.empty"),
         transform: cleanFilePathInput,
       });

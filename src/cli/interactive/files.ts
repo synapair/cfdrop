@@ -6,7 +6,9 @@ import {
   CloudflareClient,
   deleteFile,
   getFileStats,
+  getUploadHistoryPath,
   listFiles,
+  removeUploadHistoryEntry,
   resolveValidAuthConfig,
   resolveWorkerBaseUrl,
 } from "../../core/index.ts";
@@ -212,6 +214,13 @@ export async function runFileManager(
         if (reallyDelete) {
           const delSpinner = new Spinner(t("files.deleting", { slug: selected.slug })).start();
           await deleteFile(config, selected.slug, client);
+          try {
+            await removeUploadHistoryEntry(selected.slug, {
+              filePath: getUploadHistoryPath(ctx.env, ctx.globalConfigPath),
+            });
+          } catch {
+            // Non-fatal
+          }
           delSpinner.succeed(t("files.deleted", { slug: selected.slug }));
           await pressAnyKey(t("common.pressAnyKey"));
         }

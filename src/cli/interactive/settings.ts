@@ -4,7 +4,10 @@
 
 import { join } from "node:path";
 import {
+  DEFAULTS,
   getGlobalConfigPath,
+  isValidR2BucketName,
+  isValidWorkerName,
   logoutOAuth,
   parseCacheControl,
   saveConfigFile,
@@ -135,8 +138,7 @@ export async function runGuidedSetupWizard(
     message: t("setup.workerName"),
     defaultValue: updated.workerName,
     emptyLabel: t("common.empty"),
-    validate: (v) =>
-      /^[a-z0-9][a-z0-9-]{0,62}$/.test(v) ? undefined : t("setup.workerInvalid"),
+    validate: (v) => (isValidWorkerName(v) ? undefined : t("setup.workerInvalid")),
     transform: (v) => v.trim().toLowerCase(),
   });
 
@@ -144,8 +146,7 @@ export async function runGuidedSetupWizard(
     message: t("setup.r2Bucket"),
     defaultValue: updated.r2BucketName,
     emptyLabel: t("common.empty"),
-    validate: (v) =>
-      /^[a-z0-9][a-z0-9-]{1,62}$/.test(v) ? undefined : t("setup.workerInvalid"),
+    validate: (v) => (isValidR2BucketName(v) ? undefined : t("setup.workerInvalid")),
     transform: (v) => v.trim().toLowerCase(),
   });
 
@@ -423,16 +424,14 @@ export async function runSettingsMenu(
           message: t("setup.workerName"),
           defaultValue: config.workerName,
           emptyLabel: t("common.empty"),
-          validate: (v) =>
-            /^[a-z0-9][a-z0-9-]{0,62}$/.test(v) ? undefined : t("setup.workerInvalid"),
+          validate: (v) => (isValidWorkerName(v) ? undefined : t("setup.workerInvalid")),
           transform: (v) => v.trim().toLowerCase(),
         });
         config.r2BucketName = await textPrompt({
           message: t("setup.r2Bucket"),
           defaultValue: config.r2BucketName,
           emptyLabel: t("common.empty"),
-          validate: (v) =>
-            /^[a-z0-9][a-z0-9-]{1,62}$/.test(v) ? undefined : t("setup.workerInvalid"),
+          validate: (v) => (isValidR2BucketName(v) ? undefined : t("setup.workerInvalid")),
           transform: (v) => v.trim().toLowerCase(),
         });
         config.kvNamespaceTitle = await textPrompt({
@@ -453,7 +452,7 @@ export async function runSettingsMenu(
           message: t("settings.siteTitlePrompt"),
           defaultValue: config.siteTitle,
           emptyLabel: t("common.empty"),
-          transform: (v) => v.trim() || "cfdrop",
+          transform: (v) => v.trim() || DEFAULTS.SITE_TITLE,
         });
         dirty = true;
       } else if (choice === "defaults") {

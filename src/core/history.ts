@@ -11,7 +11,13 @@ import type { UploadHistoryEntry } from "../shared/types.ts";
 
 const DEFAULT_MAX_HISTORY_ENTRIES = 200;
 
-export function getUploadHistoryPath(env: NodeJS.ProcessEnv = process.env): string {
+export function getUploadHistoryPath(
+  env: NodeJS.ProcessEnv = process.env,
+  globalConfigPath?: string,
+): string {
+  if (globalConfigPath) {
+    return join(dirname(globalConfigPath), "history.json");
+  }
   const xdgConfigHome = env.XDG_CONFIG_HOME?.trim();
   const baseDir = xdgConfigHome || join(homedir(), ".config");
   return join(baseDir, "cfdrop", "history.json");

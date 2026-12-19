@@ -9,15 +9,18 @@ import (
 )
 
 const (
-	DefaultWorkerName        = "cfdrop-gateway"
-	DefaultR2BucketName      = "cfdrop-files"
-	DefaultKVNamespaceTitle  = "cfdrop-meta"
+	AppDisplayName           = "CF Drop"
+	AppName                  = "cfdrop"
+	DefaultWorkerName        = "cfdrop"
+	DefaultR2BucketName      = "cfdrop"
+	DefaultKVNamespaceTitle  = "cfdrop"
+	DefaultSiteTitle         = "CF Drop"
 	DefaultCompatibilityDate = "2025-01-01"
 	DefaultLocale            = "en"
 	DefaultOAuthClientID     = "bb129fa485d56e71cbb9cec02abfdf03"
 	DefaultOAuthIssuerURL    = "https://dash.cloudflare.com"
 	DefaultOAuthRedirectURI  = "http://127.0.0.1:8976/oauth/callback"
-	GatewayVersion           = "0.1.0"
+	GatewayVersion           = "0.2.0"
 	KVMaxBlobBytes           = 25 * 1024 * 1024
 )
 
@@ -185,26 +188,35 @@ func applyLayer(dst *ConfigFile, src *ConfigFile) {
 	}
 }
 
+func firstEnv(keys ...string) string {
+	for _, k := range keys {
+		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 func readEnvLayer() *ConfigFile {
 	cfg := &ConfigFile{}
-	cfg.AccountID = strings.TrimSpace(os.Getenv("CF_ACCOUNT_ID"))
-	cfg.APIToken = strings.TrimSpace(os.Getenv("CF_API_TOKEN"))
-	cfg.WorkerName = strings.TrimSpace(os.Getenv("CF_WORKER_NAME"))
-	cfg.R2BucketName = strings.TrimSpace(os.Getenv("CF_R2_BUCKET"))
-	mode := strings.ToLower(strings.TrimSpace(os.Getenv("CF_STORAGE_MODE")))
+	cfg.AccountID = firstEnv("CFDROP_ACCOUNT_ID", "CF_ACCOUNT_ID")
+	cfg.APIToken = firstEnv("CFDROP_API_TOKEN", "CF_API_TOKEN")
+	cfg.WorkerName = firstEnv("CFDROP_WORKER_NAME", "CF_WORKER_NAME")
+	cfg.R2BucketName = firstEnv("CFDROP_R2_BUCKET", "CF_R2_BUCKET")
+	mode := strings.ToLower(firstEnv("CFDROP_STORAGE_MODE", "CF_STORAGE_MODE"))
 	if mode == "auto" || mode == "r2" || mode == "kv" {
 		cfg.StorageMode = mode
 	}
-	cfg.KVNamespaceID = strings.TrimSpace(os.Getenv("CF_KV_NAMESPACE_ID"))
-	cfg.KVNamespaceTitle = strings.TrimSpace(os.Getenv("CF_KV_NAMESPACE_TITLE"))
-	cfg.DefaultCache = strings.TrimSpace(os.Getenv("CF_DEFAULT_CACHE"))
-	if tr := strings.ToLower(strings.TrimSpace(os.Getenv("CF_DEFAULT_TRACK"))); tr != "" {
+	cfg.KVNamespaceID = firstEnv("CFDROP_KV_NAMESPACE_ID", "CF_KV_NAMESPACE_ID")
+	cfg.KVNamespaceTitle = firstEnv("CFDROP_KV_NAMESPACE_TITLE", "CF_KV_NAMESPACE_TITLE")
+	cfg.DefaultCache = firstEnv("CFDROP_DEFAULT_CACHE", "CF_DEFAULT_CACHE")
+	if tr := strings.ToLower(firstEnv("CFDROP_DEFAULT_TRACK", "CF_DEFAULT_TRACK")); tr != "" {
 		b := tr == "1" || tr == "true" || tr == "yes"
 		cfg.DefaultTrack = &b
 	}
-	cfg.CustomDomain = strings.TrimSpace(os.Getenv("CF_CUSTOM_DOMAIN"))
-	cfg.SiteTitle = strings.TrimSpace(os.Getenv("CF_SITE_TITLE"))
-	if lang := strings.TrimSpace(os.Getenv("CF_DROP_LANG")); lang != "" {
+	cfg.CustomDomain = firstEnv("CFDROP_CUSTOM_DOMAIN", "CF_CUSTOM_DOMAIN")
+	cfg.SiteTitle = firstEnv("CFDROP_SITE_TITLE", "CF_SITE_TITLE")
+	if lang := firstEnv("CFDROP_LANG", "CF_DROP_LANG"); lang != "" {
 		cfg.Language = NormalizeLocale(lang, DefaultLocale)
 	}
 	oauth := &OAuthClientConfig{
@@ -336,7 +348,7 @@ func LoadConfig(opts LoadOptions) (*ResolvedConfig, error) {
 	}
 	siteTitle := merged.SiteTitle
 	if siteTitle == "" {
-		siteTitle = "cfdrop"
+		siteTitle = DefaultSiteTitle
 	}
 	if loadedSources == nil {
 		loadedSources = []string{}

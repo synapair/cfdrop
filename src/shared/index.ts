@@ -3,6 +3,7 @@
  * Safe to import directly from Web apps, native WebView UIs, Workers, and Node.js.
  */
 
+export * from "./constants.ts";
 export * from "./types.ts";
 export * from "./i18n.ts";
 export * from "./app-i18n/index.ts";

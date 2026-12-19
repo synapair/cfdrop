@@ -26,7 +26,7 @@ func TestCoreServiceUploadListDelete(t *testing.T) {
 		p := r.URL.Path
 		switch {
 		case p == "/accounts/acc-123/workers/scripts" && r.Method == http.MethodGet:
-			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []map[string]string{{"id": "cfdrop-gateway"}}})
+			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []map[string]string{{"id": "cfdrop"}}})
 		case p == "/accounts/acc-123/workers/subdomain" && r.Method == http.MethodGet:
 			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": map[string]string{"subdomain": "demo-user"}})
 		case strings.HasPrefix(p, "/accounts/acc-123/workers/scripts/") && strings.HasSuffix(p, "/subdomain") && r.Method == http.MethodPost:
@@ -43,11 +43,11 @@ func TestCoreServiceUploadListDelete(t *testing.T) {
 			workers[name] = true
 			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": map[string]string{"id": name}})
 		case p == "/accounts/acc-123/storage/kv/namespaces" && r.Method == http.MethodGet:
-			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []map[string]string{{"id": "kv-1", "title": "cfdrop-meta"}}})
+			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []map[string]string{{"id": "kv-1", "title": "cfdrop"}}})
 		case p == "/accounts/acc-123/r2/buckets" && r.Method == http.MethodGet:
-			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": map[string]any{"buckets": []map[string]string{{"name": "cfdrop-files"}}}})
-		case strings.HasPrefix(p, "/accounts/acc-123/r2/buckets/cfdrop-files/objects/"):
-			key, _ := url.PathUnescape(strings.TrimPrefix(p, "/accounts/acc-123/r2/buckets/cfdrop-files/objects/"))
+			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": map[string]any{"buckets": []map[string]string{{"name": "cfdrop"}}}})
+		case strings.HasPrefix(p, "/accounts/acc-123/r2/buckets/cfdrop/objects/"):
+			key, _ := url.PathUnescape(strings.TrimPrefix(p, "/accounts/acc-123/r2/buckets/cfdrop/objects/"))
 			if r.Method == http.MethodPut {
 				b, _ := io.ReadAll(r.Body)
 				r2Store[key] = b
@@ -111,7 +111,7 @@ func TestCoreServiceUploadListDelete(t *testing.T) {
 	}
 
 	track := true
-	res, err := svc.Upload("cfdrop-gateway", UploadInput{
+	res, err := svc.Upload("cfdrop", UploadInput{
 		FileName: "hello.txt",
 		Content:  []byte("Hello Native App!"),
 		Slug:     "team/hello.txt",
@@ -123,7 +123,7 @@ func TestCoreServiceUploadListDelete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.PublicURL != "https://cfdrop-gateway.demo-user.workers.dev/team/hello.txt" {
+	if res.PublicURL != "https://cfdrop.demo-user.workers.dev/team/hello.txt" {
 		t.Fatalf("unexpected URL: %s", res.PublicURL)
 	}
 	if res.EffectiveCacheControl != "private, no-store" || !res.GatewayDeployed {

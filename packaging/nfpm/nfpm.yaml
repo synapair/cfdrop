@@ -1,0 +1,29 @@
+# nFPM package configuration for Debian/Ubuntu (.deb), Fedora/RHEL (.rpm), and Alpine (.apk)
+# Usage:
+#   NFPM_ARCH=amd64 NFPM_BIN=./dist/bin/cfdrop-linux-x64 nfpm package -f packaging/nfpm/nfpm.yaml -p deb -t dist/bin/
+name: "cfdrop"
+arch: "${NFPM_ARCH:-amd64}"
+platform: "linux"
+version: "0.2.0"
+section: "utils"
+priority: "optional"
+maintainer: "CF Drop contributors <https://github.com/synapair/cfdrop>"
+description: |
+  CF Drop — BYOA static file hosting and sharing on Cloudflare Workers, R2, and Workers KV.
+vendor: "synapair"
+homepage: "https://github.com/synapair/cfdrop"
+license: "MIT"
+
+contents:
+  - src: "${NFPM_BIN:-./dist/bin/cfdrop-linux-x64}"
+    dst: "/usr/bin/cfdrop"
+    file_info:
+      mode: 0755
+  - src: "./LICENSE"
+    dst: "/usr/share/licenses/cfdrop/LICENSE"
+    file_info:
+      mode: 0644
+  - src: "./README.md"
+    dst: "/usr/share/doc/cfdrop/README.md"
+    file_info:
+      mode: 0644

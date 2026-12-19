@@ -1,28 +1,27 @@
 #!/usr/bin/env node
+/**
+ * Cross-platform native desktop app builder for CF Drop (`@cfdrop/app`).
+ *
+ * Steps:
+ *   1. Bundles the CF Drop Worker JS into `src/app/internal/assets/gateway.js`
+ *   2. Builds the React 19 Vite UI into `src/app/internal/assets/dist/`
+ *   3. Compiles the Go + OS WebView native binary (`src/app/dist/`)
+ *   4. On macOS host builds, packages `src/app/dist/CF Drop.app` (`Contents/MacOS/cfdrop`)
+ */
+
 import { execFileSync, spawn } from "node:child_process";
-import { chmod, copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { chmod, copyFile, mkdir, rm, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildWorkerBundle } from "../../../scripts/build-worker.mjs";
 
 const NATIVE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = resolve(NATIVE_ROOT, "../..");
 const OUT_DIR = join(NATIVE_ROOT, "dist");
-const EMBED_GATEWAY_PATH = join(NATIVE_ROOT, "internal", "assets", "gateway.js");
 
 function findBin(name) {
   const ext = process.platform === "win32" ? ".cmd" : "";
   return join(REPO_ROOT, "node_modules", ".bin", `${name}${ext}`);
-}
-
-async function syncGatewayAsset() {
-  const tscBin = findBin("tsc");
-  execFileSync(tscBin, ["-p", join(REPO_ROOT, "tsconfig.build.json")], {
-    cwd: REPO_ROOT,
-    stdio: "inherit",
-  });
-  const compiled = await readFile(join(REPO_ROOT, "dist", "worker", "gateway.js"), "utf8");
-  const cleaned = compiled.replace(/\/\/# sourceMappingURL=.*$/gm, "").trim() + "\n";
-  await writeFile(EMBED_GATEWAY_PATH, cleaned, "utf8");
 }
 
 async function buildRenderer() {
@@ -42,34 +41,36 @@ function buildGoTarget(target) {
     env.GOOS = "darwin";
     env.GOARCH = "arm64";
     env.CGO_ENABLED = "1";
-    outName = "cfdrop-darwin-arm64";
-  } else if (target === "darwin-x64") {
+    outName = "cfdrop-app-darwin-arm64";
+  } else if (target === "darwin-x64" || target === "darwin-amd64") {
     env.GOOS = "darwin";
     env.GOARCH = "amd64";
     env.CGO_ENABLED = "1";
-    outName = "cfdrop-darwin-x64";
-  } else if (target === "windows-amd64") {
+    outName = "cfdrop-app-darwin-x64";
+  } else if (target === "windows-x64" || target === "windows-amd64") {
     env.GOOS = "windows";
     env.GOARCH = "amd64";
     env.CGO_ENABLED = "0";
     ldflags = "-s -w -H=windowsgui";
-    outName = "cfdrop-windows-amd64.exe";
+    outName = "cfdrop-app-windows-x64.exe";
   } else if (target === "windows-arm64") {
     env.GOOS = "windows";
     env.GOARCH = "arm64";
     env.CGO_ENABLED = "0";
     ldflags = "-s -w -H=windowsgui";
-    outName = "cfdrop-windows-arm64.exe";
-  } else if (target === "linux-amd64") {
+    outName = "cfdrop-app-windows-arm64.exe";
+  } else if (target === "linux-x64" || target === "linux-amd64") {
     env.GOOS = "linux";
     env.GOARCH = "amd64";
-    env.CGO_ENABLED = process.platform === "linux" ? "1" : "0";
-    outName = "cfdrop-linux-amd64";
+    env.CGO_ENABLED =
+      process.env.CGO_ENABLED ?? (process.platform === "linux" && process.arch === "x64" ? "1" : "0");
+    outName = "cfdrop-app-linux-x64";
   } else if (target === "linux-arm64") {
     env.GOOS = "linux";
     env.GOARCH = "arm64";
-    env.CGO_ENABLED = process.platform === "linux" ? "1" : "0";
-    outName = "cfdrop-linux-arm64";
+    env.CGO_ENABLED =
+      process.env.CGO_ENABLED ?? (process.platform === "linux" && process.arch === "arm64" ? "1" : "0");
+    outName = "cfdrop-app-linux-arm64";
   } else if (process.platform === "win32") {
     ldflags = "-s -w -H=windowsgui";
     outName = "cfdrop.exe";
@@ -84,8 +85,9 @@ function buildGoTarget(target) {
   return outPath;
 }
 
-async function bundleDarwinApp(binaryPath) {
-  const appDir = join(OUT_DIR, "cfdrop.app");
+async function bundleDarwinApp(binaryPath, appFolderName = "CF Drop.app") {
+  const appDir = join(OUT_DIR, appFolderName);
+  await rm(appDir, { recursive: true, force: true });
   const contentsDir = join(appDir, "Contents");
   const macosDir = join(contentsDir, "MacOS");
   const resourcesDir = join(contentsDir, "Resources");
@@ -111,7 +113,7 @@ async function main() {
   const target = targetArg ? targetArg.slice("--target=".length).trim() : "host";
 
   await mkdir(OUT_DIR, { recursive: true });
-  await syncGatewayAsset();
+  await buildWorkerBundle();
   await buildRenderer();
 
   const binPath = buildGoTarget(target);
@@ -119,7 +121,10 @@ async function main() {
   const sizeMB = (info.size / (1024 * 1024)).toFixed(2);
   console.log(`\nBuilt native binary: ${binPath} (${sizeMB} MB)`);
 
-  if (target === "host" && process.platform === "darwin") {
+  if (
+    process.platform === "darwin" &&
+    (target === "host" || args.has("--bundle-app"))
+  ) {
     const appDir = await bundleDarwinApp(binPath);
     console.log(`Packaged macOS app bundle: ${appDir}`);
   }

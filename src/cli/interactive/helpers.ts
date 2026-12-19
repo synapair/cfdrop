@@ -101,6 +101,7 @@ export function toConfigFilePayload(config: ResolvedConfig): CfDropConfigFile {
       : {}),
     workerName: config.workerName,
     r2BucketName: config.r2BucketName,
+    storageMode: config.storageMode,
     ...(config.kvNamespaceId ? { kvNamespaceId: config.kvNamespaceId } : {}),
     kvNamespaceTitle: config.kvNamespaceTitle,
     defaultCache: config.defaultCache,

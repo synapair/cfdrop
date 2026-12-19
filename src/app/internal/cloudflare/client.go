@@ -115,9 +115,12 @@ type ConnectionDiagnostics struct {
 }
 
 type cfEnvelope[T any] struct {
-	Success bool           `json:"success"`
-	Result  T              `json:"result"`
-	Errors  []APIErrorItem `json:"errors"`
+	Success    bool `json:"success"`
+	Result     T    `json:"result"`
+	ResultInfo struct {
+		Cursor string `json:"cursor"`
+	} `json:"result_info"`
+	Errors []APIErrorItem `json:"errors"`
 }
 
 type Client struct {
@@ -443,12 +446,47 @@ func (c *Client) DeleteKvValue(namespaceID, key string) error {
 }
 
 func (c *Client) ListKvKeys(namespaceID, prefix string) ([]KvKeyEntry, error) {
-	query := ""
-	if prefix != "" {
-		query = "?prefix=" + url.QueryEscape(prefix)
+	var all []KvKeyEntry
+	cursor := ""
+	for page := 0; page < 10; page++ {
+		vals := url.Values{}
+		if prefix != "" {
+			vals.Set("prefix", prefix)
+		}
+		if cursor != "" {
+			vals.Set("cursor", cursor)
+		}
+		query := ""
+		if enc := vals.Encode(); enc != "" {
+			query = "?" + enc
+		}
+		path := "/accounts/" + c.AccountID + "/storage/kv/namespaces/" + url.PathEscape(namespaceID) + "/keys" + query
+		req, err := http.NewRequest(http.MethodGet, strings.TrimRight(c.APIBaseURL, "/")+path, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Authorization", "Bearer "+c.APIToken)
+		resp, err := c.HTTPClient.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		rawResp, readErr := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if readErr != nil {
+			return nil, readErr
+		}
+		var env cfEnvelope[[]KvKeyEntry]
+		if err := json.Unmarshal(rawResp, &env); err != nil || resp.StatusCode < 200 || resp.StatusCode >= 300 || !env.Success {
+			return nil, formatCFError(fmt.Sprintf("Cloudflare API GET %s failed", path), resp.StatusCode, path, rawResp)
+		}
+		all = append(all, env.Result...)
+		next := strings.TrimSpace(env.ResultInfo.Cursor)
+		if next == "" || next == cursor {
+			break
+		}
+		cursor = next
 	}
-	path := "/accounts/" + c.AccountID + "/storage/kv/namespaces/" + url.PathEscape(namespaceID) + "/keys" + query
-	return requestJSON[[]KvKeyEntry](c, http.MethodGet, path, nil)
+	return all, nil
 }
 
 func (c *Client) ListR2Buckets() ([]R2BucketInfo, error) {

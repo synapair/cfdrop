@@ -11,6 +11,7 @@ import type {
 } from "../src/worker/cf-types.ts";
 import gateway from "../src/worker/gateway.ts";
 import type { GatewayEnv } from "../src/worker/gateway.ts";
+import { WORKER_CATALOGS } from "../src/worker/i18n/index.ts";
 
 class InMemoryKV implements KVNamespaceLike {
   store = new Map<string, Uint8Array>();
@@ -140,8 +141,9 @@ describe("worker/gateway", () => {
 
     const healthRes = await gateway.fetch(makeRequest("https://drop.workers.dev/_health"), env, ctx);
     assert.equal(healthRes.status, 200);
-    const healthJson = (await healthRes.json()) as { ok: boolean };
+    const healthJson = (await healthRes.json()) as { ok: boolean; service: string };
     assert.equal(healthJson.ok, true);
+    assert.equal(healthJson.service, "cfdrop");
 
     const missingRes = await gateway.fetch(makeRequest("https://drop.workers.dev/nope"), env, ctx);
     assert.equal(missingRes.status, 404);
@@ -168,7 +170,28 @@ describe("worker/gateway", () => {
     assert.equal(res.status, 200);
     assert.equal(res.headers.get("Content-Type"), "text/plain; charset=utf-8");
     assert.equal(res.headers.get("Cache-Control"), "public, max-age=86400");
+    const etag = res.headers.get("ETag");
+    assert.ok(etag);
     assert.equal(await res.text(), "Hello, world!");
+
+    // Conditional request with matching If-None-Match returns 304 Not Modified
+    const cachedRes = await gateway.fetch(
+      makeRequest("https://drop.workers.dev/hello", {
+        headers: { "If-None-Match": etag },
+      }),
+      env,
+      ctx,
+    );
+    assert.equal(cachedRes.status, 304);
+
+    // ?dl=1 forces Content-Disposition: attachment
+    const dlRes = await gateway.fetch(
+      makeRequest("https://drop.workers.dev/hello?dl=1"),
+      env,
+      ctx,
+    );
+    assert.equal(dlRes.status, 200);
+    assert.match(dlRes.headers.get("Content-Disposition") ?? "", /^attachment;/);
 
     const headRes = await gateway.fetch(
       makeRequest("https://drop.workers.dev/hello", { method: "HEAD" }),
@@ -212,7 +235,7 @@ describe("worker/gateway", () => {
     assert.equal(resJa.status, 404);
     const jaHtml = await resJa.text();
     assert.match(jaHtml, /<html lang="ja">/);
-    assert.match(jaHtml, /有効期限が切れました/);
+    assert.ok(jaHtml.includes(WORKER_CATALOGS.ja.expiredTitle));
 
     env.EXPIRED_STATUS_CODE = "410";
     const res410 = await gateway.fetch(makeRequest("https://drop.workers.dev/expired-doc"), env, ctx);
@@ -273,11 +296,12 @@ describe("worker/gateway", () => {
     assert.equal(okPost.status, 303);
     assert.equal(okPost.headers.get("Location"), "/secret/doc");
     const setCookie = okPost.headers.get("Set-Cookie") ?? "";
-    assert.match(setCookie, /cf_drop_auth=/);
+    assert.match(setCookie, /cfdrop_auth=/);
     assert.match(setCookie, /HttpOnly/);
     assert.match(setCookie, /Secure/);
     assert.match(setCookie, /SameSite=Lax/);
     const cookiePair = setCookie.split(";")[0]!;
+    const cookieToken = cookiePair.slice("cfdrop_auth=".length);
 
     // 4. Subsequent GET with cookie succeeds and enforces `Cache-Control: private, no-store`
     const fileRes = await gateway.fetch(
@@ -290,6 +314,16 @@ describe("worker/gateway", () => {
     assert.equal(fileRes.status, 200);
     assert.equal(fileRes.headers.get("Cache-Control"), "private, no-store");
     assert.equal(await fileRes.text(), "TOP SECRET");
+
+    // 4b. Legacy `cf_drop_auth` cookie name remains accepted seamlessly
+    const legacyRes = await gateway.fetch(
+      makeRequest("https://drop.workers.dev/secret/doc", {
+        headers: { Cookie: `cf_drop_auth=${cookieToken}` },
+      }),
+      env,
+      ctx,
+    );
+    assert.equal(legacyRes.status, 200);
 
     // 5. Same cookie cannot unlock a different password-protected slug
     const otherMeta: FileMetadata = {

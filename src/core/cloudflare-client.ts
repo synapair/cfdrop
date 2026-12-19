@@ -46,6 +46,10 @@ export class CloudflareApiError extends Error {
 interface CfEnvelope<T> {
   success: boolean;
   result: T;
+  result_info?: {
+    cursor?: string;
+    count?: number;
+  };
   errors?: CloudflareApiErrorItem[];
   messages?: CloudflareApiErrorItem[];
 }
@@ -551,13 +555,51 @@ export class CloudflareClient {
   }
 
   async listKvKeys(namespaceId: string, prefix?: string): Promise<KvKeyEntry[]> {
-    const query = prefix ? `?prefix=${encodeURIComponent(prefix)}` : "";
-    return this.requestJson<KvKeyEntry[]>(
-      "GET",
-      `/accounts/${this.accountId}/storage/kv/namespaces/${encodeURIComponent(
+    const allKeys: KvKeyEntry[] = [];
+    let cursor = "";
+    for (let page = 0; page < 10; page++) {
+      const params = new URLSearchParams();
+      if (prefix) params.set("prefix", prefix);
+      if (cursor) params.set("cursor", cursor);
+      const qs = params.toString();
+      const path = `/accounts/${this.accountId}/storage/kv/namespaces/${encodeURIComponent(
         namespaceId,
-      )}/keys${query}`,
-    );
+      )}/keys${qs ? `?${qs}` : ""}`;
+
+      const response = await this.fetchImpl(this.url(path), {
+        method: "GET",
+        headers: this.authHeaders(),
+      });
+      const text = await response.text();
+      let parsed: CfEnvelope<KvKeyEntry[]> | null = null;
+      try {
+        parsed = JSON.parse(text) as CfEnvelope<KvKeyEntry[]>;
+      } catch {
+        parsed = null;
+      }
+      if (!response.ok || !parsed || parsed.success === false) {
+        const errors = parsed?.errors ?? [];
+        const detail =
+          errors.length > 0
+            ? errors.map((e) => (e.code !== undefined ? `[${e.code}] ${e.message}` : e.message)).join("; ")
+            : text || response.statusText;
+        throw new CloudflareApiError(
+          `Cloudflare API GET ${path} failed (${response.status}): ${detail}`,
+          response.status,
+          path,
+          errors,
+        );
+      }
+      if (Array.isArray(parsed.result)) {
+        allKeys.push(...parsed.result);
+      }
+      const nextCursor = parsed.result_info?.cursor?.trim() ?? "";
+      if (!nextCursor || nextCursor === cursor) {
+        break;
+      }
+      cursor = nextCursor;
+    }
+    return allKeys;
   }
 
   // -------------------------------------------------------------------------

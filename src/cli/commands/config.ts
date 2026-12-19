@@ -40,9 +40,11 @@ export async function handleConfig(ctx: CliCommandContext): Promise<number> {
       apiToken: config.apiToken || "YOUR_CLOUDFLARE_API_TOKEN",
       workerName: config.workerName,
       r2BucketName: config.r2BucketName,
+      storageMode: config.storageMode,
       kvNamespaceTitle: config.kvNamespaceTitle,
       defaultCache: config.defaultCache,
       defaultTrack: config.defaultTrack,
+      siteTitle: config.siteTitle,
       language: config.language,
     });
     out(t("cli.createdConfig", { path: targetPath }));
@@ -66,10 +68,12 @@ export async function handleConfig(ctx: CliCommandContext): Promise<number> {
     apiToken: maskSecret(config.apiToken, t("common.notSet")),
     workerName: config.workerName,
     r2BucketName: config.r2BucketName,
+    storageMode: config.storageMode,
     kvNamespaceId: config.kvNamespaceId ?? t("settings.kvAutoResolve"),
     kvNamespaceTitle: config.kvNamespaceTitle,
     defaultCache: config.defaultCache,
     defaultTrack: config.defaultTrack,
+    siteTitle: config.siteTitle,
     customDomain: config.customDomain ?? t("settings.domainDefault"),
     loadedSources: config.loadedSources,
   };

@@ -1,4 +1,13 @@
-import { deleteFile, getFileStats, listFiles, uploadFileFromPath } from "../../core/index.ts";
+import { resolve } from "node:path";
+import {
+  appendUploadHistory,
+  deleteFile,
+  getFileStats,
+  getUploadHistoryPath,
+  listFiles,
+  removeUploadHistoryEntry,
+  uploadFileFromPath,
+} from "../../core/index.ts";
 import { formatBytes, renderBarChart, renderBox, renderKeyValue, style } from "../ui.ts";
 import { createProgressReporter, formatStorageLabel } from "./context.ts";
 import type { CliCommandContext } from "./context.ts";
@@ -30,6 +39,31 @@ export async function handleUpload(ctx: CliCommandContext): Promise<number> {
       ctx.client,
     );
     spinner?.succeed(t("upload.doneSpinner"));
+
+    try {
+      await appendUploadHistory(
+        {
+          id: `${Date.now()}-${result.metadata.slug}`,
+          slug: result.metadata.slug,
+          publicUrl: result.publicUrl,
+          workerName: config.workerName,
+          fileName: result.metadata.fileName,
+          contentType: result.metadata.contentType,
+          size: result.metadata.size,
+          storageBackend: result.storageBackend,
+          cacheControl: result.metadata.cacheControl,
+          effectiveCacheControl: result.effectiveCacheControl,
+          ...(result.metadata.expiresAt ? { expiresAt: result.metadata.expiresAt } : {}),
+          passwordProtected: Boolean(result.metadata.passwordHash),
+          trackingEnabled: result.metadata.trackingEnabled,
+          uploadedAt: result.metadata.createdAt,
+          sourcePath: resolve(ctx.cwd ?? process.cwd(), filePath),
+        },
+        { filePath: getUploadHistoryPath(ctx.env, ctx.globalConfigPath) },
+      );
+    } catch {
+      // Never fail CLI upload if local history file cannot be written
+    }
 
     const copied = values["no-copy"] ? false : await clipboardFn(result.publicUrl);
 
@@ -148,6 +182,13 @@ export async function handleDelete(ctx: CliCommandContext): Promise<number> {
     return 1;
   }
   const res = await deleteFile(config, slug, ctx.client);
+  try {
+    await removeUploadHistoryEntry(res.slug, {
+      filePath: getUploadHistoryPath(ctx.env, ctx.globalConfigPath),
+    });
+  } catch {
+    // Non-fatal
+  }
   if (values.json) {
     out(JSON.stringify(res, null, 2));
   } else if (res.deleted) {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { hashPassword, verifyPassword } from "../src/shared/crypto.ts";
-import { detectMimeType } from "../src/shared/mime.ts";
+import { detectFileCategory, detectMimeType } from "../src/shared/mime.ts";
 import {
   generateRandomSlug,
   normalizeSlug,
@@ -61,6 +61,18 @@ describe("shared/mime", () => {
     assert.equal(detectMimeType("spec.pdf"), "application/pdf");
     assert.equal(detectMimeType("data.json"), "application/json; charset=utf-8");
     assert.equal(detectMimeType("README"), "application/octet-stream");
+  });
+
+  it("classifies files into semantic visual categories", () => {
+    assert.equal(detectFileCategory("image/png", "photo.png"), "image");
+    assert.equal(detectFileCategory("application/octet-stream", "photo.webp"), "image");
+    assert.equal(detectFileCategory("video/mp4", "clip.mp4"), "video");
+    assert.equal(detectFileCategory("audio/mpeg", "song.mp3"), "audio");
+    assert.equal(detectFileCategory("application/pdf", "spec.pdf"), "document");
+    assert.equal(detectFileCategory("application/gzip", "bundle.tar.gz"), "archive");
+    assert.equal(detectFileCategory("text/typescript", "index.ts"), "code");
+    assert.equal(detectFileCategory("text/markdown; charset=utf-8", "notes.md"), "document");
+    assert.equal(detectFileCategory("application/octet-stream", "blob.bin"), "binary");
   });
 });
 

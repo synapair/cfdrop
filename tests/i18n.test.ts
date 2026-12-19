@@ -10,6 +10,7 @@ import {
 } from "../src/shared/i18n.ts";
 import gateway from "../src/worker/gateway.ts";
 import type { GatewayEnv } from "../src/worker/gateway.ts";
+import { WORKER_CATALOGS } from "../src/worker/i18n/index.ts";
 
 function extractPlaceholders(template: string): string[] {
   const matches = template.match(/\{([a-zA-Z0-9_]+)\}/g) ?? [];
@@ -61,7 +62,7 @@ describe("cli/i18n catalogs", () => {
     }
   });
 
-  it("interpolates parameters and switches CLI --help language via --lang and CF_DROP_LANG", async () => {
+  it("interpolates parameters and switches CLI --help language via --lang and CFDROP_LANG", async () => {
     const tJa = createTranslator("ja");
     assert.match(tJa("menu.uploadHintReady", { worker: "my-w" }), /my-w/);
 
@@ -86,19 +87,47 @@ describe("cli/i18n catalogs", () => {
     });
     assert.match(frOut.join("\n"), /Utilisation :/);
 
-    // CF_DROP_LANG=es switches to Spanish
+    // CFDROP_LANG=es switches to Spanish (and legacy CF_DROP_LANG remains supported)
     const esOut: string[] = [];
     await runCli(["--help"], {
       isTTY: false,
-      env: { CF_DROP_LANG: "es" },
+      env: { CFDROP_LANG: "es" },
       globalConfigPath: "/nonexistent/cfdrop-config.json",
       stdout: (s) => esOut.push(s),
     });
     assert.match(esOut.join("\n"), /Uso:/);
+
+    const deOut: string[] = [];
+    await runCli(["--help"], {
+      isTTY: false,
+      env: { CF_DROP_LANG: "de" },
+      globalConfigPath: "/nonexistent/cfdrop-config.json",
+      stdout: (s) => deOut.push(s),
+    });
+    assert.match(deOut.join("\n"), /Verwendung:/);
   });
 });
 
 describe("worker/gateway i18n", () => {
+  it("ensures 100% key and placeholder parity across all worker locales", () => {
+    const base = WORKER_CATALOGS.en;
+    const baseKeys = Object.keys(base).sort();
+
+    for (const locale of SUPPORTED_LOCALES) {
+      const catalog = WORKER_CATALOGS[locale];
+      assert.ok(catalog, `Missing worker catalog for ${locale}`);
+      assert.deepEqual(Object.keys(catalog).sort(), baseKeys, `Key mismatch in worker locale "${locale}"`);
+      for (const key of baseKeys as Array<keyof typeof base>) {
+        assert.ok(catalog[key].trim().length > 0, `Empty worker translation for ${locale}.${key}`);
+        assert.deepEqual(
+          extractPlaceholders(catalog[key]),
+          extractPlaceholders(base[key]),
+          `Placeholder mismatch in worker ${locale}.${key}`,
+        );
+      }
+    }
+  });
+
   it("renders root status page in English by default and negotiates major languages via Accept-Language", async () => {
     const env: GatewayEnv = {
       META_KV: {
@@ -115,17 +144,17 @@ describe("worker/gateway i18n", () => {
     };
     const ctx = { waitUntil() {} };
 
-    const checks: Array<[string | null, string, RegExp]> = [
-      [null, "en", /BYOA static file delivery gateway is running/],
-      ["ja-JP,ja;q=0.9", "ja", /BYOA 静的ファイル配信ゲートウェイが稼働中/],
-      ["zh-CN,zh;q=0.9", "zh", /BYOA 静态文件分发网关正在运行中/],
-      ["ko-KR,ko;q=0.9", "ko", /BYOA 정적 파일 배포 게이트웨이/],
-      ["es-ES,es;q=0.9", "es", /La pasarela de archivos estáticos BYOA/],
-      ["fr-FR,fr;q=0.9", "fr", /La passerelle de fichiers statiques BYOA/],
-      ["de-DE,de;q=0.9", "de", /Das BYOA-Gateway für statische Dateien/],
+    const checks: Array<[string | null, (typeof SUPPORTED_LOCALES)[number]]> = [
+      [null, "en"],
+      ["ja-JP,ja;q=0.9", "ja"],
+      ["zh-CN,zh;q=0.9", "zh"],
+      ["ko-KR,ko;q=0.9", "ko"],
+      ["es-ES,es;q=0.9", "es"],
+      ["fr-FR,fr;q=0.9", "fr"],
+      ["de-DE,de;q=0.9", "de"],
     ];
 
-    for (const [acceptLang, expectedLang, pattern] of checks) {
+    for (const [acceptLang, expectedLang] of checks) {
       const headers = acceptLang ? { "Accept-Language": acceptLang } : undefined;
       const res = await gateway.fetch(
         new Request("https://drop.workers.dev/", { headers }),
@@ -136,7 +165,10 @@ describe("worker/gateway i18n", () => {
       assert.equal(res.headers.get("Vary"), "Accept-Language");
       const html = await res.text();
       assert.match(html, new RegExp(`<html lang="${expectedLang}">`));
-      assert.match(html, pattern);
+      assert.ok(
+        html.includes(WORKER_CATALOGS[expectedLang].rootDesc),
+        `Expected root page to contain ${expectedLang}.rootDesc`,
+      );
     }
   });
 });

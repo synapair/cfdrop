@@ -4,26 +4,41 @@ import type {
   CfDropAdapter,
   FileMetadata,
   SafeConfigSnapshot,
+  StorageBackend,
   TrackerSummary,
   UploadHistoryEntry,
 } from "../../../shared/index.ts";
-import { useI18n } from "../context/I18nContext.tsx";
-import { useToast } from "../context/ToastContext.tsx";
+import { CopyButton } from "../components/CopyButton.tsx";
+import { FileVisual } from "../components/FileVisual.tsx";
 import {
   BarChartIcon,
-  CopyIcon,
+  CloseIcon,
+  CloudUploadIcon,
   ExternalLinkIcon,
+  HistoryIcon,
   LockIcon,
   RefreshIcon,
+  SearchIcon,
   TrashIcon,
 } from "../components/Icons.tsx";
-import { Badge, Button, Card, Modal, SegmentedControl } from "../components/Primitives.tsx";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Modal,
+  SegmentedControl,
+} from "../components/Primitives.tsx";
 import { StatsModal } from "../components/StatsModal.tsx";
+import { useI18n } from "../context/I18nContext.tsx";
+import { useToast } from "../context/ToastContext.tsx";
 
 interface NormalizedHistoryItem {
   key: string;
   slug: string;
   fileName: string;
+  contentType: string;
+  storageBackend?: StorageBackend;
   workerName?: string;
   publicUrl: string;
   canOpenUrl: boolean;
@@ -34,21 +49,26 @@ interface NormalizedHistoryItem {
   trackingEnabled: boolean;
 }
 
+type FilterMode = "all" | "protected" | "tracked";
+
 export function HistoryView({
   adapter,
   config,
   history,
   onHistoryUpdated,
+  onNavigateUpload,
 }: {
   adapter: CfDropAdapter;
   config: SafeConfigSnapshot;
   history: UploadHistoryEntry[];
   onHistoryUpdated: () => Promise<void>;
+  onNavigateUpload: () => void;
 }) {
   const { t, locale } = useI18n();
   const { pushToast } = useToast();
 
   const [tab, setTab] = useState<"recent" | "remote">("recent");
+  const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [query, setQuery] = useState("");
   const [remoteFiles, setRemoteFiles] = useState<FileMetadata[]>([]);
   const [remoteBaseUrl, setRemoteBaseUrl] = useState("");
@@ -124,22 +144,14 @@ export function HistoryView({
     }
   };
 
-  const q = query.trim().toLowerCase();
-
-  const items = useMemo<NormalizedHistoryItem[]>(() => {
+  const baseItems = useMemo<NormalizedHistoryItem[]>(() => {
     if (tab === "recent") {
-      const list = !q
-        ? history
-        : history.filter(
-            (item) =>
-              item.fileName.toLowerCase().includes(q) ||
-              item.slug.toLowerCase().includes(q) ||
-              item.workerName.toLowerCase().includes(q),
-          );
-      return list.map((item) => ({
+      return history.map((item) => ({
         key: item.id,
         slug: item.slug,
         fileName: item.fileName,
+        contentType: item.contentType,
+        storageBackend: item.storageBackend,
         workerName: item.workerName,
         publicUrl: item.publicUrl,
         canOpenUrl: true,
@@ -151,16 +163,12 @@ export function HistoryView({
       }));
     }
 
-    const list = !q
-      ? remoteFiles
-      : remoteFiles.filter(
-          (item) =>
-            item.fileName.toLowerCase().includes(q) || item.slug.toLowerCase().includes(q),
-        );
-    return list.map((meta) => ({
+    return remoteFiles.map((meta) => ({
       key: meta.slug,
       slug: meta.slug,
       fileName: meta.fileName,
+      contentType: meta.contentType,
+      storageBackend: meta.storage ?? "r2",
       publicUrl: remoteBaseUrl ? buildPublicUrl(remoteBaseUrl, meta.slug) : meta.slug,
       canOpenUrl: Boolean(remoteBaseUrl),
       size: meta.size,
@@ -169,7 +177,39 @@ export function HistoryView({
       passwordProtected: Boolean(meta.passwordHash),
       trackingEnabled: meta.trackingEnabled,
     }));
-  }, [tab, q, history, remoteFiles, remoteBaseUrl]);
+  }, [tab, history, remoteFiles, remoteBaseUrl]);
+
+  const metrics = useMemo(() => {
+    let totalBytes = 0;
+    let protectedCount = 0;
+    let trackedCount = 0;
+    for (const item of baseItems) {
+      totalBytes += item.size;
+      if (item.passwordProtected) protectedCount++;
+      if (item.trackingEnabled) trackedCount++;
+    }
+    return {
+      count: baseItems.length,
+      totalBytes,
+      protectedCount,
+      trackedCount,
+    };
+  }, [baseItems]);
+
+  const q = query.trim().toLowerCase();
+
+  const items = useMemo<NormalizedHistoryItem[]>(() => {
+    return baseItems.filter((item) => {
+      if (filterMode === "protected" && !item.passwordProtected) return false;
+      if (filterMode === "tracked" && !item.trackingEnabled) return false;
+      if (!q) return true;
+      return (
+        item.fileName.toLowerCase().includes(q) ||
+        item.slug.toLowerCase().includes(q) ||
+        (item.workerName ? item.workerName.toLowerCase().includes(q) : false)
+      );
+    });
+  }, [baseItems, filterMode, q]);
 
   const now = Date.now();
   const showLoading = tab === "remote" && loadingRemote;
@@ -178,7 +218,10 @@ export function HistoryView({
   return (
     <div className="cf-stack">
       <div className="cf-page-header">
-        <h1 className="cf-page-title">{t("history.title")}</h1>
+        <div className="cf-page-heading">
+          <h1 className="cf-page-title">{t("history.title")}</h1>
+          <p className="cf-page-subtitle">{t("history.subtitle")}</p>
+        </div>
         <div className="cf-row">
           <SegmentedControl
             value={tab}
@@ -209,30 +252,89 @@ export function HistoryView({
               onClick={() => void loadRemote()}
             >
               <RefreshIcon size={14} />
-              {t("history.refresh")}
+              <span>{t("history.refresh")}</span>
             </Button>
           )}
         </div>
       </div>
 
-      <input
-        type="search"
-        className="cf-input"
-        placeholder={t("history.searchPlaceholder")}
-        value={query}
-        onChange={(ev) => setQuery(ev.target.value)}
-      />
+      {baseItems.length > 0 && (
+        <div className="cf-metrics-grid">
+          <div className="cf-metric-tile">
+            <span className="cf-metric-label">{t("history.metricFiles")}</span>
+            <span className="cf-metric-value">{metrics.count}</span>
+          </div>
+          <div className="cf-metric-tile">
+            <span className="cf-metric-label">{t("history.metricVolume")}</span>
+            <span className="cf-metric-value">{formatFileSize(metrics.totalBytes)}</span>
+          </div>
+          <div className="cf-metric-tile">
+            <span className="cf-metric-label">{t("history.metricProtected")}</span>
+            <span className="cf-metric-value">{metrics.protectedCount}</span>
+          </div>
+          <div className="cf-metric-tile">
+            <span className="cf-metric-label">{t("history.metricTracked")}</span>
+            <span className="cf-metric-value">{metrics.trackedCount}</span>
+          </div>
+        </div>
+      )}
+
+      <div className="cf-toolbar">
+        <div className="cf-search-box">
+          <span className="cf-search-icon">
+            <SearchIcon size={15} />
+          </span>
+          <input
+            type="search"
+            className="cf-input"
+            placeholder={t("history.searchPlaceholder")}
+            value={query}
+            onChange={(ev) => setQuery(ev.target.value)}
+          />
+          {query && (
+            <button
+              type="button"
+              className="cf-search-clear"
+              onClick={() => setQuery("")}
+              aria-label={t("common.close")}
+            >
+              <CloseIcon size={13} />
+            </button>
+          )}
+        </div>
+
+        <SegmentedControl<FilterMode>
+          value={filterMode}
+          onChange={setFilterMode}
+          options={[
+            { value: "all", label: t("history.filterAll") },
+            { value: "protected", label: t("history.protectedBadge") },
+            { value: "tracked", label: t("history.trackedBadge") },
+          ]}
+        />
+      </div>
 
       {showLoading ? (
         <Card>
-          <div className="cf-row cf-empty-state" style={{ justifyContent: "center" }}>
+          <div className="cf-row cf-empty-state">
             <span className="cf-spinner" />
             <span>{t("common.loading")}</span>
           </div>
         </Card>
       ) : items.length === 0 ? (
         <Card>
-          <p className="cf-hint cf-empty-state">{emptyMessage}</p>
+          <EmptyState
+            icon={<HistoryIcon size={24} />}
+            message={emptyMessage}
+            action={
+              baseItems.length === 0 ? (
+                <Button variant="primary" size="sm" onClick={onNavigateUpload}>
+                  <CloudUploadIcon size={15} />
+                  <span>{t("history.goToUpload")}</span>
+                </Button>
+              ) : undefined
+            }
+          />
         </Card>
       ) : (
         <div className="cf-history-list">
@@ -240,57 +342,58 @@ export function HistoryView({
             const expired = item.expiresAt ? Date.parse(item.expiresAt) <= now : false;
             return (
               <div key={item.key} className="cf-history-row">
-                <div className="cf-file-meta">
-                  <div className="cf-row" style={{ gap: 8 }}>
-                    <span className="cf-file-name">{item.fileName}</span>
-                    {item.workerName && <Badge>{item.workerName}</Badge>}
-                    {item.passwordProtected && (
-                      <Badge tone="warning">
-                        <LockIcon size={11} />
-                        {t("history.protectedBadge")}
-                      </Badge>
-                    )}
-                    {item.trackingEnabled && (
-                      <Badge tone="success">{t("history.trackedBadge")}</Badge>
-                    )}
-                    {expired && <Badge tone="danger">{t("history.expiredBadge")}</Badge>}
-                  </div>
-                  <div
-                    className="cf-file-sub"
-                    style={{ marginTop: 4, fontFamily: "var(--cf-font-mono)", fontSize: 12 }}
-                  >
-                    <span>{item.publicUrl}</span>
-                  </div>
-                  <div className="cf-file-sub" style={{ marginTop: 4 }}>
-                    <span>{formatFileSize(item.size)}</span>
-                    <span>·</span>
-                    <span>{new Date(item.timestamp).toLocaleString(locale)}</span>
-                    {item.expiresAt && (
-                      <>
-                        <span>·</span>
-                        <span>
-                          {t("history.expiresAt", {
-                            date: new Date(item.expiresAt).toLocaleString(locale),
-                          })}
-                        </span>
-                      </>
-                    )}
+                <div className="cf-history-left">
+                  <FileVisual fileName={item.fileName} contentType={item.contentType} />
+                  <div className="cf-file-meta">
+                    <div className="cf-row">
+                      <span className="cf-file-name">{item.fileName}</span>
+                      {item.workerName && <Badge mono>{item.workerName}</Badge>}
+                      {item.storageBackend && (
+                        <Badge mono>{item.storageBackend.toUpperCase()}</Badge>
+                      )}
+                      {item.passwordProtected && (
+                        <Badge tone="warning">
+                          <LockIcon size={11} />
+                          <span>{t("history.protectedBadge")}</span>
+                        </Badge>
+                      )}
+                      {item.trackingEnabled && (
+                        <Badge tone="success">{t("history.trackedBadge")}</Badge>
+                      )}
+                      {expired && <Badge tone="danger">{t("history.expiredBadge")}</Badge>}
+                    </div>
+                    <div className="cf-history-url" title={item.publicUrl}>
+                      {item.publicUrl}
+                    </div>
+                    <div className="cf-file-sub">
+                      <span>{formatFileSize(item.size)}</span>
+                      <span>·</span>
+                      <span>{new Date(item.timestamp).toLocaleString(locale)}</span>
+                      {item.expiresAt && (
+                        <>
+                          <span>·</span>
+                          <span>
+                            {t("history.expiresAt", {
+                              date: new Date(item.expiresAt).toLocaleString(locale),
+                            })}
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
 
                 <div className="cf-row">
-                  <Button
+                  <CopyButton
+                    text={item.publicUrl}
+                    label={t("upload.copyUrl")}
+                    onCopy={handleCopy}
                     variant="primary"
-                    size="sm"
-                    onClick={() => void handleCopy(item.publicUrl)}
-                  >
-                    <CopyIcon size={14} />
-                    {t("upload.copyUrl")}
-                  </Button>
+                  />
                   {item.canOpenUrl && (
                     <Button
                       variant="secondary"
-                      size="sm"
+                      size="icon"
                       onClick={() => void adapter.openExternalUrl(item.publicUrl)}
                       aria-label={t("upload.openUrl")}
                       title={t("upload.openUrl")}
@@ -305,13 +408,13 @@ export function HistoryView({
                       onClick={() => void handleOpenStats(item.slug)}
                     >
                       <BarChartIcon size={14} />
-                      {t("history.stats")}
+                      <span>{t("history.stats")}</span>
                     </Button>
                   )}
                   {config.hasCredentials && (
                     <Button
                       variant="danger"
-                      size="sm"
+                      size="icon"
                       onClick={() =>
                         setPendingDelete({ slug: item.slug, fileName: item.fileName })
                       }
@@ -344,7 +447,7 @@ export function HistoryView({
       >
         {pendingDelete && (
           <>
-            <p className="cf-page-subtitle" style={{ margin: 0 }}>
+            <p className="cf-page-subtitle">
               {t("history.deleteConfirm", {
                 fileName: pendingDelete.fileName,
                 slug: pendingDelete.slug,
