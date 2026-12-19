@@ -10,7 +10,7 @@ package webview
 #include <stdlib.h>
 #include <string.h>
 
-extern void goLinuxOnFilesDropped(const char* uriList);
+extern void goLinuxOnFilesDropped(char* uriList);
 extern void goLinuxOnDragState(int active);
 
 static GtkWidget* g_window = NULL;
@@ -44,7 +44,7 @@ static void on_drag_data_received(GtkWidget* widget, GdkDragContext* context,
         raw = (guchar*)gtk_selection_data_get_data(data);
     }
     if (raw) {
-        goLinuxOnFilesDropped((const char*)raw);
+        goLinuxOnFilesDropped((char*)raw);
         gtk_drag_finish(context, TRUE, FALSE, time);
     } else {
         gtk_drag_finish(context, FALSE, FALSE, time);
