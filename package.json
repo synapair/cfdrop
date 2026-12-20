@@ -1,6 +1,6 @@
 {
   "name": "cfdrop-cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "CF Drop — BYOA static file hosting & sharing on Cloudflare Workers, R2, and Workers KV",
   "author": "CF Drop contributors",
   "type": "module",

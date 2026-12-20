@@ -1,7 +1,7 @@
 class Cfdrop < Formula
   desc "CF Drop — BYOA static file hosting & sharing on Cloudflare Workers, R2, and KV"
   homepage "https://github.com/synapair/cfdrop"
-  version "0.2.0"
+  version "0.2.1"
   license "MIT"
 
   on_macos do

@@ -1,6 +1,6 @@
 # Maintainer: CF Drop contributors <https://github.com/synapair/cfdrop>
 pkgname=cfdrop-bin
-pkgver=0.2.0
+pkgver=0.2.1
 pkgrel=1
 pkgdesc="CF Drop — BYOA static file hosting & sharing on Cloudflare Workers, R2, and Workers KV"
 arch=('x86_64' 'aarch64')

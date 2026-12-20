@@ -10,7 +10,8 @@
  *   for fast scripting, CI pipelines, and power-user workflows.
  */
 
-import { pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import {
   APP_DISPLAY_NAME,
@@ -277,11 +278,16 @@ export function runCliAsMain(): void {
   });
 }
 
-// Run when invoked directly as a script
-const isMain =
-  process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+// Run when invoked directly as a script (including via npm/npx/Homebrew symlinks)
+function isDirectCliExecution(): boolean {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return import.meta.url === pathToFileURL(process.argv[1]).href;
+  }
+}
 
-if (isMain) {
+if (isDirectCliExecution()) {
   runCliAsMain();
 }

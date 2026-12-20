@@ -1,7 +1,7 @@
-// ../shared/constants.ts
+// src/shared/constants.ts
 var APP_DISPLAY_NAME = "CF Drop";
 var APP_NAME = "cfdrop";
-var APP_VERSION = "0.2.0";
+var APP_VERSION = "0.2.1";
 var DEFAULTS = {
   WORKER_NAME: APP_NAME,
   R2_BUCKET_NAME: APP_NAME,
@@ -19,7 +19,7 @@ var DEFAULTS = {
   GATEWAY_VERSION: APP_VERSION
 };
 
-// ../shared/types.ts
+// src/shared/types.ts
 var KV_PREFIX = {
   /** File metadata key: `meta:<slug>` */
   META: "meta:",
@@ -32,7 +32,7 @@ var KV_PREFIX = {
 };
 var KV_MAX_BLOB_BYTES = 25 * 1024 * 1024;
 
-// ../shared/crypto.ts
+// src/shared/crypto.ts
 var PASSWORD_HASH_PREFIX = "pbkdf2_sha256";
 var textEncoder = new TextEncoder();
 function bytesToBase64(bytes) {
@@ -104,7 +104,7 @@ async function verifyPassword(password, storedHash) {
   return timingSafeEqual(new Uint8Array(derivedBits), expected);
 }
 
-// ../worker/auth.ts
+// src/worker/auth.ts
 var textEncoder2 = new TextEncoder();
 var textDecoder = new TextDecoder();
 function getPasswordFingerprint(passwordHash) {
@@ -182,7 +182,7 @@ function buildCookiePath(slug) {
   return `/${encodedSegments}`;
 }
 
-// ../shared/i18n.ts
+// src/shared/i18n.ts
 var SUPPORTED_LOCALES = ["en", "ja", "zh", "ko", "es", "fr", "de"];
 var DEFAULT_LOCALE = "en";
 var SUPPORTED_SET = new Set(SUPPORTED_LOCALES);
@@ -222,7 +222,7 @@ function parseAcceptLanguage(header, fallback = DEFAULT_LOCALE) {
   return fallback;
 }
 
-// ../worker/i18n/de.ts
+// src/worker/i18n/de.ts
 var de = {
   statusActiveBadge: "Edge-Auslieferung aktiv",
   rootDesc: "Der BYOA-Worker f\xFCr statische Dateien l\xE4uft auf Cloudflare Edge. \xD6ffne direkt eine geteilte Datei-URL.",
@@ -243,7 +243,7 @@ var de = {
   poweredBy: "Powered by CF Drop"
 };
 
-// ../worker/i18n/en.ts
+// src/worker/i18n/en.ts
 var en = {
   statusActiveBadge: "Edge Delivery Active",
   rootDesc: "BYOA static file delivery worker is running on Cloudflare Edge. Open a shared file URL directly to access it.",
@@ -264,7 +264,7 @@ var en = {
   poweredBy: "Powered by CF Drop"
 };
 
-// ../worker/i18n/es.ts
+// src/worker/i18n/es.ts
 var es = {
   statusActiveBadge: "Entrega en el borde activa",
   rootDesc: "El Worker de archivos est\xE1ticos BYOA est\xE1 activo en Cloudflare Edge. Abre directamente una URL compartida.",
@@ -285,7 +285,7 @@ var es = {
   poweredBy: "Powered by CF Drop"
 };
 
-// ../worker/i18n/fr.ts
+// src/worker/i18n/fr.ts
 var fr = {
   statusActiveBadge: "Diffusion Edge active",
   rootDesc: "Le Worker de fichiers statiques BYOA est actif sur Cloudflare Edge. Ouvrez directement une URL partag\xE9e.",
@@ -306,7 +306,7 @@ var fr = {
   poweredBy: "Powered by CF Drop"
 };
 
-// ../worker/i18n/ja.ts
+// src/worker/i18n/ja.ts
 var ja = {
   statusActiveBadge: "\u30A8\u30C3\u30B8\u914D\u4FE1\u7A3C\u50CD\u4E2D",
   rootDesc: "BYOA \u9759\u7684\u30D5\u30A1\u30A4\u30EB\u914D\u4FE1 Worker \u304C Cloudflare Edge \u4E0A\u3067\u7A3C\u50CD\u4E2D\u3067\u3059\u3002\u5171\u6709\u3055\u308C\u305F\u30D5\u30A1\u30A4\u30EBURL\u3078\u76F4\u63A5\u30A2\u30AF\u30BB\u30B9\u3057\u3066\u304F\u3060\u3055\u3044\u3002",
@@ -327,7 +327,7 @@ var ja = {
   poweredBy: "Powered by CF Drop"
 };
 
-// ../worker/i18n/ko.ts
+// src/worker/i18n/ko.ts
 var ko = {
   statusActiveBadge: "\uC5E3\uC9C0 \uBC30\uD3EC \uC2E4\uD589 \uC911",
   rootDesc: "BYOA \uC815\uC801 \uD30C\uC77C \uBC30\uD3EC Worker\uAC00 Cloudflare Edge\uC5D0\uC11C \uC2E4\uD589 \uC911\uC785\uB2C8\uB2E4. \uACF5\uC720\uB41C \uD30C\uC77C URL\uB85C \uC9C1\uC811 \uC811\uC18D\uD574 \uC8FC\uC138\uC694.",
@@ -348,7 +348,7 @@ var ko = {
   poweredBy: "Powered by CF Drop"
 };
 
-// ../worker/i18n/zh.ts
+// src/worker/i18n/zh.ts
 var zh = {
   statusActiveBadge: "\u8FB9\u7F18\u5206\u53D1\u8FD0\u884C\u4E2D",
   rootDesc: "BYOA \u9759\u6001\u6587\u4EF6\u5206\u53D1 Worker \u6B63\u5728 Cloudflare Edge \u4E0A\u8FD0\u884C\u3002\u8BF7\u76F4\u63A5\u6253\u5F00\u5206\u4EAB\u7684\u6587\u4EF6\u94FE\u63A5\u3002",
@@ -369,7 +369,7 @@ var zh = {
   poweredBy: "Powered by CF Drop"
 };
 
-// ../worker/i18n/index.ts
+// src/worker/i18n/index.ts
 var WORKER_CATALOGS = {
   en,
   ja,
@@ -385,7 +385,7 @@ function resolveWorkerLocale(acceptLanguage, defaultLang) {
   return { lang, strings: WORKER_CATALOGS[lang] };
 }
 
-// ../worker/pages.ts
+// src/worker/pages.ts
 var BRAND_LOGO_SVG = `<svg width="24" height="24" viewBox="0 0 1024 1024" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M241.5,769.04h511.43c87.58.27,158.8-70.52,159.07-158.1.26-87-69.61-157.96-156.59-159.05,4.38-104.28-76.6-192.37-180.88-196.75-83.93-3.53-160.12,48.77-186.99,128.36-63.31-20.07-130.91,14.97-150.98,78.29-4.98,15.69-6.68,32.24-5,48.62-71.32,5.5-124.67,67.77-119.17,139.08,5.2,67.46,61.45,119.54,129.11,119.55ZM511.09,414.86c34.36,50.22,92.51,130.83,92.51,183.69s-41.42,92.51-92.51,92.51-92.51-41.42-92.51-92.51,58.15-133.48,92.51-183.69Z"/></svg>`;
 var TONE_ICONS = {
   active: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
@@ -791,7 +791,7 @@ function renderStatusPage(options) {
   });
 }
 
-// ../worker/tracker.ts
+// src/worker/tracker.ts
 function generateShortId() {
   const bytes = new Uint8Array(4);
   crypto.getRandomValues(bytes);
@@ -836,7 +836,7 @@ async function recordAccess(env, request, meta) {
   await env.META_KV.put(summaryKey, JSON.stringify(summary));
 }
 
-// ../worker/index.ts
+// src/worker/index.ts
 function buildContentDisposition(fileName, forceDownload) {
   const disposition = forceDownload ? "attachment" : "inline";
   const safeAscii = fileName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_");

@@ -1,6 +1,6 @@
 {
   "name": "@cfdrop/app",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,7 @@
     "test": "CGO_ENABLED=0 go test ./..."
   },
   "dependencies": {
-    "@cfdrop/ui": "0.2.0",
+    "@cfdrop/ui": "0.2.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

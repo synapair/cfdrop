@@ -20,7 +20,7 @@ const (
 	DefaultOAuthClientID     = "bb129fa485d56e71cbb9cec02abfdf03"
 	DefaultOAuthIssuerURL    = "https://dash.cloudflare.com"
 	DefaultOAuthRedirectURI  = "http://127.0.0.1:8976/oauth/callback"
-	GatewayVersion           = "0.2.0"
+	GatewayVersion           = "0.2.1"
 	KVMaxBlobBytes           = 25 * 1024 * 1024
 )
 

@@ -7,7 +7,7 @@
 
 export const APP_DISPLAY_NAME = "CF Drop" as const;
 export const APP_NAME = "cfdrop" as const;
-export const APP_VERSION = "0.2.0" as const;
+export const APP_VERSION = "0.2.1" as const;
 
 /** Default Cloudflare resource & Worker settings. */
 export const DEFAULTS = {
