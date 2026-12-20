@@ -5,15 +5,14 @@
   align-items: center;
   gap: 5px;
   padding: 0 8px;
-  height: 30px;
+  height: 32px;
   border-radius: 8px;
-  background: var(--cf-bg-elevated);
+  background: var(--cf-bg-surface);
   border: 1px solid var(--cf-border-subtle);
   color: var(--cf-text-secondary);
 }
 
 .cf-topbar-lang:focus-within {
-  border-color: var(--cf-accent);
   box-shadow: var(--cf-focus-ring);
 }
 
@@ -23,7 +22,7 @@
   background: transparent;
   color: var(--cf-text-primary);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   padding: 2px 4px;
   cursor: pointer;
@@ -55,9 +54,9 @@
   display: flex;
   flex-direction: column;
   gap: 11px;
-  padding: 14px;
+  padding: 16px;
   border-radius: var(--cf-radius-md);
-  background: var(--cf-bg-elevated);
+  background: var(--cf-bg-surface);
   border: 1px solid var(--cf-border-subtle);
 }
 
@@ -92,9 +91,9 @@
 }
 
 .cf-stat-hero {
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -120,7 +119,7 @@
 .cf-empty-icon {
   width: 52px;
   height: 52px;
-  border-radius: 15px;
+  border-radius: 50%;
   background: var(--cf-bg-elevated);
   border: 1px solid var(--cf-border-subtle);
   color: var(--cf-text-muted);
@@ -168,17 +167,11 @@
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(8, 11, 16, 0.76);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: var(--cf-overlay);
   display: grid;
   place-items: center;
   padding: 24px;
   pointer-events: none;
-}
-
-:root[data-theme="light"] .cfdrop-overlay {
-  background: rgba(245, 247, 251, 0.8);
 }
 
 .cfdrop-overlay-box {
@@ -194,6 +187,6 @@
   align-items: center;
   gap: 14px;
   color: var(--cf-text-primary);
-  font-size: 16px;
-  font-weight: 650;
+  font-size: 17px;
+  font-weight: 700;
 }

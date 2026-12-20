@@ -312,7 +312,7 @@ async function fetchUserEmailIfAvailable(
 }
 
 function callbackHtml(success: boolean, message: string): string {
-  const accent = success ? "#22c55e" : "#ef4444";
+  const accent = success ? "#00a37a" : "#d93636";
   const heading = success ? "Authentication Successful" : "Authentication Failed";
   const safeMsg = message
     .replace(/&/g, "&amp;")
@@ -326,37 +326,31 @@ function callbackHtml(success: boolean, message: string): string {
   <title>CF Drop — Cloudflare OAuth</title>
   <style>
     :root {
-      color-scheme: dark light;
-      --bg-canvas: #090b10;
-      --bg-glow: rgba(244, 125, 32, 0.11);
-      --bg-surface: #121722;
-      --border-subtle: rgba(148, 163, 184, 0.14);
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      color-scheme: light dark;
+      --bg-canvas: #ffffff;
+      --border-subtle: #e6e9f2;
+      --text-primary: #0e1330;
+      --text-secondary: #525b7a;
     }
-    @media (prefers-color-scheme: light) {
+    @media (prefers-color-scheme: dark) {
       :root {
-        --bg-canvas: #f6f8fb;
-        --bg-glow: rgba(244, 125, 32, 0.09);
-        --bg-surface: #ffffff;
-        --border-subtle: #e2e8f0;
-        --text-primary: #0f172a;
-        --text-secondary: #475569;
-        --shadow: 0 20px 50px rgba(15, 23, 42, 0.09);
+        --bg-canvas: #0b0f24;
+        --border-subtle: #1f2647;
+        --text-primary: #eef0fa;
+        --text-secondary: #a3aac6;
       }
     }
     * { box-sizing: border-box; }
     body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
-           background-color:var(--bg-canvas); background-image:radial-gradient(640px circle at 50% 0%, var(--bg-glow), transparent 70%);
-           color:var(--text-primary); font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif; padding:24px; -webkit-font-smoothing:antialiased; }
-    .brand { display:flex; align-items:center; gap:9px; margin-bottom:18px; font-weight:700; font-size:15px; letter-spacing:-0.02em; }
-    .card { max-width:420px; width:100%; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:20px;
-            padding:30px 28px; text-align:center; box-shadow:var(--shadow); }
-    .dot { width:48px; height:48px; border-radius:14px; background:${accent}1f; border:1.5px solid ${accent}66;
-           color:${accent}; display:grid; place-items:center; font-size:1.4rem; font-weight:700; margin:0 auto 16px; }
-    h1 { margin:0 0 8px; font-size:19px; font-weight:700; letter-spacing:-0.025em; color:var(--text-primary); }
-    p { margin:0; font-size:13.75px; color:var(--text-secondary); line-height:1.55; }
+           background:var(--bg-canvas); color:var(--text-primary);
+           font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif; padding:24px; -webkit-font-smoothing:antialiased; }
+    .brand { display:flex; align-items:center; gap:10px; margin-bottom:24px; font-weight:700; font-size:17px; letter-spacing:-0.01em; }
+    .card { max-width:420px; width:100%; background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:14px;
+            padding:32px 28px; text-align:center; }
+    .dot { width:48px; height:48px; border-radius:50%; background:${accent}14; border:1px solid ${accent}59;
+           color:${accent}; display:grid; place-items:center; font-size:1.4rem; font-weight:700; margin:0 auto 18px; }
+    h1 { margin:0 0 10px; font-size:22px; font-weight:800; letter-spacing:-0.03em; color:var(--text-primary); }
+    p { margin:0; font-size:15px; color:var(--text-secondary); line-height:1.6; }
   </style>
 </head>
 <body>

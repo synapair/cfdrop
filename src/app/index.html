@@ -8,10 +8,10 @@
       (() => {
         try {
           const pref = localStorage.getItem("cfdrop-theme");
-          const sys = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          const sys = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
           document.documentElement.dataset.theme = pref === "light" || pref === "dark" ? pref : sys;
         } catch {
-          document.documentElement.dataset.theme = "dark";
+          document.documentElement.dataset.theme = "light";
         }
       })();
     </script>

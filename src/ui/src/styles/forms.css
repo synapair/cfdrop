@@ -39,15 +39,15 @@
 .cf-input,
 .cf-select {
   width: 100%;
-  min-height: 36px;
+  min-height: 40px;
   background: var(--cf-bg-input);
   border: 1px solid var(--cf-border-default);
   border-radius: var(--cf-radius-sm);
   color: var(--cf-text-primary);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.4;
-  padding: 7px 12px;
+  padding: 8px 12px;
   transition: border-color var(--cf-transition), box-shadow var(--cf-transition),
     background var(--cf-transition);
 }
@@ -65,7 +65,7 @@
 .cf-select:focus {
   outline: none;
   border-color: var(--cf-accent);
-  box-shadow: var(--cf-focus-ring);
+  box-shadow: 0 0 0 3px var(--cf-accent-soft);
 }
 
 .cf-input-mono {
@@ -131,9 +131,9 @@
 .cf-segmented {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 2px;
   padding: 3px;
-  background: var(--cf-bg-input);
+  background: var(--cf-bg-elevated);
   border: 1px solid var(--cf-border-subtle);
   border-radius: var(--cf-radius-sm);
 }
@@ -162,10 +162,15 @@
   cursor: not-allowed;
 }
 
+.cf-segmented-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--cf-focus-ring);
+}
+
 .cf-segmented-btn[data-active="true"] {
-  background: var(--cf-accent-soft);
-  border-color: var(--cf-accent-border);
-  color: var(--cf-accent);
+  background: var(--cf-bg-surface);
+  border-color: var(--cf-border-default);
+  color: var(--cf-text-primary);
   font-weight: 600;
 }
 
@@ -175,8 +180,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 14px;
-  background: var(--cf-bg-elevated);
+  padding: 12px 14px;
+  background: transparent;
   border: 1px solid var(--cf-border-subtle);
   border-radius: var(--cf-radius-md);
 }
@@ -207,8 +212,8 @@
 }
 
 .cf-switch[aria-checked="true"] {
-  background: var(--cf-accent);
-  border-color: var(--cf-accent);
+  background: var(--cf-accent-gradient);
+  border-color: var(--cf-accent-gradient);
 }
 
 .cf-switch-thumb {
@@ -219,7 +224,7 @@
   height: 17px;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 2px rgba(14, 19, 48, 0.25);
   transition: transform var(--cf-transition);
 }
 

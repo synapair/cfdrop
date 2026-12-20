@@ -14,8 +14,8 @@ const STORAGE_KEY = "cfdrop-theme";
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function getSystemTheme(): ResolvedTheme {
-  if (typeof window === "undefined" || !window.matchMedia) return "dark";
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  if (typeof window === "undefined" || !window.matchMedia) return "light";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 function readStoredPreference(): ThemePreference {
@@ -36,8 +36,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-color-scheme: light)");
-    const listener = (ev: MediaQueryListEvent) => setSystemTheme(ev.matches ? "light" : "dark");
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const listener = (ev: MediaQueryListEvent) => setSystemTheme(ev.matches ? "dark" : "light");
     mq.addEventListener("change", listener);
     return () => mq.removeEventListener("change", listener);
   }, []);
