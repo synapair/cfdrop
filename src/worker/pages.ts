@@ -106,11 +106,11 @@ function renderLayout(options: {
       --text-primary: #0e1330;
       --text-secondary: #525b7a;
       --text-muted: #6b7391;
-      --accent: #223be0;
-      --accent-fill: #223be0;
-      --accent-fill-hover: #1a2fb8;
-      --accent-soft: rgba(34, 59, 224, 0.06);
-      --accent-border: rgba(34, 59, 224, 0.25);
+      --accent: #c2410c;
+      --accent-fill: #ea580c;
+      --accent-fill-hover: #c2410c;
+      --accent-soft: rgba(234, 88, 12, 0.07);
+      --accent-border: rgba(234, 88, 12, 0.3);
       --success: #007a5c;
       --success-soft: rgba(0, 200, 150, 0.08);
       --success-border: rgba(0, 200, 150, 0.35);
@@ -122,7 +122,7 @@ function renderLayout(options: {
       --danger-soft: rgba(220, 38, 38, 0.06);
       --danger-border: rgba(220, 38, 38, 0.28);
       --danger-text: #c62828;
-      --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #223be0;
+      --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #ea580c;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -135,11 +135,11 @@ function renderLayout(options: {
         --text-primary: #eef0fa;
         --text-secondary: #a3aac6;
         --text-muted: #7f87a8;
-        --accent: #7a8cff;
-        --accent-fill: #4a60f0;
-        --accent-fill-hover: #5a6ff5;
-        --accent-soft: rgba(122, 140, 255, 0.1);
-        --accent-border: rgba(122, 140, 255, 0.32);
+        --accent: #fb923c;
+        --accent-fill: #ea580c;
+        --accent-fill-hover: #f47d20;
+        --accent-soft: rgba(244, 125, 32, 0.12);
+        --accent-border: rgba(244, 125, 32, 0.36);
         --success: #2fdcae;
         --success-soft: rgba(0, 200, 150, 0.1);
         --success-border: rgba(0, 200, 150, 0.35);
@@ -150,7 +150,7 @@ function renderLayout(options: {
         --danger-soft: rgba(239, 68, 68, 0.1);
         --danger-border: rgba(239, 68, 68, 0.34);
         --danger-text: #ff9a9a;
-        --focus-ring: 0 0 0 2px #0b0f24, 0 0 0 4px #7a8cff;
+        --focus-ring: 0 0 0 2px #0b0f24, 0 0 0 4px #fb923c;
       }
     }
     *, *::before, *::after { box-sizing: border-box; }

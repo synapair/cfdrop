@@ -4,7 +4,7 @@
  * ========================================================================== */
 
 /* Synapair design language: white canvas, navy ink, one blue accent, hairline borders,
- * no gradients or glass. Light is the reference theme; dark mirrors it on a deep navy. */
+ * no gradients or glass. Accent stays CF Drop orange. Light is the reference theme; dark mirrors it on a deep navy. */
 
 :root,
 :root[data-theme="light"] {
@@ -20,7 +20,7 @@
   --cf-bg-elevated: #f7f8fb;
   --cf-bg-input: #ffffff;
   --cf-bg-hover: #f2f4f9;
-  --cf-bg-active: rgba(34, 59, 224, 0.06);
+  --cf-bg-active: rgba(234, 88, 12, 0.06);
 
   /* Hairlines */
   --cf-border-subtle: #e6e9f2;
@@ -28,15 +28,15 @@
   --cf-border-strong: #c9cedd;
   --cf-surface-highlight: none;
 
-  /* Brand Accent (Synapair Blue) */
-  --cf-accent: #223be0;
-  --cf-accent-hover: #1a2fb8;
-  --cf-accent-active: #15279a;
-  --cf-accent-gradient: #223be0;
-  --cf-accent-gradient-hover: #1a2fb8;
+  /* Brand Accent (CF Drop Orange) */
+  --cf-accent: #c2410c;
+  --cf-accent-hover: #9a3412;
+  --cf-accent-active: #7c2d12;
+  --cf-accent-gradient: #ea580c;
+  --cf-accent-gradient-hover: #c2410c;
   --cf-accent-shadow: none;
-  --cf-accent-soft: rgba(34, 59, 224, 0.06);
-  --cf-accent-border: rgba(34, 59, 224, 0.25);
+  --cf-accent-soft: rgba(234, 88, 12, 0.07);
+  --cf-accent-border: rgba(234, 88, 12, 0.3);
   --cf-accent-fg: #ffffff;
   --cf-mint: #00c896;
 
@@ -58,9 +58,9 @@
   --cf-danger-soft: rgba(220, 38, 38, 0.06);
   --cf-danger-border: rgba(220, 38, 38, 0.28);
 
-  --cf-info: #223be0;
-  --cf-info-soft: rgba(34, 59, 224, 0.05);
-  --cf-info-border: rgba(34, 59, 224, 0.25);
+  --cf-info: #c2410c;
+  --cf-info-soft: rgba(234, 88, 12, 0.06);
+  --cf-info-border: rgba(234, 88, 12, 0.28);
 
   /* File Category Accents (muted, single-hue tints) */
   --cf-cat-image: #223be0;
@@ -83,7 +83,7 @@
   --cf-shadow-sm: none;
   --cf-shadow-md: 0 8px 24px rgba(14, 19, 48, 0.08);
   --cf-shadow-lg: 0 20px 48px rgba(14, 19, 48, 0.12);
-  --cf-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #223be0;
+  --cf-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #ea580c;
   --cf-overlay: rgba(14, 19, 48, 0.32);
 }
 
@@ -99,21 +99,21 @@
   --cf-bg-elevated: #121733;
   --cf-bg-input: #0b0f24;
   --cf-bg-hover: #161c3b;
-  --cf-bg-active: rgba(122, 140, 255, 0.1);
+  --cf-bg-active: rgba(244, 125, 32, 0.1);
 
   --cf-border-subtle: #1f2647;
   --cf-border-default: #2a3256;
   --cf-border-strong: #3a4370;
   --cf-surface-highlight: none;
 
-  --cf-accent: #7a8cff;
-  --cf-accent-hover: #93a2ff;
-  --cf-accent-active: #6274f5;
-  --cf-accent-gradient: #4a60f0;
-  --cf-accent-gradient-hover: #5a6ff5;
+  --cf-accent: #fb923c;
+  --cf-accent-hover: #fdba74;
+  --cf-accent-active: #f47d20;
+  --cf-accent-gradient: #ea580c;
+  --cf-accent-gradient-hover: #f47d20;
   --cf-accent-shadow: none;
-  --cf-accent-soft: rgba(122, 140, 255, 0.1);
-  --cf-accent-border: rgba(122, 140, 255, 0.32);
+  --cf-accent-soft: rgba(244, 125, 32, 0.12);
+  --cf-accent-border: rgba(244, 125, 32, 0.36);
   --cf-accent-fg: #ffffff;
   --cf-mint: #00c896;
 
@@ -133,9 +133,9 @@
   --cf-danger-soft: rgba(239, 68, 68, 0.1);
   --cf-danger-border: rgba(239, 68, 68, 0.34);
 
-  --cf-info: #7a8cff;
-  --cf-info-soft: rgba(122, 140, 255, 0.1);
-  --cf-info-border: rgba(122, 140, 255, 0.32);
+  --cf-info: #fb923c;
+  --cf-info-soft: rgba(244, 125, 32, 0.1);
+  --cf-info-border: rgba(244, 125, 32, 0.32);
 
   --cf-cat-image: #93a2ff;
   --cf-cat-image-bg: rgba(122, 140, 255, 0.1);
@@ -156,7 +156,7 @@
   --cf-shadow-sm: none;
   --cf-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
   --cf-shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.5);
-  --cf-focus-ring: 0 0 0 2px #0b0f24, 0 0 0 4px #7a8cff;
+  --cf-focus-ring: 0 0 0 2px #0b0f24, 0 0 0 4px #fb923c;
   --cf-overlay: rgba(4, 6, 18, 0.66);
 }
 
