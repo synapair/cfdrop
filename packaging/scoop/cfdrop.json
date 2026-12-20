@@ -6,7 +6,7 @@
   "architecture": {
     "64bit": {
       "url": "https://github.com/synapair/cfdrop/releases/download/v0.2.1/cfdrop-cli-windows-x64.zip",
-      "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      "hash": "e285c78a7d924b8575f6233a93f18bae2f439c853f5619d6172b72ad4c6a91b1"
     }
   },
   "bin": "cfdrop.exe",
