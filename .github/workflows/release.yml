@@ -48,8 +48,14 @@ jobs:
           for pair in "amd64:./dist/bin/cfdrop-linux-x64" "arm64:./dist/bin/cfdrop-linux-arm64"; do
             arch="${pair%%:*}"
             bin="${pair#*:}"
+            NFPM_ARCH="$arch" NFPM_BIN="$bin" node -e '
+              const fs = require("node:fs");
+              const out = fs.readFileSync("packaging/nfpm/nfpm.yaml", "utf8")
+                .replace(/\$\{(\w+)\}/g, (_, k) => process.env[k] ?? "");
+              fs.writeFileSync(`/tmp/nfpm-${process.env.NFPM_ARCH}.yaml`, out);
+            '
             for fmt in deb rpm apk; do
-              NFPM_ARCH="$arch" NFPM_BIN="$bin" nfpm package -f packaging/nfpm/nfpm.yaml -p "$fmt" -t dist/bin/
+              nfpm package -f "/tmp/nfpm-${arch}.yaml" -p "$fmt" -t dist/bin/
             done
           done
           rm -f dist/bin/SHA256SUMS.txt
