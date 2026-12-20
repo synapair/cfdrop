@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import type { AppUploadResponse, HostedFilesResult, RuntimeInfo } from "../src/shared/index.ts";
+import { createHostedWebHandler } from "../src/web/worker.ts";
+
+describe("web/worker stateless Cloudflare Workers backend", () => {
+  it("serves static assets, enforces same-origin CSRF, and handles stateless upload/list/delete", async () => {
+    const kvStore = new Map<string, string>();
+    const r2Store = new Map<string, Uint8Array>();
+
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const method = (init?.method ?? "GET").toUpperCase();
+
+      if (url.endsWith("/workers/subdomain") && method === "GET") {
+        return Response.json({ success: true, result: { subdomain: "hosted-demo" } });
+      }
+      if (url.endsWith("/workers/scripts") && method === "GET") {
+        return Response.json({ success: true, result: [{ id: "cfdrop" }] });
+      }
+      if (url.includes("/workers/scripts/cfdrop") && method === "GET") {
+        return new Response("export default {}", { status: 200 });
+      }
+      if (url.includes("/storage/kv/namespaces?per_page=100") && method === "GET") {
+        return Response.json({ success: true, result: [{ id: "kv-hosted", title: "cfdrop" }] });
+      }
+      if (url.endsWith("/r2/buckets") && method === "GET") {
+        return Response.json({ success: true, result: { buckets: [{ name: "cfdrop" }] } });
+      }
+      if (url.includes("/r2/buckets/cfdrop/objects/") && method === "PUT") {
+        const key = decodeURIComponent(url.split("/objects/")[1]!);
+        r2Store.set(key, new Uint8Array(init?.body as Uint8Array));
+        return Response.json({ success: true, result: {} });
+      }
+      if (url.includes("/r2/buckets/cfdrop/objects/") && method === "DELETE") {
+        const key = decodeURIComponent(url.split("/objects/")[1]!);
+        r2Store.delete(key);
+        return Response.json({ success: true, result: {} });
+      }
+      if (url.includes("/storage/kv/namespaces/kv-hosted/values/") && method === "PUT") {
+        const key = decodeURIComponent(url.split("/values/")[1]!.split("?")[0]!);
+        kvStore.set(key, String(init?.body ?? ""));
+        return Response.json({ success: true, result: {} });
+      }
+      if (url.includes("/storage/kv/namespaces/kv-hosted/values/") && method === "GET") {
+        const key = decodeURIComponent(url.split("/values/")[1]!);
+        if (!kvStore.has(key)) return new Response("Not Found", { status: 404 });
+        return new Response(kvStore.get(key)!, { status: 200 });
+      }
+      if (url.includes("/storage/kv/namespaces/kv-hosted/values/") && method === "DELETE") {
+        const key = decodeURIComponent(url.split("/values/")[1]!);
+        kvStore.delete(key);
+        return Response.json({ success: true, result: {} });
+      }
+      if (url.includes("/storage/kv/namespaces/kv-hosted/keys") && method === "GET") {
+        const parsed = new URL(url);
+        const prefix = parsed.searchParams.get("prefix") ?? "";
+        const keys = [...kvStore.keys()]
+          .filter((k) => k.startsWith(prefix))
+          .map((name) => ({ name }));
+        return Response.json({ success: true, result: keys });
+      }
+      return Response.json({ success: false, errors: [{ code: 404, message: url }] }, { status: 404 });
+    };
+
+    const handler = createHostedWebHandler({ fetchImpl: mockFetch });
+    const env = {
+      ASSETS: {
+        fetch: async () => new Response("<html>SPA</html>", { status: 200 }),
+      },
+    };
+
+    // 1. Static SPA fallback delegates to ASSETS
+    const spaRes = await handler(new Request("https://cfdrop-web.workers.dev/"), env);
+    assert.equal(spaRes.status, 200);
+    assert.equal(await spaRes.text(), "<html>SPA</html>");
+
+    // 2. Runtime endpoint advertises hosted mode
+    const rtRes = await handler(new Request("https://cfdrop-web.workers.dev/api/runtime"), env);
+    assert.equal(rtRes.status, 200);
+    const rt = (await rtRes.json()) as RuntimeInfo;
+    assert.equal(rt.platform, "web");
+    assert.equal(rt.hosted, true);
+
+    // 3. Reject cross-origin CSRF requests
+    const badOrigin = await handler(
+      new Request("https://cfdrop-web.workers.dev/api/workers", {
+        headers: { Origin: "https://evil.example" },
+      }),
+      env,
+    );
+    assert.equal(badOrigin.status, 403);
+
+    const authHeaders = {
+      Origin: "https://cfdrop-web.workers.dev",
+      "X-cfdrop-Account-Id": "acc-hosted",
+      "X-cfdrop-Api-Token": "tok-hosted-1234",
+      "X-cfdrop-Config": encodeURIComponent(JSON.stringify({ workerName: "cfdrop" })),
+    };
+
+    // 4. Streaming NDJSON upload
+    const uploadRes = await handler(
+      new Request("https://cfdrop-web.workers.dev/api/upload", {
+        method: "POST",
+        headers: {
+          ...authHeaders,
+          "Content-Type": "application/octet-stream",
+          "X-cfdrop-Meta": encodeURIComponent(
+            JSON.stringify({
+              fileName: "demo.txt",
+              workerName: "cfdrop",
+              slug: "web/demo.txt",
+              cache: "1h",
+              track: false,
+            }),
+          ),
+        },
+        body: new TextEncoder().encode("Hello from Workers Web!"),
+      }),
+      env,
+    );
+    assert.equal(uploadRes.status, 200);
+    const frames = (await uploadRes.text())
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    const resultFrame = frames.find((f) => f.type === "result") as { data: AppUploadResponse };
+    assert.equal(resultFrame.data.publicUrl, "https://cfdrop.hosted-demo.workers.dev/web/demo.txt");
+    assert.equal(r2Store.size, 1);
+
+    // 5. List hosted files
+    const listRes = await handler(
+      new Request("https://cfdrop-web.workers.dev/api/files", { headers: authHeaders }),
+      env,
+    );
+    assert.equal(listRes.status, 200);
+    const listed = (await listRes.json()) as HostedFilesResult;
+    assert.equal(listed.files.length, 1);
+    assert.equal(listed.files[0]?.slug, "web/demo.txt");
+
+    // 6. Delete hosted file
+    const delRes = await handler(
+      new Request("https://cfdrop-web.workers.dev/api/files?slug=web%2Fdemo.txt", {
+        method: "DELETE",
+        headers: authHeaders,
+      }),
+      env,
+    );
+    assert.equal(delRes.status, 200);
+    const delData = (await delRes.json()) as { deleted: boolean };
+    assert.equal(delData.deleted, true);
+    assert.equal(r2Store.size, 0);
+  });
+});

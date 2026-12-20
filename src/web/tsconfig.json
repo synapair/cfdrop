@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "server/**/*.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "server/**/*.ts", "worker.ts"]
 }

@@ -26,6 +26,8 @@ export interface RuntimeInfo {
   version: string;
   supportsOpenWith: boolean;
   supportsNativeFilePicker: boolean;
+  /** True when running on a stateless hosted Cloudflare Worker (browser-local config & history). */
+  hosted?: boolean;
 }
 
 export interface SafeAccountInfo {
