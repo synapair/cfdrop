@@ -133,7 +133,7 @@ export class CloudflareClient {
       /\/+$/,
       "",
     );
-    this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    this.fetchImpl = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
   }
 
   /**
@@ -145,7 +145,8 @@ export class CloudflareClient {
     options: { apiBaseUrl?: string; fetchImpl?: typeof fetch } = {},
   ): Promise<CloudflareAccountInfo[]> {
     const base = (options.apiBaseUrl ?? "https://api.cloudflare.com/client/v4").replace(/\/+$/, "");
-    const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    const fetchImpl: typeof fetch =
+      options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
     const path = "/accounts?per_page=50";
     const response = await fetchImpl(`${base}${path}`, {
       method: "GET",

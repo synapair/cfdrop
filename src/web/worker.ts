@@ -418,7 +418,8 @@ function streamNdjsonResponse<T>(
 }
 
 export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {}) {
-  const fetchImpl = options.fetchImpl;
+  const fetchImpl: typeof fetch =
+    options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
 
   return async function handleRequest(request: Request, env: WebWorkerEnv): Promise<Response> {
     const url = new URL(request.url);
@@ -470,7 +471,7 @@ export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {
       }
 
       if (method === "GET" && pathname === "/api/auth/oauth/pkce/config") {
-        const netFetch = fetchImpl ?? globalThis.fetch;
+        const netFetch = fetchImpl;
         const requestedClientId = url.searchParams.get("clientId")?.trim();
         const clientId = requestedClientId || env.CF_OAUTH_CLIENT_ID?.trim() || CF_OAUTH_CLIENT_ID;
         const endpoints = await discoverCloudflareOAuth(netFetch);
@@ -483,7 +484,7 @@ export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {
       }
 
       if (method === "POST" && pathname === "/api/auth/oauth/exchange") {
-        const netFetch = fetchImpl ?? globalThis.fetch;
+        const netFetch = fetchImpl;
         const body = (await request.json().catch(() => ({}))) as {
           code?: string;
           codeVerifier?: string;
@@ -561,7 +562,7 @@ export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {
       }
 
       if (method === "POST" && pathname === "/api/auth/oauth/device/start") {
-        const netFetch = fetchImpl ?? globalThis.fetch;
+        const netFetch = fetchImpl;
         const body = (await request.json().catch(() => ({}))) as { clientId?: string };
         const clientId = body.clientId?.trim() || CF_OAUTH_CLIENT_ID;
         const endpoints = await discoverCloudflareOAuth(netFetch);
@@ -607,7 +608,7 @@ export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {
       }
 
       if (method === "POST" && pathname === "/api/auth/oauth/device/poll") {
-        const netFetch = fetchImpl ?? globalThis.fetch;
+        const netFetch = fetchImpl;
         const body = (await request.json().catch(() => ({}))) as {
           deviceCode?: string;
           clientId?: string;
@@ -695,7 +696,7 @@ export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {
       }
 
       if (method === "POST" && pathname === "/api/auth/oauth/refresh") {
-        const netFetch = fetchImpl ?? globalThis.fetch;
+        const netFetch = fetchImpl;
         const body = (await request.json().catch(() => ({}))) as {
           refreshToken?: string;
           clientId?: string;
@@ -741,7 +742,7 @@ export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {
       }
 
       if (method === "POST" && pathname === "/api/auth/oauth/revoke") {
-        const netFetch = fetchImpl ?? globalThis.fetch;
+        const netFetch = fetchImpl;
         const body = (await request.json().catch(() => ({}))) as {
           token?: string;
           clientId?: string;
