@@ -167,6 +167,10 @@ function CfDropShell({
   }, [adapter, deviceSession, pushToast, setConfig, t]);
 
   const handleStartOAuthPkce = async () => {
+    if (runtimeInfo?.hosted) {
+      await handleStartDeviceFlow();
+      return;
+    }
     setAuthBusy(true);
     pushToast(t("auth.signingIn"), "info", 4000);
     try {

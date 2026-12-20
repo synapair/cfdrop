@@ -152,4 +152,130 @@ describe("web/worker stateless Cloudflare Workers backend", () => {
     assert.equal(delData.deleted, true);
     assert.equal(r2Store.size, 0);
   });
+
+  it("handles stateless OAuth Device Flow start, poll, refresh, and revoke", async () => {
+    let pollAttempt = 0;
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith("/.well-known/openid-configuration")) {
+        return Response.json({
+          device_authorization_endpoint: "https://dash.cloudflare.com/oauth2/device/auth",
+          token_endpoint: "https://dash.cloudflare.com/oauth2/token",
+          userinfo_endpoint: "https://dash.cloudflare.com/oauth2/userinfo",
+          revocation_endpoint: "https://dash.cloudflare.com/oauth2/revoke",
+        });
+      }
+      if (url.endsWith("/oauth2/device/auth")) {
+        return Response.json({
+          device_code: "dev-code-web",
+          user_code: "ABCD-1234",
+          verification_uri: "https://dash.cloudflare.com/oauth2/device",
+          expires_in: 600,
+          interval: 5,
+        });
+      }
+      if (url.endsWith("/oauth2/token")) {
+        const body = new URLSearchParams(String(init?.body ?? ""));
+        if (body.get("grant_type") === "refresh_token") {
+          return Response.json({
+            access_token: "fresh-web-token",
+            refresh_token: "fresh-web-refresh",
+            expires_in: 3600,
+          });
+        }
+        pollAttempt++;
+        if (pollAttempt === 1) {
+          return Response.json({ error: "authorization_pending" }, { status: 400 });
+        }
+        return Response.json({
+          access_token: "web-oauth-access",
+          refresh_token: "web-oauth-refresh",
+          expires_in: 3600,
+        });
+      }
+      if (url.endsWith("/oauth2/userinfo")) {
+        return Response.json({ email: "webuser@example.com" });
+      }
+      if (url.includes("/accounts?per_page=50")) {
+        return Response.json({
+          success: true,
+          result: [{ id: "acc-auto-1", name: "My Account" }],
+        });
+      }
+      if (url.endsWith("/oauth2/revoke")) {
+        return new Response(null, { status: 200 });
+      }
+      return new Response("Not Found", { status: 404 });
+    };
+
+    const handler = createHostedWebHandler({ fetchImpl: mockFetch });
+    const env = {};
+    const headers = {
+      Origin: "https://cfdrop-web.workers.dev",
+      "Content-Type": "application/json",
+    };
+
+    const startRes = await handler(
+      new Request("https://cfdrop-web.workers.dev/api/auth/oauth/device/start", {
+        method: "POST",
+        headers,
+        body: "{}",
+      }),
+      env,
+    );
+    assert.equal(startRes.status, 200);
+    const started = (await startRes.json()) as { sessionId: string; userCode: string };
+    assert.equal(started.sessionId, "dev-code-web");
+    assert.equal(started.userCode, "ABCD-1234");
+
+    const poll1 = await handler(
+      new Request("https://cfdrop-web.workers.dev/api/auth/oauth/device/poll", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ deviceCode: started.sessionId }),
+      }),
+      env,
+    );
+    assert.equal(((await poll1.json()) as { status: string }).status, "pending");
+
+    const poll2 = await handler(
+      new Request("https://cfdrop-web.workers.dev/api/auth/oauth/device/poll", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ deviceCode: started.sessionId }),
+      }),
+      env,
+    );
+    const completed = (await poll2.json()) as {
+      status: string;
+      tokens: { accessToken: string; userEmail: string };
+      accounts: Array<{ id: string }>;
+    };
+    assert.equal(completed.status, "completed");
+    assert.equal(completed.tokens.accessToken, "web-oauth-access");
+    assert.equal(completed.tokens.userEmail, "webuser@example.com");
+    assert.equal(completed.accounts[0]?.id, "acc-auto-1");
+
+    const refreshRes = await handler(
+      new Request("https://cfdrop-web.workers.dev/api/auth/oauth/refresh", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ refreshToken: "web-oauth-refresh" }),
+      }),
+      env,
+    );
+    assert.equal(refreshRes.status, 200);
+    assert.equal(((await refreshRes.json()) as { accessToken: string }).accessToken, "fresh-web-token");
+
+    const revokeRes = await handler(
+      new Request("https://cfdrop-web.workers.dev/api/auth/oauth/revoke", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ token: "fresh-web-refresh" }),
+      }),
+      env,
+    );
+    assert.equal(revokeRes.status, 200);
+  });
 });

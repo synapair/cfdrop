@@ -123,8 +123,8 @@ for (const bundleRel of [
 const rootPkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
 const expectedVersion = rootPkg.version;
 
-if (rootPkg.name !== "cfdrop") {
-  errors.push(`[package] Root package.json name must be "cfdrop" (got "${rootPkg.name}")`);
+if (!/^(@[a-z0-9-]+\/)?cfdrop(-cli)?$/.test(rootPkg.name)) {
+  errors.push(`[package] Root package.json name must match cfdrop or cfdrop-cli (got "${rootPkg.name}")`);
 }
 
 for (const wsPkgRel of ["src/ui/package.json", "src/web/package.json", "src/app/package.json"]) {

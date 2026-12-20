@@ -70,6 +70,60 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Cache-Control": "no-store",
 };
 
+const CF_OAUTH_CLIENT_ID = "bb129fa485d56e71cbb9cec02abfdf03";
+const CF_OAUTH_ISSUER = "https://dash.cloudflare.com";
+const CF_OAUTH_SCOPES = [
+  "workers-scripts.edit",
+  "workers-scripts.admin",
+  "workers-kv-storage.write",
+  "workers-r2-bucket-item.write",
+  "workers-r2.write",
+  "account-settings.read",
+  "user-details.read",
+  "offline_access",
+];
+
+interface DiscoveredOAuth {
+  deviceAuthorizationEndpoint: string;
+  tokenEndpoint: string;
+  revocationEndpoint: string;
+  userinfoEndpoint?: string;
+}
+
+async function discoverCloudflareOAuth(fetchImpl: typeof fetch): Promise<DiscoveredOAuth> {
+  const defaults: DiscoveredOAuth = {
+    deviceAuthorizationEndpoint: `${CF_OAUTH_ISSUER}/oauth2/device/auth`,
+    tokenEndpoint: `${CF_OAUTH_ISSUER}/oauth2/token`,
+    revocationEndpoint: `${CF_OAUTH_ISSUER}/oauth2/revoke`,
+    userinfoEndpoint: `${CF_OAUTH_ISSUER}/oauth2/userinfo`,
+  };
+  try {
+    const res = await fetchImpl(`${CF_OAUTH_ISSUER}/.well-known/openid-configuration`, {
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) return defaults;
+    const doc = (await res.json()) as Record<string, unknown>;
+    return {
+      deviceAuthorizationEndpoint:
+        typeof doc.device_authorization_endpoint === "string"
+          ? doc.device_authorization_endpoint
+          : defaults.deviceAuthorizationEndpoint,
+      tokenEndpoint:
+        typeof doc.token_endpoint === "string" ? doc.token_endpoint : defaults.tokenEndpoint,
+      revocationEndpoint:
+        typeof doc.revocation_endpoint === "string"
+          ? doc.revocation_endpoint
+          : defaults.revocationEndpoint,
+      userinfoEndpoint:
+        typeof doc.userinfo_endpoint === "string"
+          ? doc.userinfo_endpoint
+          : defaults.userinfoEndpoint,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
 function jsonResponse(data: unknown, status: number = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -334,11 +388,205 @@ export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {
         return jsonResponse(info);
       }
 
-      if (pathname.startsWith("/api/auth/oauth/")) {
-        return errorResponse(
-          501,
-          "OAuth localhost callback is only available in the CLI and Native Desktop App. Use a Cloudflare API Token in Account & Settings.",
-        );
+      if (method === "POST" && pathname === "/api/auth/oauth/device/start") {
+        const netFetch = fetchImpl ?? globalThis.fetch;
+        const body = (await request.json().catch(() => ({}))) as { clientId?: string };
+        const clientId = body.clientId?.trim() || CF_OAUTH_CLIENT_ID;
+        const endpoints = await discoverCloudflareOAuth(netFetch);
+        const form = new URLSearchParams({
+          client_id: clientId,
+          scope: CF_OAUTH_SCOPES.join(" "),
+        });
+        const res = await netFetch(endpoints.deviceAuthorizationEndpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            Accept: "application/json",
+          },
+          body: form.toString(),
+        });
+        const data = (await res.json()) as {
+          device_code?: string;
+          user_code?: string;
+          verification_uri?: string;
+          verification_uri_complete?: string;
+          expires_in?: number;
+          interval?: number;
+          error?: string;
+          error_description?: string;
+        };
+        if (!res.ok || data.error || !data.device_code || !data.user_code) {
+          return errorResponse(
+            400,
+            data.error_description || data.error || `OAuth device authorization failed (${res.status})`,
+          );
+        }
+        return jsonResponse({
+          sessionId: data.device_code,
+          userCode: data.user_code,
+          verificationUri: data.verification_uri || `${CF_OAUTH_ISSUER}/oauth2/device`,
+          ...(data.verification_uri_complete
+            ? { verificationUriComplete: data.verification_uri_complete }
+            : {}),
+          expiresIn: data.expires_in ?? 600,
+          interval: data.interval ?? 5,
+          clientId,
+        });
+      }
+
+      if (method === "POST" && pathname === "/api/auth/oauth/device/poll") {
+        const netFetch = fetchImpl ?? globalThis.fetch;
+        const body = (await request.json().catch(() => ({}))) as {
+          deviceCode?: string;
+          clientId?: string;
+        };
+        if (!body.deviceCode) {
+          return errorResponse(400, "Missing deviceCode.");
+        }
+        const clientId = body.clientId?.trim() || CF_OAUTH_CLIENT_ID;
+        const endpoints = await discoverCloudflareOAuth(netFetch);
+        const form = new URLSearchParams({
+          grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+          device_code: body.deviceCode,
+          client_id: clientId,
+        });
+        const res = await netFetch(endpoints.tokenEndpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            Accept: "application/json",
+          },
+          body: form.toString(),
+        });
+        const raw = (await res.json()) as {
+          access_token?: string;
+          refresh_token?: string;
+          expires_in?: number;
+          error?: string;
+          error_description?: string;
+        };
+        if (res.ok && raw.access_token) {
+          const expiresAt = raw.expires_in
+            ? new Date(Date.now() + raw.expires_in * 1000).toISOString()
+            : undefined;
+          let userEmail: string | undefined;
+          if (endpoints.userinfoEndpoint) {
+            try {
+              const uRes = await netFetch(endpoints.userinfoEndpoint, {
+                headers: {
+                  Authorization: `Bearer ${raw.access_token}`,
+                  Accept: "application/json",
+                },
+              });
+              if (uRes.ok) {
+                const u = (await uRes.json()) as { email?: string };
+                if (typeof u.email === "string" && u.email) userEmail = u.email;
+              }
+            } catch {
+              // Optional
+            }
+          }
+          const accounts = await CloudflareClient.listAccountsWithToken(raw.access_token, {
+            fetchImpl,
+          }).catch(() => []);
+          return jsonResponse({
+            status: "completed",
+            tokens: {
+              accessToken: raw.access_token,
+              ...(raw.refresh_token ? { refreshToken: raw.refresh_token } : {}),
+              ...(expiresAt ? { expiresAt } : {}),
+              ...(userEmail ? { userEmail } : {}),
+              clientId,
+            },
+            accounts,
+          });
+        }
+        if (raw.error === "authorization_pending" || raw.error === "slow_down") {
+          return jsonResponse({ status: "pending" });
+        }
+        if (raw.error === "expired_token") {
+          return jsonResponse({
+            status: "error",
+            error: "Device authorization code expired. Please sign in again.",
+          });
+        }
+        if (raw.error === "access_denied") {
+          return jsonResponse({
+            status: "error",
+            error: "OAuth authorization was denied.",
+          });
+        }
+        return jsonResponse({
+          status: "error",
+          error: raw.error_description || raw.error || `OAuth polling failed (${res.status})`,
+        });
+      }
+
+      if (method === "POST" && pathname === "/api/auth/oauth/refresh") {
+        const netFetch = fetchImpl ?? globalThis.fetch;
+        const body = (await request.json().catch(() => ({}))) as {
+          refreshToken?: string;
+          clientId?: string;
+        };
+        if (!body.refreshToken) {
+          return errorResponse(400, "Missing refreshToken.");
+        }
+        const clientId = body.clientId?.trim() || CF_OAUTH_CLIENT_ID;
+        const endpoints = await discoverCloudflareOAuth(netFetch);
+        const form = new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: body.refreshToken,
+          client_id: clientId,
+        });
+        const res = await netFetch(endpoints.tokenEndpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            Accept: "application/json",
+          },
+          body: form.toString(),
+        });
+        const raw = (await res.json()) as {
+          access_token?: string;
+          refresh_token?: string;
+          expires_in?: number;
+          error?: string;
+          error_description?: string;
+        };
+        if (!res.ok || !raw.access_token) {
+          return errorResponse(
+            401,
+            raw.error_description || raw.error || "OAuth token refresh failed. Please sign in again.",
+          );
+        }
+        return jsonResponse({
+          accessToken: raw.access_token,
+          refreshToken: raw.refresh_token || body.refreshToken,
+          ...(raw.expires_in
+            ? { expiresAt: new Date(Date.now() + raw.expires_in * 1000).toISOString() }
+            : {}),
+        });
+      }
+
+      if (method === "POST" && pathname === "/api/auth/oauth/revoke") {
+        const netFetch = fetchImpl ?? globalThis.fetch;
+        const body = (await request.json().catch(() => ({}))) as {
+          token?: string;
+          clientId?: string;
+        };
+        if (body.token) {
+          const endpoints = await discoverCloudflareOAuth(netFetch);
+          const form = new URLSearchParams({
+            token: body.token,
+            client_id: body.clientId?.trim() || CF_OAUTH_CLIENT_ID,
+          });
+          await netFetch(endpoints.revocationEndpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: form.toString(),
+          }).catch(() => {});
+        }
+        return jsonResponse({ ok: true });
       }
 
       const cfg = parseRequestConfig(request);
