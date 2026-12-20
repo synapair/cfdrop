@@ -13,7 +13,8 @@
     "node": ">=22.18.0"
   },
   "bin": {
-    "cfdrop": "./dist/cli/index.js"
+    "cfdrop": "./dist/cli/index.js",
+    "cfdrop-cli": "./dist/cli/index.js"
   },
   "files": [
     "dist/cli",
