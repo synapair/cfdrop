@@ -86,8 +86,8 @@ jobs:
 
       - name: Build Windows Native Apps (x64 & arm64)
         run: |
-          npm run build:app -- --target=windows-x64
-          npm run build:app -- --target=windows-arm64
+          node src/app/scripts/build-app.mjs --target=windows-x64
+          node src/app/scripts/build-app.mjs --target=windows-arm64
 
       - name: Upload Windows App artifacts
         uses: actions/upload-artifact@v4
@@ -126,8 +126,8 @@ jobs:
 
       - name: Build Linux Native Apps (x64 & arm64)
         run: |
-          npm run build:app -- --target=linux-x64
-          npm run build:app -- --target=linux-arm64
+          node src/app/scripts/build-app.mjs --target=linux-x64
+          node src/app/scripts/build-app.mjs --target=linux-arm64
 
       - name: Upload Linux App artifacts
         uses: actions/upload-artifact@v4
@@ -161,9 +161,9 @@ jobs:
 
       - name: Build & package macOS Native Apps (arm64 & x64)
         run: |
-          npm run build:app -- --target=darwin-arm64 --bundle-app
+          node src/app/scripts/build-app.mjs --target=darwin-arm64 --bundle-app
           (cd src/app/dist && zip -qry cfdrop-app-darwin-arm64.app.zip "CF Drop.app" && rm -rf "CF Drop.app")
-          npm run build:app -- --target=darwin-x64 --bundle-app
+          node src/app/scripts/build-app.mjs --target=darwin-x64 --bundle-app
           (cd src/app/dist && zip -qry cfdrop-app-darwin-x64.app.zip "CF Drop.app" && rm -rf "CF Drop.app")
 
       - name: Upload macOS App artifacts

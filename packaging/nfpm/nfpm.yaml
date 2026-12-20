@@ -2,7 +2,7 @@
 # Usage:
 #   NFPM_ARCH=amd64 NFPM_BIN=./dist/bin/cfdrop-linux-x64 nfpm package -f packaging/nfpm/nfpm.yaml -p deb -t dist/bin/
 name: "cfdrop"
-arch: "${NFPM_ARCH:-amd64}"
+arch: "${NFPM_ARCH}"
 platform: "linux"
 version: "0.2.0"
 section: "utils"
@@ -15,7 +15,7 @@ homepage: "https://github.com/synapair/cfdrop"
 license: "MIT"
 
 contents:
-  - src: "${NFPM_BIN:-./dist/bin/cfdrop-linux-x64}"
+  - src: "${NFPM_BIN}"
     dst: "/usr/bin/cfdrop"
     file_info:
       mode: 0755
