@@ -25,6 +25,7 @@ const IGNORED_DIRS = new Set([
   "dist",
   "ui_dist",
   ".wrangler",
+  "artifacts",
 ]);
 
 const IGNORED_FILES = new Set([
@@ -47,8 +48,13 @@ const BINARY_EXTENSIONS = new Set([
   ".otf",
   ".zip",
   ".gz",
+  ".tgz",
   ".tar",
   ".exe",
+  ".deb",
+  ".rpm",
+  ".apk",
+  ".dmg",
   ".pdf",
 ]);
 
