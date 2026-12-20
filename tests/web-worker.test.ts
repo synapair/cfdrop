@@ -278,4 +278,92 @@ describe("web/worker stateless Cloudflare Workers backend", () => {
     );
     assert.equal(revokeRes.status, 200);
   });
+
+  it("handles stateless Browser PKCE config, cross-site redirect callback, and token exchange", async () => {
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith("/.well-known/openid-configuration")) {
+        return Response.json({
+          authorization_endpoint: "https://dash.cloudflare.com/oauth2/auth",
+          token_endpoint: "https://dash.cloudflare.com/oauth2/token",
+          userinfo_endpoint: "https://dash.cloudflare.com/oauth2/userinfo",
+        });
+      }
+      if (url.endsWith("/oauth2/token")) {
+        const body = new URLSearchParams(String(init?.body ?? ""));
+        assert.equal(body.get("grant_type"), "authorization_code");
+        assert.equal(body.get("code"), "pkce-code-123");
+        assert.equal(body.get("code_verifier"), "verifier-xyz");
+        return Response.json({
+          access_token: "pkce-access-token",
+          refresh_token: "pkce-refresh-token",
+          expires_in: 3600,
+        });
+      }
+      if (url.endsWith("/oauth2/userinfo")) {
+        return Response.json({ email: "pkce@example.com" });
+      }
+      if (url.includes("/accounts?per_page=50")) {
+        return Response.json({
+          success: true,
+          result: [{ id: "acc-pkce-1", name: "PKCE Account" }],
+        });
+      }
+      return new Response("Not Found", { status: 404 });
+    };
+
+    const handler = createHostedWebHandler({ fetchImpl: mockFetch });
+    const env = {};
+
+    const cfgRes = await handler(
+      new Request("https://cfdrop-web.workers.dev/api/auth/oauth/pkce/config"),
+      env,
+    );
+    assert.equal(cfgRes.status, 200);
+    const cfg = (await cfgRes.json()) as {
+      clientId: string;
+      authorizationEndpoint: string;
+      redirectUri: string;
+    };
+    assert.equal(cfg.redirectUri, "https://cfdrop-web.workers.dev/api/auth/oauth/callback");
+    assert.equal(cfg.authorizationEndpoint, "https://dash.cloudflare.com/oauth2/auth");
+
+    // Top-level OAuth redirect from dash.cloudflare.com arrives with Sec-Fetch-Site: cross-site
+    const cbRes = await handler(
+      new Request(
+        "https://cfdrop-web.workers.dev/api/auth/oauth/callback?code=pkce-code-123&state=st-999",
+        { headers: { "Sec-Fetch-Site": "cross-site" } },
+      ),
+      env,
+    );
+    assert.equal(cbRes.status, 200);
+    const cbHtml = await cbRes.text();
+    assert.match(cbHtml, /cfdrop-oauth-callback/);
+    assert.match(cbHtml, /pkce-code-123/);
+
+    const exRes = await handler(
+      new Request("https://cfdrop-web.workers.dev/api/auth/oauth/exchange", {
+        method: "POST",
+        headers: {
+          Origin: "https://cfdrop-web.workers.dev",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          code: "pkce-code-123",
+          codeVerifier: "verifier-xyz",
+          redirectUri: cfg.redirectUri,
+        }),
+      }),
+      env,
+    );
+    assert.equal(exRes.status, 200);
+    const exchanged = (await exRes.json()) as {
+      tokens: { accessToken: string; userEmail: string };
+      accounts: Array<{ id: string }>;
+    };
+    assert.equal(exchanged.tokens.accessToken, "pkce-access-token");
+    assert.equal(exchanged.tokens.userEmail, "pkce@example.com");
+    assert.equal(exchanged.accounts[0]?.id, "acc-pkce-1");
+  });
 });

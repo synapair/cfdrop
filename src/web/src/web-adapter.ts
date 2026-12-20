@@ -1,5 +1,6 @@
 import {
   DEFAULTS,
+  bytesToBase64Url,
   createHttpAdapter,
   detectPreferredLocale,
   normalizeLocale,
@@ -176,6 +177,22 @@ function buildHostedHeaders(cfg: HostedStoredConfig = readHostedConfig()): Recor
   };
 }
 
+async function generateBrowserPkce(): Promise<{
+  codeVerifier: string;
+  codeChallenge: string;
+  state: string;
+}> {
+  const verifierBytes = new Uint8Array(48);
+  const stateBytes = new Uint8Array(24);
+  crypto.getRandomValues(verifierBytes);
+  crypto.getRandomValues(stateBytes);
+  const codeVerifier = bytesToBase64Url(verifierBytes);
+  const state = bytesToBase64Url(stateBytes);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(codeVerifier));
+  const codeChallenge = bytesToBase64Url(new Uint8Array(digest));
+  return { codeVerifier, codeChallenge, state };
+}
+
 export function createWebAdapter(apiBase: string = "/api"): CfDropAdapter {
   const normalizedBase = apiBase.replace(/\/+$/, "");
   let runtimePromise: Promise<RuntimeInfo> | null = null;
@@ -187,6 +204,130 @@ export function createWebAdapter(apiBase: string = "/api"): CfDropAdapter {
     getHeaders: () => (isHostedMode ? buildHostedHeaders() : {}),
 
     async loginWithBrowserPkce(client, options) {
+      if (isHostedMode) {
+        // Open popup synchronously inside the click handler so browsers never block it
+        const popup = window.open(
+          "about:blank",
+          "cfdrop_oauth",
+          "width=560,height=720,noopener=no",
+        );
+        if (!popup) {
+          throw new Error("Popup was blocked by the browser. Please allow popups for this site and try again.");
+        }
+        try {
+          const cur = readHostedConfig();
+          const requestedClientId = options?.clientId?.trim() || cur.oauthClientId || "";
+          const query = requestedClientId
+            ? `?clientId=${encodeURIComponent(requestedClientId)}`
+            : "";
+          const pkceCfg = await client.apiJson<{
+            clientId: string;
+            authorizationEndpoint: string;
+            redirectUri: string;
+            scopes: string[];
+          }>(`/auth/oauth/pkce/config${query}`);
+
+          const { codeVerifier, codeChallenge, state } = await generateBrowserPkce();
+          const authUrl = new URL(pkceCfg.authorizationEndpoint);
+          authUrl.searchParams.set("response_type", "code");
+          authUrl.searchParams.set("client_id", pkceCfg.clientId);
+          authUrl.searchParams.set("redirect_uri", pkceCfg.redirectUri);
+          authUrl.searchParams.set("scope", pkceCfg.scopes.join(" "));
+          authUrl.searchParams.set("state", state);
+          authUrl.searchParams.set("code_challenge", codeChallenge);
+          authUrl.searchParams.set("code_challenge_method", "S256");
+
+          popup.location.href = authUrl.toString();
+
+          const callback = await new Promise<{ code: string; state: string }>((resolve, reject) => {
+            const timeout = window.setTimeout(() => {
+              cleanup();
+              reject(new Error("OAuth sign-in timed out. Please try again."));
+            }, 180_000);
+
+            const pollClosed = window.setInterval(() => {
+              if (popup.closed) {
+                cleanup();
+                reject(new Error("OAuth sign-in window was closed before completing."));
+              }
+            }, 600);
+
+            const onMessage = (event: MessageEvent) => {
+              if (event.origin !== window.location.origin) return;
+              const data = event.data as {
+                type?: string;
+                code?: string;
+                state?: string;
+                error?: string;
+                errorDescription?: string;
+              } | null;
+              if (!data || data.type !== "cfdrop-oauth-callback") return;
+              cleanup();
+              if (data.error) {
+                reject(new Error(data.errorDescription || data.error));
+                return;
+              }
+              if (!data.code || data.state !== state) {
+                reject(new Error("OAuth state mismatch or missing authorization code."));
+                return;
+              }
+              resolve({ code: data.code, state: data.state });
+            };
+
+            const cleanup = () => {
+              window.clearTimeout(timeout);
+              window.clearInterval(pollClosed);
+              window.removeEventListener("message", onMessage);
+            };
+
+            window.addEventListener("message", onMessage);
+          });
+
+          const exchanged = await client.apiJson<{
+            tokens: {
+              accessToken: string;
+              refreshToken?: string;
+              expiresAt?: string;
+              userEmail?: string;
+              clientId?: string;
+            };
+            accounts: SafeAccountInfo[];
+          }>("/auth/oauth/exchange", {
+            method: "POST",
+            body: JSON.stringify({
+              code: callback.code,
+              codeVerifier,
+              redirectUri: pkceCfg.redirectUri,
+              clientId: pkceCfg.clientId,
+            }),
+          });
+
+          const latest = readHostedConfig();
+          const next: HostedStoredConfig = {
+            ...latest,
+            accountId: latest.accountId || exchanged.accounts[0]?.id || "",
+            apiToken: "",
+            oauthAccessToken: exchanged.tokens.accessToken,
+            oauthRefreshToken: exchanged.tokens.refreshToken,
+            oauthExpiresAt: exchanged.tokens.expiresAt,
+            oauthUserEmail: exchanged.tokens.userEmail,
+            oauthClientId: exchanged.tokens.clientId || pkceCfg.clientId,
+          };
+          writeHostedConfig(next);
+          return {
+            config: toSafeSnapshot(next),
+            accounts: exchanged.accounts,
+          };
+        } catch (err) {
+          try {
+            if (!popup.closed) popup.close();
+          } catch {
+            // Ignore
+          }
+          throw err;
+        }
+      }
+
       const started = await client.apiJson<{ sessionId: string; authorizeUrl: string }>(
         "/auth/oauth/pkce/start",
         {
