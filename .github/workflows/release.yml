@@ -236,6 +236,72 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          npm ci
-          npm run build
-          npm publish --provenance --access public
+          PKG_NAME="$(node -p "require('./package.json').name")"
+          PKG_VER="$(node -p "require('./package.json').version")"
+          if npm view "${PKG_NAME}@${PKG_VER}" version >/dev/null 2>&1; then
+            echo "npm package ${PKG_NAME}@${PKG_VER} is already published; skipping."
+          else
+            npm ci
+            npm run build
+            npm publish --provenance --access public
+          fi
+
+      - name: Sync Homebrew Tap (synapair/homebrew-tap)
+        if: startsWith(github.ref, 'refs/tags/v') && env.TAP_GITHUB_TOKEN != ''
+        env:
+          TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+        run: |
+          RAW_VER="${GITHUB_REF_NAME#v}"
+          git clone "https://x-access-token:${TAP_GITHUB_TOKEN}@github.com/synapair/homebrew-tap.git" /tmp/homebrew-tap
+          mkdir -p /tmp/homebrew-tap/Formula /tmp/homebrew-tap/Casks
+          cp packaging/homebrew/cfdrop.rb /tmp/homebrew-tap/Formula/cfdrop.rb
+          cp packaging/homebrew/Casks/cfdrop.rb /tmp/homebrew-tap/Casks/cfdrop.rb
+          cd /tmp/homebrew-tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/cfdrop.rb Casks/cfdrop.rb
+          if ! git diff --cached --quiet; then
+            git commit -m "cfdrop ${RAW_VER}"
+            git push origin HEAD
+          fi
+
+      - name: Sync Scoop Bucket (synapair/scoop-bucket)
+        if: startsWith(github.ref, 'refs/tags/v') && env.TAP_GITHUB_TOKEN != ''
+        env:
+          TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+        run: |
+          RAW_VER="${GITHUB_REF_NAME#v}"
+          git clone "https://x-access-token:${TAP_GITHUB_TOKEN}@github.com/synapair/scoop-bucket.git" /tmp/scoop-bucket
+          mkdir -p /tmp/scoop-bucket/bucket
+          cp packaging/scoop/cfdrop.json /tmp/scoop-bucket/bucket/cfdrop.json
+          cd /tmp/scoop-bucket
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bucket/cfdrop.json
+          if ! git diff --cached --quiet; then
+            git commit -m "cfdrop: update to ${RAW_VER}"
+            git push origin HEAD
+          fi
+
+      - name: Sync Arch Linux AUR (cfdrop-bin)
+        if: startsWith(github.ref, 'refs/tags/v') && env.AUR_SSH_PRIVATE_KEY != ''
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          RAW_VER="${GITHUB_REF_NAME#v}"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/id_aur
+          chmod 600 ~/.ssh/id_aur
+          ssh-keyscan -t ed25519,rsa aur.archlinux.org >> ~/.ssh/known_hosts 2>/dev/null
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/id_aur -o StrictHostKeyChecking=yes" \
+            git clone ssh://aur@aur.archlinux.org/cfdrop-bin.git /tmp/aur-cfdrop-bin
+          cp packaging/aur/PKGBUILD /tmp/aur-cfdrop-bin/PKGBUILD
+          cp packaging/aur/.SRCINFO /tmp/aur-cfdrop-bin/.SRCINFO
+          cd /tmp/aur-cfdrop-bin
+          git config user.name "CF Drop Release Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO
+          if ! git diff --cached --quiet; then
+            git commit -m "cfdrop-bin ${RAW_VER}-1"
+            GIT_SSH_COMMAND="ssh -i ~/.ssh/id_aur -o StrictHostKeyChecking=yes" git push origin HEAD:master
+          fi
