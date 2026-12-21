@@ -13,10 +13,32 @@ All notable changes to **CF Drop** (`cfdrop`) are documented in this file.
 - **Documentation**: the README and all six translations now share one structure. Install instructions were corrected (the npm package is `cfdrop-cli`; Scoop needs `scoop bucket add synapair ...`).
 
 ### Added
+- **Author credit**: a footer under every app page (version, "Made by Synapair", source code link), a "Made by Synapair" link on share pages, "About Synapair" in the desktop Help menu, and author details in the About panel, package metadata, and READMEs.
 - **Right-click sharing in the desktop app**: "Share with CF Drop" uploads the selected files right away with the default settings, copies the links, and shows a notification and a small progress window; "Open in CF Drop" stages them in the app. On macOS these are Finder Quick Actions built as small Swift app extensions inside `CF Drop.app`; on Windows, Explorer context menu entries; on Linux, Nautilus/Nemo/Dolphin entries, all registered per user. Files selected together are uploaded as one batch.
 - **App icon**: generated from `src/app/packaging/app-icon.svg` with `npm run icons`; the macOS icon follows Apple's icon grid, so macOS 26 no longer shows it on a white backing plate.
+- **Link previews for the hosted web app**: Open Graph / Twitter card tags with a 1200x630 preview image (`assets/og-image.png`), favicon, touch icon, and theme color. The Worker fills in absolute `og:image` / `og:url` URLs for whichever domain it is deployed on.
+- **Shared links stay out of search engines**: files and pages served by your CF Drop Worker send `X-Robots-Tag: noindex, nofollow`, and the pages carry a favicon and basic link preview tags.
+- **Phone layout**: on narrow screens the navigation moves to a bottom tab bar, the header stays on one row, the page scrolls naturally (so mobile browser bars can collapse), cards and modals use tighter spacing, keyboard shortcut hints are hidden on touch devices, and CJK text breaks between phrases. Tablet widths show an icon-only top navigation. Share pages served by the Worker also get phone spacing.
 - `npm run format:ui` / `npm run format:ui:check` (Prettier + `prettier-plugin-tailwindcss`) for the UI package.
 - `SECURITY.md`, GitHub issue forms (bug report and feature request), and an updated pull request template.
+
+### Security
+- **Local web server rejects foreign `Host` headers** (DNS rebinding) with 421, returns JSON errors with proper status codes (400 bad JSON, 404 unknown API route, 413 too large), and sends a CSP plus `nosniff`, `X-Frame-Options`, and `Referrer-Policy` on its pages.
+- **Hosted web app pages get the same security headers**: `run_worker_first` routes static assets through the Worker.
+- **Uploaded HTML, SVG, and XML are served sandboxed** (`Content-Security-Policy: sandbox`), so they cannot run script on your Worker's origin.
+- **Settings are validated** in the UI, the web app, and the core service (account ID, worker and bucket names, custom domain, language); the web app opens only http/https links.
+
+### Fixed
+- **Multi-file uploads with a custom slug** no longer fail for file names with spaces, `?`, `#`, or `%`.
+- **Clear History asks first**, and says that hosted files stay online.
+- **Signed out, the app no longer calls the Cloudflare API** (no console errors); the hosted files tab asks you to sign in instead of saying no files were found.
+- **Upload form**: slug and expiry errors show inline as you type, the URL preview keeps the slug visible on phones, the expiry picker cannot pick a past date, empty files are flagged, and a hint says why Upload is disabled.
+- **History search** with no results says so and offers to clear the search and filter.
+- **Tabs are in the URL** (`#/history`, `#/settings`), so Back, Forward, and reload work.
+- **Phone landscape** scrolls the whole page instead of pinning the header.
+- **Accessibility**: modals trap and restore focus, segmented controls work with arrow keys, list buttons name their file, a skip link was added, and the primary button color is darker (`#c2410c`) to meet WCAG AA contrast.
+- Plainer wording: page descriptions, the upload-complete message, the Worker's front page, the sign-in error, the README feature list (all 7 languages), and the contributor docs now say what actually happens instead of using slogans. Token-storage copy is accurate for the hosted app.
+- **Settings saved from the desktop or web UI no longer revert** when a project `.cfdroprc.json` defines the same key (for example the display language snapping back to English after a reload). Keys the project file already defines are updated there too; its other keys are left alone.
 
 ### Removed
 - The Go desktop backend (`src/app/cmd`, `src/app/internal`) and its duplicate Cloudflare, OAuth, and upload implementation. Go is no longer needed to build or test the project.

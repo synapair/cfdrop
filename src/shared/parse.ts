@@ -132,6 +132,21 @@ export function normalizeSlug(raw: string): string {
 }
 
 /**
+ * Turns a file name into a slug segment that `normalizeSlug` accepts: whitespace and the
+ * characters it rejects (`? # % \\ /`) become hyphens, and ".." collapses to ".".
+ * Letters in any script are kept (they are percent-encoded in the URL).
+ */
+export function slugifyFileName(fileName: string): string {
+  const cleaned = fileName
+    .normalize("NFC")
+    .replace(/[\s?#%\\/]+/g, "-")
+    .replace(/\.{2,}/g, ".")
+    .replace(/-{2,}/g, "-")
+    .replace(/^[-.]+|[-.]+$/g, "");
+  return cleaned || "file";
+}
+
+/**
  * Generate a URL-safe random slug (default 8 chars, ~40 bits of entropy).
  */
 export function generateRandomSlug(length: number = 8): string {

@@ -2,10 +2,12 @@ import type { AppMessages } from "./en.ts";
 
 export const ko: AppMessages = {
   "app.name": "CF Drop",
-  "app.tagline": "BYOA Cloudflare 정적 파일 호스팅",
+  "app.tagline": "내 Cloudflare 계정으로 파일 공유",
   "nav.upload": "업로드",
   "nav.history": "기록 및 파일",
   "nav.settings": "계정 및 설정",
+  "nav.historyShort": "파일",
+  "nav.settingsShort": "설정",
   "nav.ariaLabel": "기본 탐색",
   "nav.platformDesktop": "데스크톱 앱",
   "nav.platformWeb": "웹 앱",
@@ -30,11 +32,12 @@ export const ko: AppMessages = {
   "auth.selectAccount": "계정 선택",
 
   "openWith.badge": "파일 관리자에서 열림",
-  "openWith.bannerSingle": "'연결 프로그램'으로 전달된 \"{fileName}\"을(를) 업로드 준비 화면에 반영했습니다.",
+  "openWith.bannerSingle":
+    "'연결 프로그램'으로 전달된 \"{fileName}\"을(를) 업로드 준비 화면에 반영했습니다.",
   "openWith.bannerMulti": "'연결 프로그램'으로 {count}개의 파일을 받아 대기열에 추가했습니다.",
 
   "upload.title": "업로드 및 공유",
-  "upload.subtitle": "본인의 Cloudflare Workers, R2, Workers KV 엣지로 직접 배포합니다.",
+  "upload.subtitle": "내 Cloudflare 계정에 호스팅하고 링크로 파일을 공유합니다.",
   "upload.dropTitle": "파일을 드래그 앤 드롭하거나 클릭하여 선택",
   "upload.dropOverlay": "파일을 놓아 업로드 목록에 추가",
   "upload.dropHint": "최대 300 MB (R2) · 25 MB (Workers KV) · 클립보드 붙여넣기 지원",
@@ -48,7 +51,7 @@ export const ko: AppMessages = {
   "upload.submitMulti": "{count}개 파일 업로드",
   "upload.uploading": "Cloudflare에 업로드 중...",
   "upload.successTitle": "업로드 완료",
-  "upload.successDesc": "파일이 Cloudflare 엣지에 게시되었습니다.",
+  "upload.successDesc": "링크가 준비되었습니다. 이제 보내기만 하면 됩니다.",
   "upload.fallbackNotice": "R2가 비활성화되어 Workers KV(<= 25 MB)에 저장되었습니다.",
   "upload.copyUrl": "URL 복사",
   "upload.copyMarkdown": "Markdown",
@@ -76,7 +79,7 @@ export const ko: AppMessages = {
   "field.slug.placeholder": "예: docs/q4-report.pdf",
   "field.slug.multiHint": "여러 파일 업로드 시 사용자 지정 슬러그가 폴더 접두사로 사용됩니다.",
   "field.slug.preview": "공개 URL 미리보기",
-  "field.slug.invalid": "\"..\", 백슬래시, 공백, ?, #, %는 사용할 수 없습니다.",
+  "field.slug.invalid": '"..", 백슬래시, 공백, ?, #, %는 사용할 수 없습니다.',
 
   "field.cache.label": "캐시 제어",
   "field.cache.presetNoStore": "안 함",
@@ -86,7 +89,8 @@ export const ko: AppMessages = {
   "field.cache.preset30d": "30일",
   "field.cache.presetCustom": "사용자 지정",
   "field.cache.customPlaceholder": "예: public, max-age=600, immutable",
-  "field.cache.passwordOverride": "비밀번호 보호가 활성화되면 캐시가 비활성화됩니다 (private, no-store).",
+  "field.cache.passwordOverride":
+    "비밀번호 보호가 활성화되면 캐시가 비활성화됩니다 (private, no-store).",
 
   "field.expires.label": "유효 기간",
   "field.expires.never": "무제한",
@@ -121,7 +125,8 @@ export const ko: AppMessages = {
   "progress.complete": "완료",
 
   "history.title": "기록 및 호스팅 파일",
-  "history.subtitle": "최근 업로드 확인, URL 복사, 접속 분석 및 파일 삭제를 수행합니다.",
+  "history.subtitle":
+    "최근 업로드 확인, 공유 링크 복사, 조회수 확인, 호스팅된 파일 삭제를 할 수 있습니다.",
   "history.tabRecent": "최근 업로드",
   "history.tabRemote": "Cloudflare 호스팅",
   "history.filterAll": "전체",
@@ -143,8 +148,8 @@ export const ko: AppMessages = {
   "history.stats": "분석",
   "history.delete": "삭제",
   "history.deleteTitle": "파일 삭제",
-  "history.deleteConfirm": "Cloudflare에서 \"{fileName}\" ({slug})을(를) 삭제하시겠습니까?",
-  "history.deletedToast": "\"{slug}\" 삭제됨",
+  "history.deleteConfirm": 'Cloudflare에서 "{fileName}" ({slug})을(를) 삭제하시겠습니까?',
+  "history.deletedToast": '"{slug}" 삭제됨',
   "history.statsTitle": "접속 분석 — {slug}",
   "history.statsTotalViews": "총 조회수",
   "history.statsLastAccess": "마지막 접속",
@@ -153,9 +158,10 @@ export const ko: AppMessages = {
   "history.statsEmpty": "이 파일의 접속 기록이 아직 없습니다.",
 
   "settings.title": "계정 및 설정",
-  "settings.subtitle": "BYOA 인증, 기본 Cloudflare 리소스 및 인터페이스 설정을 관리합니다.",
+  "settings.subtitle": "Cloudflare 로그인, 파일 저장 위치, 화면 설정을 관리합니다.",
   "settings.authSection": "Cloudflare 인증",
-  "settings.oauthSectionDesc": "Cloudflare OAuth 2.0으로 로그인합니다. 토큰은 이 기기에만 안전하게 저장됩니다.",
+  "settings.oauthSectionDesc":
+    "Cloudflare OAuth 2.0으로 직접 로그인합니다. 토큰은 이 기기에서 내 사용자 계정만 읽을 수 있는 파일에만 저장됩니다.",
   "settings.tokenFallbackTitle": "정적 API 토큰 (선택 / CI)",
   "settings.accountIdLabel": "계정 ID",
   "settings.apiTokenLabel": "API 토큰 (선택)",
@@ -196,7 +202,7 @@ export const ko: AppMessages = {
   "common.cancel": "취소",
   "common.close": "닫기",
   "common.loading": "불러오는 중...",
-  "common.error": "오류가 발생했습니다",
+  "auth.deviceFailed": "로그인을 완료하지 못했습니다. 다시 시도해 주세요.",
 
   // Quick share (right-click) & OS integration
   "share.windowTitle": "CF Drop으로 공유",
@@ -216,7 +222,31 @@ export const ko: AppMessages = {
   "share.notifyDoneBody": "{fileName}이(가) 공개되었습니다. 링크가 클립보드에 있습니다.",
   "share.notifyDoneMultiBody": "파일 {count}개가 공개되었습니다. 링크가 클립보드에 있습니다.",
   "share.notifyFailedTitle": "업로드 실패",
-  "share.notifyFailedBody": "파일 {count}개를 업로드하지 못했습니다. 자세한 내용은 CF Drop에서 확인하세요.",
+  "share.notifyFailedBody":
+    "파일 {count}개를 업로드하지 못했습니다. 자세한 내용은 CF Drop에서 확인하세요.",
   "integration.share": "CF Drop으로 공유",
   "integration.open": "CF Drop에서 열기",
+  "nav.skipToContent": "본문으로 건너뛰기",
+  "upload.emptyFile": "빈 파일",
+  "upload.signInHint": "업로드하려면 Cloudflare에 로그인하세요.",
+  "history.filterLabel": "파일 필터",
+  "history.searchLabel": "파일 검색",
+  "history.noMatches": "검색 또는 필터와 일치하는 파일이 없습니다.",
+  "history.clearFilters": "검색 및 필터 지우기",
+  "history.remoteSignedOut": "Worker에 호스팅된 파일을 보려면 Cloudflare에 로그인하세요.",
+  "history.goToSettings": "로그인으로 이동",
+  "history.clearTitle": "업로드 기록을 지울까요?",
+  "history.clearConfirm":
+    "이 기기의 기록에서 {count}개 항목을 삭제합니다. 호스팅된 파일은 그대로 유지되며 링크도 계속 작동합니다. 되돌릴 수 없습니다.",
+  "history.clearedToast": "업로드 기록을 지웠습니다",
+  "settings.accountIdInvalid":
+    "계정 ID는 0-9와 a-f로 된 32자입니다(Cloudflare 대시보드 URL에서 확인).",
+  "settings.r2BucketInvalid": "소문자, 숫자, 하이픈으로 3~63자를 사용하세요.",
+  "settings.customDomainInvalid":
+    "files.example.com 또는 https://files.example.com처럼 경로 없이 입력하세요.",
+  "settings.languageInvalid": "목록에 있는 언어 중 하나를 선택하세요.",
+  "settings.oauthSectionDescHosted":
+    "Cloudflare OAuth 2.0으로 직접 로그인합니다. 토큰은 이 브라우저 저장소에 보관되므로 공용 컴퓨터에서는 사용 후 로그아웃하세요.",
+  "footer.madeBy": "제작:",
+  "footer.sourceCode": "소스 코드",
 };

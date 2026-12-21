@@ -47,7 +47,7 @@ export interface UploadFileInput {
   password?: string;
   /** Enable lightweight access tracking for this file. */
   track?: boolean;
-  /** Storage backend preference ("auto" uses R2 when enabled and seamlessly falls back to KV <= 25 MB). */
+  /** Storage backend preference ("auto" uses R2 when it is enabled, otherwise KV for files <= 25 MB). */
   storage?: StorageMode;
   /** Force deploying/updating the Gateway Worker before uploading. */
   forceDeploy?: boolean;

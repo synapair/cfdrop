@@ -13,15 +13,12 @@ import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CfDropCoreService } from "../../core/service.ts";
+import { CfDropCoreService, SettingsValidationError } from "../../core/service.ts";
 import type { CoreServiceOptions } from "../../core/service.ts";
-import type {
-  OAuthLoginResult,
-  RuntimeInfo,
-  SettingsUpdateInput,
-} from "../../shared/adapter.ts";
+import type { OAuthLoginResult, RuntimeInfo, SettingsUpdateInput } from "../../shared/adapter.ts";
 import { APP_DISPLAY_NAME, DEFAULTS } from "../../shared/constants.ts";
 import { detectMimeType } from "../../shared/mime.ts";
+import { BASE_SECURITY_HEADERS, buildContentSecurityPolicy } from "../security.ts";
 import type { ProgressEvent, StorageMode } from "../../shared/types.ts";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
@@ -34,6 +31,20 @@ export interface WebServerOptions {
   staticDir?: string;
   service?: CfDropCoreService;
   serviceOptions?: CoreServiceOptions;
+  /**
+   * Extra host names the server answers to, besides localhost / 127.0.0.1 / [::1]
+   * (for example a LAN name when listening on 0.0.0.0).
+   */
+  allowedHosts?: string[];
+}
+
+/** An error with the HTTP status it should be reported with. */
+class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
 }
 
 interface PkcePendingSession {
@@ -42,6 +53,23 @@ interface PkcePendingSession {
 }
 
 const LOCAL_HOSTNAMES = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+
+function hostnameOf(hostHeader: string): string {
+  const value = hostHeader.trim().toLowerCase();
+  if (value.startsWith("[")) return value.slice(0, value.indexOf("]") + 1);
+  return value.split(":")[0] ?? "";
+}
+
+/**
+ * Guards against DNS rebinding: a web page can point its own domain at 127.0.0.1, and its
+ * requests would then pass an Origin == Host check. Only answer to names that are known to
+ * resolve to this machine.
+ */
+function isAllowedHost(req: IncomingMessage, allowedHosts: ReadonlySet<string>): boolean {
+  const host = req.headers.host;
+  if (!host) return false;
+  return allowedHosts.has(hostnameOf(host));
+}
 
 function isAllowedApiRequest(req: IncomingMessage): boolean {
   const secFetchSite = req.headers["sec-fetch-site"];
@@ -67,11 +95,9 @@ function isAllowedApiRequest(req: IncomingMessage): boolean {
 function sendJson(res: ServerResponse, status: number, payload: unknown): void {
   const body = JSON.stringify(payload);
   res.writeHead(status, {
+    ...BASE_SECURITY_HEADERS,
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
-    "Referrer-Policy": "no-referrer",
   });
   res.end(body);
 }
@@ -88,7 +114,7 @@ async function readBuffer(req: IncomingMessage, maxBytes: number): Promise<Uint8
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     total += buf.byteLength;
     if (total > maxBytes) {
-      throw new Error(`Payload exceeds maximum allowed size (${maxBytes} bytes).`);
+      throw new HttpError(413, `Payload exceeds maximum allowed size (${maxBytes} bytes).`);
     }
     chunks.push(buf);
   }
@@ -100,7 +126,15 @@ async function readJsonBody<T>(req: IncomingMessage): Promise<T> {
   const bytes = await readBuffer(req, 1024 * 1024);
   const text = new TextDecoder().decode(bytes).trim();
   if (!text) return {} as T;
-  return JSON.parse(text) as T;
+  return parseJson<T>(text);
+}
+
+function parseJson<T>(text: string): T {
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new HttpError(400, "Request body must be valid JSON.");
+  }
 }
 
 async function tryServeStatic(
@@ -131,14 +165,17 @@ async function tryServeStatic(
 
   try {
     const data = await readFile(target);
+    const isHtml = target.endsWith(".html");
     res.writeHead(200, {
+      ...BASE_SECURITY_HEADERS,
       "Content-Type": detectMimeType(target),
-      "Cache-Control": target.endsWith("index.html")
-        ? "no-cache"
-        : "public, max-age=31536000, immutable",
-      "X-Content-Type-Options": "nosniff",
-      "X-Frame-Options": "DENY",
-      "Referrer-Policy": "no-referrer",
+      // Only Vite's hashed files under /assets/ may be cached forever.
+      "Cache-Control": target.startsWith(join(staticDir, "assets"))
+        ? "public, max-age=31536000, immutable"
+        : "no-cache",
+      ...(isHtml
+        ? { "Content-Security-Policy": await buildContentSecurityPolicy(data.toString("utf8")) }
+        : {}),
     });
     res.end(data);
     return true;
@@ -268,7 +305,13 @@ async function handleUploadRoute(
     sendError(res, 400, "Missing X-cfdrop-Meta header.");
     return;
   }
-  const meta = JSON.parse(decodeURIComponent(rawMetaHeader)) as {
+  let decodedMeta: string;
+  try {
+    decodedMeta = decodeURIComponent(rawMetaHeader);
+  } catch {
+    throw new HttpError(400, "X-cfdrop-Meta header is not valid URI-encoded JSON.");
+  }
+  const meta = parseJson<{
     fileName: string;
     contentType?: string;
     workerName?: string;
@@ -279,7 +322,7 @@ async function handleUploadRoute(
     track?: boolean;
     storage?: StorageMode;
     forceDeploy?: boolean;
-  };
+  }>(decodedMeta);
 
   const content = await readBuffer(req, MAX_UPLOAD_BYTES);
   await streamNdjson(res, (onProgress) => service.uploadBuffer({ ...meta, content }, onProgress));
@@ -289,6 +332,10 @@ export function createWebApiServer(options: WebServerOptions = {}): Server {
   const service = options.service ?? new CfDropCoreService(options.serviceOptions);
   const staticDir = options.staticDir ?? DEFAULT_STATIC_DIR;
   const pkceSessions = new Map<string, PkcePendingSession>();
+  const allowedHosts = new Set([
+    ...LOCAL_HOSTNAMES,
+    ...(options.allowedHosts ?? []).map((name) => name.trim().toLowerCase()),
+  ]);
 
   const server = createServer(async (req, res) => {
     const method = (req.method ?? "GET").toUpperCase();
@@ -296,6 +343,10 @@ export function createWebApiServer(options: WebServerOptions = {}): Server {
     const pathname = url.pathname;
 
     try {
+      if (!isAllowedHost(req, allowedHosts)) {
+        sendError(res, 421, "Unknown host. Open CF Drop at http://127.0.0.1 or http://localhost.");
+        return;
+      }
       if (pathname.startsWith("/api/") && !isAllowedApiRequest(req)) {
         sendError(res, 403, "Cross-origin API requests are forbidden.");
         return;
@@ -319,7 +370,15 @@ export function createWebApiServer(options: WebServerOptions = {}): Server {
       }
       if (method === "PATCH" && pathname === "/api/config") {
         const patch = await readJsonBody<SettingsUpdateInput>(req);
-        sendJson(res, 200, await service.updateSettings(patch));
+        try {
+          sendJson(res, 200, await service.updateSettings(patch));
+        } catch (err) {
+          if (err instanceof SettingsValidationError) {
+            sendJson(res, 400, { error: err.message, fields: err.fields });
+            return;
+          }
+          throw err;
+        }
         return;
       }
       if (method === "POST" && pathname === "/api/connection/verify") {
@@ -385,6 +444,11 @@ export function createWebApiServer(options: WebServerOptions = {}): Server {
         return;
       }
 
+      if (pathname.startsWith("/api/")) {
+        sendError(res, 404, `Not found: ${method} ${pathname}`);
+        return;
+      }
+
       // Static built SPA assets
       if (method === "GET" || method === "HEAD") {
         if (await tryServeStatic(staticDir, pathname, res)) return;
@@ -393,7 +457,7 @@ export function createWebApiServer(options: WebServerOptions = {}): Server {
       sendError(res, 404, `Not found: ${method} ${pathname}`);
     } catch (err) {
       if (!res.headersSent) {
-        sendError(res, 500, err);
+        sendError(res, err instanceof HttpError ? err.status : 500, err);
       } else {
         res.end();
       }
@@ -412,7 +476,10 @@ if (isDirectEntry) {
   const port = Number(
     process.env.CFDROP_WEB_PORT || process.env.CF_DROP_WEB_PORT || process.env.PORT || 4173,
   );
-  const server = createWebApiServer();
+  const server = createWebApiServer({
+    // When bound to a specific non-local name or address, answer to it as well.
+    allowedHosts: host === "0.0.0.0" || host === "::" ? [] : [host],
+  });
   server.listen(port, host, () => {
     console.log(`${APP_DISPLAY_NAME} Web App listening at http://${host}:${port}`);
   });

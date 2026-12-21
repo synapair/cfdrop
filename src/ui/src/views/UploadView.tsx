@@ -4,6 +4,7 @@ import {
   generateRandomSlug,
   isValidWorkerName,
   normalizeSlug,
+  slugifyFileName,
 } from "../../../shared/index.ts";
 import type {
   AppUploadResponse,
@@ -21,6 +22,7 @@ import {
   BannerText,
   Button,
   Card,
+  Hint,
   Kbd,
   PageHeader,
 } from "../components/ui/index.ts";
@@ -164,7 +166,7 @@ export function UploadView({
           fileSlug = resolved.slugValue;
         } else if (form.slugMode === "custom" && form.customSlug.trim()) {
           const prefix = normalizeSlug(form.customSlug);
-          fileSlug = `${prefix}/${file.fileName}`;
+          fileSlug = `${prefix}/${slugifyFileName(file.fileName)}`;
         } else {
           fileSlug = generateRandomSlug(8);
         }
@@ -337,6 +339,7 @@ export function UploadView({
               size="lg"
               loading={uploading}
               disabled={!config.hasCredentials || stagedFiles.length === 0}
+              aria-describedby="cf-upload-hint"
             >
               <CloudUploadIcon size={18} />
               <span>
@@ -348,6 +351,12 @@ export function UploadView({
               </span>
               {!uploading && <Kbd>{shortcutLabel("\u21b5", "Enter")}</Kbd>}
             </Button>
+            {/* Say why the button is disabled instead of leaving users guessing. */}
+            {!uploading && (!config.hasCredentials || stagedFiles.length === 0) && (
+              <Hint id="cf-upload-hint" className="text-center">
+                {!config.hasCredentials ? t("upload.signInHint") : t("upload.noFileSelected")}
+              </Hint>
+            )}
           </div>
         </Card>
       </form>

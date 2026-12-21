@@ -1,9 +1,8 @@
 import type { WorkerMessages } from "./en.ts";
 
 export const es: WorkerMessages = {
-  statusActiveBadge: "Entrega en el borde activa",
-  rootDesc:
-    "El Worker de archivos estáticos BYOA está activo en Cloudflare Edge. Abre directamente una URL compartida.",
+  statusActiveBadge: "En funcionamiento",
+  rootDesc: "Esta dirección aloja archivos compartidos con CF Drop. Para abrir uno, usa el enlace que te enviaron.",
   notFoundTitle: "404 No encontrado",
   notFoundDesc: "El archivo solicitado no existe o fue eliminado.",
   missingBodyDesc: "No se encontró el contenido del archivo en el almacenamiento.",
@@ -19,4 +18,5 @@ export const es: WorkerMessages = {
   authSubmit: "Desbloquear archivo",
   authWrongPassword: "Contraseña incorrecta. Inténtalo de nuevo.",
   poweredBy: "Powered by CF Drop",
+  madeBy: "Creado por",
 };

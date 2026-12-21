@@ -367,3 +367,31 @@ describe("web/worker stateless Cloudflare Workers backend", () => {
     assert.equal(exchanged.accounts[0]?.id, "acc-pkce-1");
   });
 });
+
+describe("web/worker link previews", () => {
+  it("makes og:image and og:url absolute and adds security headers to pages", async () => {
+    const html =
+      '<meta property="og:url" content="/" /><meta property="og:image" content="/og-image.png" />';
+    const env = {
+      ASSETS: {
+        fetch: async () =>
+          new Response(html, {
+            status: 200,
+            headers: { "Content-Type": "text/html; charset=utf-8" },
+          }),
+      },
+    };
+    const handler = createHostedWebHandler();
+
+    const home = await (await handler(new Request("https://drop.example.com/"), env)).text();
+    assert.ok(home.includes('og:url" content="https://drop.example.com/"'));
+    assert.ok(home.includes('og:image" content="https://drop.example.com/og-image.png"'));
+
+    const res = await handler(new Request("https://drop.example.com/settings"), env);
+    assert.ok(
+      (await res.text()).includes('og:image" content="https://drop.example.com/og-image.png"'),
+    );
+    assert.equal(res.headers.get("X-Frame-Options"), "DENY");
+    assert.match(res.headers.get("Content-Security-Policy") ?? "", /frame-ancestors 'none'/);
+  });
+});

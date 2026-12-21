@@ -2,10 +2,12 @@ import type { AppMessages } from "./en.ts";
 
 export const ja: AppMessages = {
   "app.name": "CF Drop",
-  "app.tagline": "BYOA Cloudflare 静的ファイルホスティング",
+  "app.tagline": "自分の Cloudflare アカウントでファイル共有",
   "nav.upload": "アップロード",
   "nav.history": "履歴・ファイル管理",
   "nav.settings": "アカウント・設定",
+  "nav.historyShort": "ファイル",
+  "nav.settingsShort": "設定",
   "nav.ariaLabel": "メインナビゲーション",
   "nav.platformDesktop": "デスクトップアプリ",
   "nav.platformWeb": "Webアプリ",
@@ -25,16 +27,19 @@ export const ja: AppMessages = {
   "auth.deviceCopyCode": "コードをコピー",
   "auth.deviceWaiting": "ブラウザでの承認を待機中...",
   "auth.connectPromptTitle": "Cloudflare アカウントを接続",
-  "auth.connectPromptDesc": "アップロードを開始するには、Cloudflare でログインするか API トークンを設定してください。",
+  "auth.connectPromptDesc":
+    "アップロードを開始するには、Cloudflare でログインするか API トークンを設定してください。",
   "auth.accountLabel": "Cloudflare アカウント",
   "auth.selectAccount": "アカウントを選択",
 
   "openWith.badge": "ファイルマネージャーから起動",
-  "openWith.bannerSingle": "「このアプリケーションで開く」で渡された \"{fileName}\" をアップロード準備に反映しました。",
+  "openWith.bannerSingle":
+    '「このアプリケーションで開く」で渡された "{fileName}" をアップロード準備に反映しました。',
   "openWith.bannerMulti": "「このアプリケーションで開く」で {count} 件のファイルを受け取りました。",
 
   "upload.title": "アップロード＆共有",
-  "upload.subtitle": "自身の Cloudflare Workers・R2・Workers KV エッジへ直接配信します。",
+  "upload.subtitle":
+    "ファイルをリンクで共有します。保存先はあなた自身の Cloudflare アカウントです。",
   "upload.dropTitle": "ファイルをドラッグ＆ドロップ、またはクリックして選択",
   "upload.dropOverlay": "ファイルをドロップして追加",
   "upload.dropHint": "最大 300 MB（R2）· 最大 25 MB（Workers KV）· クリップボード貼り付け対応",
@@ -48,7 +53,7 @@ export const ja: AppMessages = {
   "upload.submitMulti": "{count} 件のファイルをアップロード",
   "upload.uploading": "Cloudflare へアップロード中...",
   "upload.successTitle": "アップロード完了",
-  "upload.successDesc": "ファイルは Cloudflare Edge で公開されました。",
+  "upload.successDesc": "リンクの準備ができました。あとは相手に送るだけです。",
   "upload.fallbackNotice": "R2 が未有効のため、Workers KV（<= 25 MB）に保存しました。",
   "upload.copyUrl": "URLをコピー",
   "upload.copyMarkdown": "Markdown",
@@ -61,7 +66,8 @@ export const ja: AppMessages = {
   "section.security": "セキュリティ・分析",
 
   "field.worker.label": "配信先 Worker",
-  "field.worker.hint": "既存の Worker を選択するか、新しい Worker 名を入力すると自動デプロイされます。",
+  "field.worker.hint":
+    "既存の Worker を選択するか、新しい Worker 名を入力すると自動デプロイされます。",
   "field.worker.placeholder": "例: cfdrop",
   "field.worker.refresh": "更新",
   "field.worker.customOption": "新しい Worker 名を指定...",
@@ -74,9 +80,10 @@ export const ja: AppMessages = {
   "field.slug.modeCustom": "任意指定",
   "field.slug.regenerate": "再生成",
   "field.slug.placeholder": "例: docs/q4-report.pdf",
-  "field.slug.multiHint": "複数ファイル時は任意スラッグがプレフィックスフォルダとして適用されます。",
+  "field.slug.multiHint":
+    "複数ファイル時は任意スラッグがプレフィックスフォルダとして適用されます。",
   "field.slug.preview": "公開URLプレビュー",
-  "field.slug.invalid": "\"..\"、バックスラッシュ、空白、?、#、% は使用できません。",
+  "field.slug.invalid": '".."、バックスラッシュ、空白、?、#、% は使用できません。',
 
   "field.cache.label": "キャッシュ制御",
   "field.cache.presetNoStore": "なし",
@@ -86,7 +93,8 @@ export const ja: AppMessages = {
   "field.cache.preset30d": "30日",
   "field.cache.presetCustom": "カスタム",
   "field.cache.customPlaceholder": "例: public, max-age=600, immutable",
-  "field.cache.passwordOverride": "パスワード保護が有効なため、キャッシュは無効化されます（private, no-store）。",
+  "field.cache.passwordOverride":
+    "パスワード保護が有効なため、キャッシュは無効化されます（private, no-store）。",
 
   "field.expires.label": "有効期限",
   "field.expires.never": "無期限",
@@ -121,7 +129,8 @@ export const ja: AppMessages = {
   "progress.complete": "完了",
 
   "history.title": "履歴・ファイル管理",
-  "history.subtitle": "アップロード履歴の確認、公開URLのコピー、アクセス分析、削除を行えます。",
+  "history.subtitle":
+    "最近のアップロードの確認、共有リンクのコピー、閲覧数の確認、公開中ファイルの削除ができます。",
   "history.tabRecent": "最近の履歴",
   "history.tabRemote": "Cloudflare 公開中",
   "history.filterAll": "すべて",
@@ -132,7 +141,8 @@ export const ja: AppMessages = {
   "history.searchPlaceholder": "ファイル名・スラッグ・Worker で絞り込み...",
   "history.refresh": "更新",
   "history.clearLocal": "履歴をクリア",
-  "history.emptyRecent": "ローカルのアップロード履歴はまだありません。最初のファイルをアップロードしましょう。",
+  "history.emptyRecent":
+    "ローカルのアップロード履歴はまだありません。最初のファイルをアップロードしましょう。",
   "history.emptyRemote": "この Workers KV に公開済みファイルはありません。",
   "history.goToUpload": "ファイルをアップロード",
   "history.protectedBadge": "パスワード保護",
@@ -143,8 +153,8 @@ export const ja: AppMessages = {
   "history.stats": "分析",
   "history.delete": "削除",
   "history.deleteTitle": "ファイルを削除",
-  "history.deleteConfirm": "\"{fileName}\" ({slug}) を Cloudflare から削除しますか？",
-  "history.deletedToast": "\"{slug}\" を削除しました",
+  "history.deleteConfirm": '"{fileName}" ({slug}) を Cloudflare から削除しますか？',
+  "history.deletedToast": '"{slug}" を削除しました',
   "history.statsTitle": "アクセス分析 — {slug}",
   "history.statsTotalViews": "合計閲覧数",
   "history.statsLastAccess": "最終アクセス",
@@ -153,9 +163,10 @@ export const ja: AppMessages = {
   "history.statsEmpty": "このファイルのアクセス記録はまだありません。",
 
   "settings.title": "アカウント・設定",
-  "settings.subtitle": "BYOA 認証、既定の Cloudflare リソース、表示設定を管理します。",
+  "settings.subtitle": "Cloudflare へのログイン、ファイルの保存先、表示設定を管理します。",
   "settings.authSection": "Cloudflare 認証設定",
-  "settings.oauthSectionDesc": "Cloudflare OAuth 2.0 でログインします。トークンはこの端末内（権限 0600）にのみ保存されます。",
+  "settings.oauthSectionDesc":
+    "Cloudflare OAuth 2.0 で直接ログインします。トークンはこの端末内の、あなたのユーザーだけが読めるファイルにのみ保存されます。",
   "settings.tokenFallbackTitle": "静的 API トークン（任意 / CI用途）",
   "settings.accountIdLabel": "アカウント ID",
   "settings.apiTokenLabel": "API トークン（任意）",
@@ -196,7 +207,7 @@ export const ja: AppMessages = {
   "common.cancel": "キャンセル",
   "common.close": "閉じる",
   "common.loading": "読み込み中...",
-  "common.error": "エラーが発生しました",
+  "auth.deviceFailed": "ログインを完了できませんでした。もう一度お試しください。",
 
   // Quick share (right-click) & OS integration
   "share.windowTitle": "CF Drop で共有",
@@ -208,15 +219,41 @@ export const ja: AppMessages = {
   "share.summaryDone": "リンクをクリップボードにコピーしました",
   "share.summaryDoneMulti": "{count} 件のリンクをクリップボードにコピーしました",
   "share.summaryFailed": "{count} 件のファイルをアップロードできませんでした",
-  "share.notSignedIn": "先に CF Drop でサインインしてから、もう一度お試しください。",
+  "share.notSignedIn": "先に CF Drop でログインしてから、もう一度お試しください。",
   "share.openApp": "CF Drop を開く",
   "share.copyLink": "リンクをコピー",
   "share.copyAll": "すべてのリンクをコピー",
   "share.notifyDoneTitle": "リンクをコピーしました",
   "share.notifyDoneBody": "{fileName} を公開しました。リンクはクリップボードにあります。",
-  "share.notifyDoneMultiBody": "{count} 件のファイルを公開しました。リンクはクリップボードにあります。",
+  "share.notifyDoneMultiBody":
+    "{count} 件のファイルを公開しました。リンクはクリップボードにあります。",
   "share.notifyFailedTitle": "アップロードに失敗しました",
-  "share.notifyFailedBody": "{count} 件のファイルをアップロードできませんでした。詳しくは CF Drop を開いて確認してください。",
+  "share.notifyFailedBody":
+    "{count} 件のファイルをアップロードできませんでした。詳しくは CF Drop を開いて確認してください。",
   "integration.share": "CF Drop で共有",
   "integration.open": "CF Drop で開く",
+  "nav.skipToContent": "本文へスキップ",
+  "upload.emptyFile": "空のファイル",
+  "upload.signInHint": "アップロードするには Cloudflare にログインしてください。",
+  "history.filterLabel": "ファイルの絞り込み",
+  "history.searchLabel": "ファイルを検索",
+  "history.noMatches": "検索条件に一致するファイルはありません。",
+  "history.clearFilters": "検索と絞り込みを解除",
+  "history.remoteSignedOut":
+    "Worker で公開中のファイルを見るには、Cloudflare にログインしてください。",
+  "history.goToSettings": "ログイン画面へ",
+  "history.clearTitle": "アップロード履歴を消去しますか？",
+  "history.clearConfirm":
+    "この端末の履歴から {count} 件を削除します。公開中のファイルはそのまま残り、リンクも引き続き使えます。この操作は元に戻せません。",
+  "history.clearedToast": "アップロード履歴を消去しました",
+  "settings.accountIdInvalid":
+    "アカウント ID は 0-9 と a-f からなる 32 文字です（Cloudflare ダッシュボードの URL に含まれています）。",
+  "settings.r2BucketInvalid": "小文字の英字・数字・ハイフンで 3〜63 文字にしてください。",
+  "settings.customDomainInvalid":
+    "files.example.com や https://files.example.com のように、パスを含めずに入力してください。",
+  "settings.languageInvalid": "一覧の言語から選んでください。",
+  "settings.oauthSectionDescHosted":
+    "Cloudflare OAuth 2.0 で直接ログインします。トークンはこのブラウザのストレージに保存されるため、共用のパソコンでは使用後にログアウトしてください。",
+  "footer.madeBy": "開発:",
+  "footer.sourceCode": "ソースコード",
 };

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
+import { validateSettingsInput } from "../../../shared/index.ts";
 import type {
+  AppMessageKey,
   CfDropAdapter,
   ConnectionDiagnostics,
   Locale,
@@ -13,6 +15,7 @@ import {
   Badge,
   Button,
   Card,
+  ErrorText,
   Field,
   Hint,
   Input,
@@ -76,6 +79,7 @@ export function SettingsView({
   onStartDeviceFlow,
   onLogout,
   onConfigChanged,
+  hosted = false,
 }: {
   adapter: CfDropAdapter;
   config: SafeConfigSnapshot;
@@ -85,6 +89,8 @@ export function SettingsView({
   onStartDeviceFlow: () => void;
   onLogout: () => void;
   onConfigChanged: (next: SafeConfigSnapshot) => void;
+  /** Hosted web app: credentials live in browser storage rather than on disk. */
+  hosted?: boolean;
 }) {
   const { t, locale, setLocale, supportedLocales, localeInfo } = useI18n();
   const { preference, setPreference } = useTheme();
@@ -116,8 +122,24 @@ export function SettingsView({
     setSiteTitle(config.siteTitle);
   }, [config]);
 
+  const fieldErrors = validateSettingsInput({ accountId, workerName, r2BucketName, customDomain });
+  const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+  /** aria wiring plus the error line for one validated field. */
+  const validation = (field: keyof typeof fieldErrors, id: string) => {
+    const key = fieldErrors[field];
+    return {
+      inputProps: key ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {},
+      error: key ? <ErrorText id={`${id}-error`}>{t(key as AppMessageKey)}</ErrorText> : null,
+    };
+  };
+  const accountCheck = validation("accountId", "cf-set-account");
+  const workerCheck = validation("workerName", "cf-set-worker");
+  const domainCheck = validation("customDomain", "cf-set-domain");
+  const r2Check = validation("r2BucketName", "cf-set-r2");
+
   const handleSave = async (ev: React.FormEvent) => {
     ev.preventDefault();
+    if (hasFieldErrors) return;
     setSaving(true);
     try {
       const updated = await adapter.updateSettings({
@@ -207,7 +229,7 @@ export function SettingsView({
         }
       >
         <div className="flex flex-col gap-4">
-          <Hint>{t("settings.oauthSectionDesc")}</Hint>
+          <Hint>{t(hosted ? "settings.oauthSectionDescHosted" : "settings.oauthSectionDesc")}</Hint>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" loading={authBusy} onClick={onStartOAuthPkce}>
               {t("auth.signInOAuth")}
@@ -257,9 +279,13 @@ export function SettingsView({
                   <Input
                     id="cf-set-account"
                     mono
+                    autoComplete="off"
+                    spellCheck={false}
                     value={accountId}
                     onChange={(ev) => setAccountId(ev.target.value)}
+                    {...accountCheck.inputProps}
                   />
+                  {accountCheck.error}
                 </Field>
 
                 <Field>
@@ -267,6 +293,10 @@ export function SettingsView({
                   <Input
                     id="cf-set-token"
                     type="password"
+                    // A Cloudflare API token, not a site password: keep it out of password managers.
+                    autoComplete="off"
+                    data-1p-ignore
+                    data-lpignore="true"
                     mono
                     placeholder={t("settings.apiTokenPlaceholder")}
                     value={apiToken}
@@ -282,7 +312,9 @@ export function SettingsView({
                     placeholder={t("field.worker.placeholder")}
                     value={workerName}
                     onChange={(ev) => setWorkerName(ev.target.value)}
+                    {...workerCheck.inputProps}
                   />
+                  {workerCheck.error}
                 </Field>
 
                 <Field>
@@ -293,7 +325,9 @@ export function SettingsView({
                     placeholder={t("settings.customDomainPlaceholder")}
                     value={customDomain}
                     onChange={(ev) => setCustomDomain(ev.target.value)}
+                    {...domainCheck.inputProps}
                   />
+                  {domainCheck.error}
                 </Field>
               </div>
 
@@ -305,7 +339,9 @@ export function SettingsView({
                     mono
                     value={r2BucketName}
                     onChange={(ev) => setR2BucketName(ev.target.value)}
+                    {...r2Check.inputProps}
                   />
+                  {r2Check.error}
                 </Field>
 
                 <Field>
@@ -344,7 +380,7 @@ export function SettingsView({
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="submit" variant="primary" loading={saving}>
+                <Button type="submit" variant="primary" loading={saving} disabled={hasFieldErrors}>
                   {t("settings.saveButton")}
                 </Button>
                 <Button
@@ -441,8 +477,9 @@ export function SettingsView({
       <Card title={t("settings.appearanceSection")}>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <Field>
-            <Label>{t("settings.themeLabel")}</Label>
+            <Label id="cf-theme-label">{t("settings.themeLabel")}</Label>
             <SegmentedControl<ThemePreference>
+              ariaLabelledBy="cf-theme-label"
               value={preference}
               onChange={setPreference}
               options={[

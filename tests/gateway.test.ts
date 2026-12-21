@@ -12,6 +12,7 @@ import type {
 import gateway from "../src/worker/gateway.ts";
 import type { GatewayEnv } from "../src/worker/gateway.ts";
 import { WORKER_CATALOGS } from "../src/worker/i18n/index.ts";
+import { renderStatusPage } from "../src/worker/pages.ts";
 
 class InMemoryKV implements KVNamespaceLike {
   store = new Map<string, Uint8Array>();
@@ -201,6 +202,35 @@ describe("worker/gateway", () => {
     assert.equal(headRes.status, 200);
     assert.equal(headRes.headers.get("Content-Length"), "13");
     assert.equal(await headRes.text(), "");
+  });
+
+  it("sandboxes uploaded HTML and SVG but leaves other types viewable", async () => {
+    const { env, kv, r2, ctx } = createTestEnv();
+    const put = async (slug: string, fileName: string, contentType: string) => {
+      const meta: FileMetadata = {
+        slug,
+        r2Key: `files/${slug}/${fileName}`,
+        fileName,
+        contentType,
+        size: 5,
+        cacheControl: "public, max-age=60",
+        trackingEnabled: false,
+        createdAt: new Date().toISOString(),
+      };
+      await kv.put(`${KV_PREFIX.META}${slug}`, JSON.stringify(meta));
+      r2.putSync(meta.r2Key, "<b>x</b>");
+    };
+    await put("page", "page.html", "text/html; charset=utf-8");
+    await put("pic", "pic.svg", "image/svg+xml");
+    await put("doc", "doc.pdf", "application/pdf");
+
+    for (const slug of ["page", "pic"]) {
+      const res = await gateway.fetch(makeRequest(`https://drop.workers.dev/${slug}`), env, ctx);
+      assert.match(res.headers.get("Content-Security-Policy") ?? "", /^sandbox;/, slug);
+    }
+    const pdf = await gateway.fetch(makeRequest("https://drop.workers.dev/doc"), env, ctx);
+    assert.equal(pdf.headers.get("Content-Security-Policy"), null);
+    assert.equal(pdf.headers.get("X-Content-Type-Options"), "nosniff");
   });
 
   it("blocks expired files with 404 (or 410) and expired HTML", async () => {
@@ -438,5 +468,22 @@ describe("worker/gateway", () => {
     );
     assert.equal(headRes.status, 200);
     assert.equal(headRes.headers.get("Content-Length"), String(payload.byteLength));
+  });
+});
+
+describe("worker/pages footer", () => {
+  it("credits the author and links the project in the page footer", () => {
+    const html = renderStatusPage({
+      lang: "ja",
+      siteTitle: "CF Drop",
+      heading: "404",
+      description: "x",
+      poweredBy: WORKER_CATALOGS.ja.poweredBy,
+      madeBy: WORKER_CATALOGS.ja.madeBy,
+    });
+    const footer = html.slice(html.indexOf('<footer class="footer">'));
+    assert.match(footer, /href="https:\/\/synapair\.com"[^>]*>Synapair<\/a>/);
+    assert.match(footer, /href="https:\/\/github\.com\/synapair\/cfdrop"/);
+    assert.ok(footer.includes(WORKER_CATALOGS.ja.madeBy));
   });
 });

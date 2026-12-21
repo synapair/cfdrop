@@ -226,8 +226,11 @@ export function UploadOptionsForm({
 
         <Field>
           <FieldLabelRow>
-            <Label>{t("field.slug.label")}</Label>
+            <Label id="cf-slug-label" htmlFor="cf-slug-input">
+              {t("field.slug.label")}
+            </Label>
             <SegmentedControl
+              ariaLabelledBy="cf-slug-label"
               value={state.slugMode}
               onChange={(slugMode) => onChange({ slugMode })}
               options={[
@@ -238,7 +241,7 @@ export function UploadOptionsForm({
           </FieldLabelRow>
           {state.slugMode === "auto" ? (
             <InputGroup>
-              <Input type="text" mono readOnly value={state.autoSlugPreview} />
+              <Input id="cf-slug-input" type="text" mono readOnly value={state.autoSlugPreview} />
               <Button
                 variant="secondary"
                 size="sm"
@@ -251,24 +254,32 @@ export function UploadOptionsForm({
             </InputGroup>
           ) : (
             <Input
+              id="cf-slug-input"
               type="text"
               mono
+              autoComplete="off"
+              spellCheck={false}
               disabled={disabled}
               placeholder={t("field.slug.placeholder")}
               value={state.customSlug}
               onChange={(ev) => onChange({ customSlug: ev.target.value })}
+              {...(slugError ? { "aria-invalid": true, "aria-describedby": "cf-slug-error" } : {})}
             />
           )}
           {slugError ? (
-            <ErrorText>{slugError}</ErrorText>
+            <ErrorText id="cf-slug-error">{slugError}</ErrorText>
           ) : stagedFileCount > 1 && state.slugMode === "custom" ? (
             <Hint>{t("field.slug.multiHint")}</Hint>
           ) : null}
+          {/* The host shrinks with an ellipsis first so the slug, the part users edit, stays visible. */}
           <div
             title={fullPreviewUrl}
-            className="truncate rounded-full border border-border bg-muted px-3.5 py-2 font-mono text-xs text-muted-foreground"
+            className="flex min-w-0 rounded-full border border-border bg-muted px-3.5 py-2 font-mono text-xs text-muted-foreground"
           >
-            {previewBaseUrl}/<strong className="font-semibold text-brand">{activeSlug}</strong>
+            <span className="min-w-0 truncate">{previewBaseUrl}/</span>
+            <strong className="max-w-[70%] shrink-0 truncate font-semibold text-brand">
+              {activeSlug}
+            </strong>
           </div>
         </Field>
       </FormSection>
@@ -276,8 +287,9 @@ export function UploadOptionsForm({
       {/* Group 2: Edge Cache & Expiration */}
       <FormSection title={t("section.lifecycle")}>
         <Field>
-          <Label>{t("field.cache.label")}</Label>
+          <Label id="cf-cache-label">{t("field.cache.label")}</Label>
           <SegmentedControl
+            ariaLabelledBy="cf-cache-label"
             value={state.cachePreset}
             disabled={disabled || state.passwordEnabled}
             onChange={(cachePreset) => onChange({ cachePreset })}
@@ -304,8 +316,9 @@ export function UploadOptionsForm({
         </Field>
 
         <Field>
-          <Label>{t("field.expires.label")}</Label>
+          <Label id="cf-expires-label">{t("field.expires.label")}</Label>
           <SegmentedControl
+            ariaLabelledBy="cf-expires-label"
             value={state.expirationPreset}
             onChange={(expirationPreset) => onChange({ expirationPreset })}
             options={[
@@ -321,11 +334,18 @@ export function UploadOptionsForm({
               <Input
                 type="datetime-local"
                 mono
+                aria-labelledby="cf-expires-label"
                 disabled={disabled}
+                min={toLocalDateTimeInputValue(new Date())}
                 value={state.customExpiresLocal}
                 onChange={(ev) => onChange({ customExpiresLocal: ev.target.value })}
+                {...(customExpiresInvalid
+                  ? { "aria-invalid": true, "aria-describedby": "cf-expires-error" }
+                  : {})}
               />
-              {customExpiresInvalid && <ErrorText>{t("field.expires.invalidFuture")}</ErrorText>}
+              {customExpiresInvalid && (
+                <ErrorText id="cf-expires-error">{t("field.expires.invalidFuture")}</ErrorText>
+              )}
             </>
           )}
         </Field>
@@ -389,4 +409,12 @@ export function UploadOptionsForm({
       </FormSection>
     </div>
   );
+}
+
+/** Formats a date as the local `YYYY-MM-DDTHH:mm` value a datetime-local input expects. */
+function toLocalDateTimeInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
 }

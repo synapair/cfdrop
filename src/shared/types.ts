@@ -24,7 +24,7 @@ export const KV_PREFIX = {
   TRACK_SUMMARY: "track:summary:",
 } as const;
 
-/** Storage backend preference (`auto` uses R2 when enabled and seamlessly falls back to KV <= 25 MB). */
+/** Storage backend preference (`auto` uses R2 when it is enabled, otherwise KV for files <= 25 MB). */
 export type StorageMode = "auto" | "r2" | "kv";
 export type StorageBackend = "r2" | "kv";
 
@@ -185,7 +185,7 @@ export interface ResolvedConfig {
   oauthTokenPath: string;
   workerName: string;
   r2BucketName: string;
-  /** Storage backend preference ("auto" seamlessly falls back to KV when R2 is not enabled). */
+  /** Storage backend preference ("auto" uses KV when R2 is not enabled). */
   storageMode: StorageMode;
   kvNamespaceId?: string;
   kvNamespaceTitle: string;

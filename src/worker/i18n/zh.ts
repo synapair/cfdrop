@@ -1,8 +1,8 @@
 import type { WorkerMessages } from "./en.ts";
 
 export const zh: WorkerMessages = {
-  statusActiveBadge: "边缘分发运行中",
-  rootDesc: "BYOA 静态文件分发 Worker 正在 Cloudflare Edge 上运行。请直接打开分享的文件链接。",
+  statusActiveBadge: "运行中",
+  rootDesc: "此地址用于提供通过 CF Drop 分享的文件。要查看文件，请打开别人发给您的链接。",
   notFoundTitle: "404 未找到",
   notFoundDesc: "请求的文件不存在或已被删除。",
   missingBodyDesc: "在存储中找不到该文件内容。",
@@ -18,4 +18,5 @@ export const zh: WorkerMessages = {
   authSubmit: "验证并打开文件",
   authWrongPassword: "密码不正确，请重试。",
   poweredBy: "Powered by CF Drop",
+  madeBy: "开发者：",
 };

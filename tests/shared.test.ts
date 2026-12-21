@@ -7,7 +7,9 @@ import {
   normalizeSlug,
   parseCacheControl,
   parseExpiration,
+  slugifyFileName,
 } from "../src/shared/parse.ts";
+import { normalizeCustomDomain, validateSettingsInput } from "../src/shared/validation.ts";
 
 describe("shared/parse", () => {
   it("parses cache presets, seconds, and raw Cache-Control directives", () => {
@@ -88,5 +90,47 @@ describe("shared/crypto", () => {
     assert.equal(await verifyPassword("super-secret-pass", hash1), true);
     assert.equal(await verifyPassword("wrong-password", hash1), false);
     assert.equal(await verifyPassword("super-secret-pass", "invalid$hash"), false);
+  });
+});
+
+describe("shared/slugifyFileName", () => {
+  it("turns any file name into a segment normalizeSlug accepts", () => {
+    assert.equal(slugifyFileName("My Report (final).pdf"), "My-Report-(final).pdf");
+    assert.equal(slugifyFileName("a?b#c%d\\e/f.txt"), "a-b-c-d-e-f.txt");
+    assert.equal(slugifyFileName("..secret..txt"), "secret.txt");
+    assert.equal(slugifyFileName("   "), "file");
+    for (const name of [
+      "My Report.pdf",
+      "100% done?.png",
+      "../../etc/passwd",
+      "\u5199\u771f 1.jpg",
+    ]) {
+      assert.doesNotThrow(() => normalizeSlug(`docs/${slugifyFileName(name)}`), name);
+    }
+  });
+});
+
+describe("shared/validation", () => {
+  it("normalizes custom domains and rejects unsafe ones", () => {
+    assert.equal(normalizeCustomDomain(""), "");
+    assert.equal(normalizeCustomDomain("files.example.com"), "https://files.example.com");
+    assert.equal(normalizeCustomDomain("https://files.example.com/"), "https://files.example.com");
+    assert.equal(normalizeCustomDomain("javascript:alert(1)"), null);
+    assert.equal(normalizeCustomDomain("https://files.example.com/path"), null);
+    assert.equal(normalizeCustomDomain("https://user:pass@files.example.com"), null);
+  });
+
+  it("reports field errors as i18n keys", () => {
+    assert.deepEqual(validateSettingsInput({ accountId: "0123456789abcdef0123456789abcdef" }), {});
+    const errors = validateSettingsInput({
+      accountId: "acc-123",
+      workerName: "Bad Name!!",
+      customDomain: "javascript:alert(1)",
+      language: "xx" as never,
+    });
+    assert.equal(errors.accountId, "settings.accountIdInvalid");
+    assert.equal(errors.workerName, "field.worker.invalid");
+    assert.equal(errors.customDomain, "settings.customDomainInvalid");
+    assert.equal(errors.language, "settings.languageInvalid");
   });
 });

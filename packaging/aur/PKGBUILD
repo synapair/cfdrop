@@ -1,4 +1,4 @@
-# Maintainer: CF Drop contributors <https://github.com/synapair/cfdrop>
+# Maintainer: Synapair <https://synapair.com>
 pkgname=cfdrop-bin
 pkgver=0.2.1
 pkgrel=1

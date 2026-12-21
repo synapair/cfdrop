@@ -33,6 +33,7 @@ import type {
   TrackerSummary,
   UploadHistoryEntry,
 } from "../shared/types.ts";
+import { normalizeCustomDomain, validateSettingsInput } from "../shared/validation.ts";
 import { CloudflareClient } from "./cloudflare-client.ts";
 import {
   assertCredentials,
@@ -154,44 +155,36 @@ export class CfDropCoreService {
   }
 
   async updateSettings(patch: SettingsUpdateInput): Promise<SafeConfigSnapshot> {
+    const invalid = Object.keys(validateSettingsInput(patch));
+    if (invalid.length > 0) {
+      throw new SettingsValidationError(invalid);
+    }
+    const projectPath = await findProjectConfigPath(this.cwd);
     const targetPath =
       patch.saveTarget === "project"
-        ? (await findProjectConfigPath(this.cwd)) ?? join(this.cwd, ".cfdroprc.json")
+        ? projectPath ?? join(this.cwd, ".cfdroprc.json")
         : this.globalConfigPath ?? getGlobalConfigPath(this.env);
 
     const existing = await readExistingConfigFile(targetPath);
-    const next: CfDropConfigFile = { ...existing };
+    await saveConfigFile(targetPath, applySettingsPatch(existing, patch));
 
-    if (patch.accountId !== undefined) next.accountId = patch.accountId.trim() || undefined;
-    if (patch.clearApiToken) {
-      delete next.apiToken;
-    } else if (patch.apiToken !== undefined && patch.apiToken.trim()) {
-      next.apiToken = patch.apiToken.trim();
-    }
-    if (patch.workerName !== undefined) next.workerName = patch.workerName.trim() || undefined;
-    if (patch.r2BucketName !== undefined) next.r2BucketName = patch.r2BucketName.trim() || undefined;
-    if (patch.storageMode !== undefined) next.storageMode = patch.storageMode;
-    if (patch.kvNamespaceTitle !== undefined) {
-      next.kvNamespaceTitle = patch.kvNamespaceTitle.trim() || undefined;
-    }
-    if (patch.defaultCache !== undefined) next.defaultCache = patch.defaultCache.trim() || undefined;
-    if (patch.defaultTrack !== undefined) next.defaultTrack = patch.defaultTrack;
-    if (patch.customDomain !== undefined) {
-      const domain = patch.customDomain.trim().replace(/\/+$/, "");
-      if (domain) next.customDomain = domain;
-      else delete next.customDomain;
-    }
-    if (patch.siteTitle !== undefined) next.siteTitle = patch.siteTitle.trim() || undefined;
-    if (patch.language !== undefined) next.language = patch.language;
-    if (patch.oauthClientId !== undefined) {
-      const clientId = patch.oauthClientId.trim();
-      next.oauth = {
-        ...next.oauth,
-        ...(clientId ? { clientId } : {}),
-      };
+    // A project config (.cfdroprc.json) is loaded on top of the global one, so a value saved
+    // globally would be silently overridden by it. Update the keys the project file already
+    // defines as well, so the change actually takes effect. Other project keys stay untouched.
+    if (projectPath && projectPath !== targetPath) {
+      const projectCfg = await readExistingConfigFile(projectPath);
+      const patched = applySettingsPatch(projectCfg, patch);
+      const updated: Record<string, unknown> = { ...projectCfg };
+      let changed = false;
+      for (const key of Object.keys(projectCfg) as Array<keyof CfDropConfigFile>) {
+        if (JSON.stringify(patched[key]) === JSON.stringify(projectCfg[key])) continue;
+        changed = true;
+        if (patched[key] === undefined) delete updated[key];
+        else updated[key] = patched[key];
+      }
+      if (changed) await saveConfigFile(projectPath, updated as CfDropConfigFile);
     }
 
-    await saveConfigFile(targetPath, next);
     return this.getSafeConfig();
   }
 
@@ -615,5 +608,53 @@ export class CfDropCoreService {
     const res = await deleteFile(config, slug, client);
     await removeUploadHistoryEntry(res.slug, { filePath: this.historyPath });
     return res;
+  }
+}
+
+/** Applies a settings update to one config file's contents (pure; returns a new object). */
+function applySettingsPatch(
+  existing: CfDropConfigFile,
+  patch: SettingsUpdateInput,
+): CfDropConfigFile {
+  const next: CfDropConfigFile = { ...existing };
+
+  if (patch.accountId !== undefined) next.accountId = patch.accountId.trim() || undefined;
+  if (patch.clearApiToken) {
+    delete next.apiToken;
+  } else if (patch.apiToken !== undefined && patch.apiToken.trim()) {
+    next.apiToken = patch.apiToken.trim();
+  }
+  if (patch.workerName !== undefined) next.workerName = patch.workerName.trim() || undefined;
+  if (patch.r2BucketName !== undefined) next.r2BucketName = patch.r2BucketName.trim() || undefined;
+  if (patch.storageMode !== undefined) next.storageMode = patch.storageMode;
+  if (patch.kvNamespaceTitle !== undefined) {
+    next.kvNamespaceTitle = patch.kvNamespaceTitle.trim() || undefined;
+  }
+  if (patch.defaultCache !== undefined) next.defaultCache = patch.defaultCache.trim() || undefined;
+  if (patch.defaultTrack !== undefined) next.defaultTrack = patch.defaultTrack;
+  if (patch.customDomain !== undefined) {
+    const domain = normalizeCustomDomain(patch.customDomain);
+    if (domain) next.customDomain = domain;
+    else delete next.customDomain;
+  }
+  if (patch.siteTitle !== undefined) next.siteTitle = patch.siteTitle.trim() || undefined;
+  if (patch.language !== undefined) next.language = patch.language;
+  if (patch.oauthClientId !== undefined) {
+    const clientId = patch.oauthClientId.trim();
+    next.oauth = {
+      ...next.oauth,
+      ...(clientId ? { clientId } : {}),
+    };
+  }
+  return next;
+}
+
+/** Thrown by `updateSettings` when a field fails `validateSettingsInput`; nothing is saved. */
+export class SettingsValidationError extends Error {
+  readonly fields: string[];
+  constructor(fields: string[]) {
+    super(`Invalid settings: ${fields.join(", ")}.`);
+    this.name = "SettingsValidationError";
+    this.fields = fields;
   }
 }

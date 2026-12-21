@@ -12,6 +12,7 @@ export function CopyButton({
   variant = "primary",
   size = "sm",
   iconOnly = false,
+  ariaLabel,
 }: {
   text: string;
   label: string;
@@ -20,6 +21,8 @@ export function CopyButton({
   variant?: ButtonVariant;
   size?: ButtonSize;
   iconOnly?: boolean;
+  /** Accessible name when the visible label is not specific enough (e.g. in a list). */
+  ariaLabel?: string;
 }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
@@ -55,7 +58,7 @@ export function CopyButton({
           : undefined
       }
       onClick={() => void handleClick()}
-      aria-label={label}
+      aria-label={ariaLabel ?? label}
       title={label}
     >
       {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}

@@ -7,7 +7,7 @@
 **几秒钟内，从你自己的 Cloudflare 账户分享文件。**
 
 CF Drop 将文件上传到**你自己**账户中的 Cloudflare Workers、R2 和 Workers KV，并生成公开链接。<br />
-无需第三方服务器，也无需额外账户。提供 CLI、交互式 TUI、桌面应用和本地 Web 界面。
+文件只存放在您自己的账户中，用您已有的 Cloudflare 账户登录即可。提供 CLI、交互式 TUI、桌面应用和本地 Web 界面。
 
 [![npm](https://img.shields.io/npm/v/cfdrop-cli?color=f47d20&label=npm)](https://www.npmjs.com/package/cfdrop-cli)
 [![CI](https://github.com/synapair/cfdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/synapair/cfdrop/actions/workflows/ci.yml)
@@ -25,13 +25,17 @@ CF Drop 将文件上传到**你自己**账户中的 Cloudflare Workers、R2 和 
 
 ## 功能
 
-- **使用自己的账户（BYOA）。** CF Drop 通过 Cloudflare API 在你的账户中创建 Worker、R2 存储桶和 KV 命名空间（默认名称均为 `cfdrop`）。文件和凭据不会经过任何他人的服务器。
-- **没有 R2 也能用。** 如果尚未启用 R2（例如未绑定付款方式的免费账户），25 MB 以内的文件会存放在 Workers KV 中。启用 R2 后，上传会自动切换到 R2。
-- **内置 Cloudflare OAuth。** 支持浏览器登录（PKCE），以及适用于 SSH 会话、虚拟机和容器的设备码登录。令牌会自动刷新。在 CI 中也可以使用权限受限的 API 令牌。
-- **链接控制。** 过期时间（`1h`、`24h`、`7d` 或 ISO 8601 日期）、密码保护（加盐 PBKDF2-SHA256 与签名的 `HttpOnly` Cookie）、`Cache-Control` 预设、`ETag` / `304 Not Modified`，以及通过 `?dl=1` 强制下载。
-- **可选的访问统计。** 在 KV 中记录浏览次数和访问者所在国家/地区，不会拖慢响应（`ctx.waitUntil`）。
-- **四种使用方式。** 可脚本化的 CLI、交互式 TUI、支持 macOS、Windows 和 Linux 的桌面应用和本地 Web 界面。它们共享配置和上传记录。
-- **七种语言。** 英语（默认）、德语、西班牙语、法语、日语、韩语和简体中文，覆盖 CLI、应用以及访问者看到的页面。
+文件保存在 CF Drop 在您自己的 Cloudflare 账户中创建的 Worker、R2 存储桶和 KV 命名空间里（默认名称都是 `cfdrop`）。上传内容从您的电脑直接发送到 Cloudflare API，没有其他人会经手您的文件或令牌。
+
+- **还没开通 R2？没关系。** 未启用 R2 时（例如未绑定付款方式的免费账户），25 MB 以内的文件会保存到 Workers KV。启用 R2 后，之后的上传会自动改用 R2。
+- **链接由您做主。** 可以设置有效期（`1h`、`24h`、`7d` 或 ISO 8601 日期）、加上密码，或记录访问次数和来源国家。
+
+此外：
+
+- 使用 Cloudflare OAuth 登录：在浏览器中（PKCE），或在 SSH 会话、虚拟机和容器中使用设备码。CI 中也可以使用权限受限的 API 令牌。
+- CLI、交互式 TUI、桌面应用（macOS、Windows、Linux）和本地 Web 界面，共用同一份配置和上传历史。
+- 英语、德语、西班牙语、法语、日语、韩语和简体中文，打开您链接的人看到的页面也包括在内。
+- 技术细节：加盐的 PBKDF2-SHA256 与签名的 `HttpOnly` Cookie、`Cache-Control` 预设、`ETag` / `304`、用 `?dl=1` 强制下载，以及在响应之后执行的访问记录（`ctx.waitUntil`）。
 
 ## 安装
 
@@ -120,7 +124,7 @@ cfdrop config [show | init --global]
 
 ## 桌面应用与 Web 界面
 
-桌面应用基于 Electron 构建，与 CLI 使用同一个 TypeScript 核心，因此两者的行为始终一致。
+桌面应用基于 Electron 构建，与 CLI 使用同一个 TypeScript 核心，无论从哪一端上传，效果都一样。
 
 | 平台 | 说明 |
 | :--- | :--- |
@@ -204,6 +208,10 @@ npm run build:all     # 构建 Worker 包、CLI/SDK、Web 界面和桌面应用
 ## 安全
 
 请不要在公开 Issue 中报告安全漏洞。私下报告的方式请见 [`SECURITY.md`](../../SECURITY.md)。
+
+## 作者
+
+CF Drop 由 [Synapair](https://synapair.com) 开发。
 
 ## 许可证
 

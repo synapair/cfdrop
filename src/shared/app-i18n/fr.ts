@@ -2,10 +2,12 @@ import type { AppMessages } from "./en.ts";
 
 export const fr: AppMessages = {
   "app.name": "CF Drop",
-  "app.tagline": "Hébergement statique BYOA sur Cloudflare",
+  "app.tagline": "Partage de fichiers depuis votre propre compte Cloudflare",
   "nav.upload": "Téléverser",
   "nav.history": "Historique & fichiers",
   "nav.settings": "Compte & paramètres",
+  "nav.historyShort": "Fichiers",
+  "nav.settingsShort": "Paramètres",
   "nav.ariaLabel": "Navigation principale",
   "nav.platformDesktop": "App Bureau",
   "nav.platformWeb": "App Web",
@@ -25,16 +27,17 @@ export const fr: AppMessages = {
   "auth.deviceCopyCode": "Copier le code",
   "auth.deviceWaiting": "En attente de validation dans votre navigateur...",
   "auth.connectPromptTitle": "Connectez votre compte Cloudflare",
-  "auth.connectPromptDesc": "Connectez-vous à Cloudflare ou configurez un jeton API pour téléverser des fichiers.",
+  "auth.connectPromptDesc":
+    "Connectez-vous à Cloudflare ou configurez un jeton API pour téléverser des fichiers.",
   "auth.accountLabel": "Compte Cloudflare",
   "auth.selectAccount": "Choisir un compte",
 
   "openWith.badge": "Ouvert depuis l'explorateur",
-  "openWith.bannerSingle": "\"{fileName}\" reçu via Ouvrir avec et prêt à être téléversé.",
+  "openWith.bannerSingle": '"{fileName}" reçu via Ouvrir avec et prêt à être téléversé.',
   "openWith.bannerMulti": "{count} fichiers reçus via Ouvrir avec et ajoutés à la file.",
 
   "upload.title": "Téléverser et partager",
-  "upload.subtitle": "Publiez directement sur vos propres ressources Cloudflare Workers, R2 et KV.",
+  "upload.subtitle": "Partagez des fichiers par lien, hébergés sur votre propre compte Cloudflare.",
   "upload.dropTitle": "Glissez des fichiers ici ou cliquez pour parcourir",
   "upload.dropOverlay": "Déposez les fichiers pour les ajouter",
   "upload.dropHint": "Jusqu'à 300 Mo (R2) · 25 Mo (Workers KV) · Coller depuis le presse-papiers",
@@ -48,7 +51,7 @@ export const fr: AppMessages = {
   "upload.submitMulti": "Téléverser {count} fichiers",
   "upload.uploading": "Envoi vers Cloudflare...",
   "upload.successTitle": "Téléversement terminé",
-  "upload.successDesc": "Votre fichier est en ligne sur Cloudflare Edge.",
+  "upload.successDesc": "Le lien est prêt. Il ne reste plus qu'à l'envoyer.",
   "upload.fallbackNotice": "R2 non activé — enregistré dans Workers KV (<= 25 Mo).",
   "upload.copyUrl": "Copier l'URL",
   "upload.copyMarkdown": "Markdown",
@@ -61,7 +64,8 @@ export const fr: AppMessages = {
   "section.security": "Sécurité & statistiques",
 
   "field.worker.label": "Worker cible",
-  "field.worker.hint": "Sélectionnez un Worker existant ou saisissez un nouveau nom pour le déployer.",
+  "field.worker.hint":
+    "Sélectionnez un Worker existant ou saisissez un nouveau nom pour le déployer.",
   "field.worker.placeholder": "ex. cfdrop",
   "field.worker.refresh": "Actualiser",
   "field.worker.customOption": "Nouveau nom de Worker...",
@@ -74,9 +78,10 @@ export const fr: AppMessages = {
   "field.slug.modeCustom": "Personnalisé",
   "field.slug.regenerate": "Nouvel ID",
   "field.slug.placeholder": "ex. docs/rapport.pdf",
-  "field.slug.multiHint": "Pour plusieurs fichiers, le slug personnalisé sert de préfixe de dossier.",
+  "field.slug.multiHint":
+    "Pour plusieurs fichiers, le slug personnalisé sert de préfixe de dossier.",
   "field.slug.preview": "Aperçu de l'URL",
-  "field.slug.invalid": "Évitez \"..\", antislashs, espaces, ?, # et %.",
+  "field.slug.invalid": 'Évitez "..", antislashs, espaces, ?, # et %.',
 
   "field.cache.label": "Contrôle du cache",
   "field.cache.presetNoStore": "Sans cache",
@@ -121,7 +126,8 @@ export const fr: AppMessages = {
   "progress.complete": "Terminé",
 
   "history.title": "Historique et fichiers hébergés",
-  "history.subtitle": "Consultez vos envois, copiez les URLs, analysez le trafic ou supprimez des fichiers.",
+  "history.subtitle":
+    "Consultez vos envois récents, copiez les liens, vérifiez les consultations ou supprimez des fichiers hébergés.",
   "history.tabRecent": "Envois récents",
   "history.tabRemote": "Hébergés sur Cloudflare",
   "history.filterAll": "Tous",
@@ -132,7 +138,8 @@ export const fr: AppMessages = {
   "history.searchPlaceholder": "Filtrer par nom, slug ou worker...",
   "history.refresh": "Actualiser",
   "history.clearLocal": "Vider l'historique",
-  "history.emptyRecent": "Aucun historique local pour le moment. Téléversez un fichier pour commencer.",
+  "history.emptyRecent":
+    "Aucun historique local pour le moment. Téléversez un fichier pour commencer.",
   "history.emptyRemote": "Aucun fichier trouvé dans cet espace Workers KV.",
   "history.goToUpload": "Téléverser un fichier",
   "history.protectedBadge": "Protégé",
@@ -143,8 +150,8 @@ export const fr: AppMessages = {
   "history.stats": "Statistiques",
   "history.delete": "Supprimer",
   "history.deleteTitle": "Supprimer le fichier",
-  "history.deleteConfirm": "Supprimer \"{fileName}\" ({slug}) de Cloudflare ?",
-  "history.deletedToast": "\"{slug}\" supprimé",
+  "history.deleteConfirm": 'Supprimer "{fileName}" ({slug}) de Cloudflare ?',
+  "history.deletedToast": '"{slug}" supprimé',
   "history.statsTitle": "Statistiques d'accès — {slug}",
   "history.statsTotalViews": "Vues totales",
   "history.statsLastAccess": "Dernier accès",
@@ -153,9 +160,11 @@ export const fr: AppMessages = {
   "history.statsEmpty": "Aucun accès enregistré pour ce fichier.",
 
   "settings.title": "Compte et paramètres",
-  "settings.subtitle": "Gérez l'authentification BYOA, les ressources Cloudflare et les préférences.",
+  "settings.subtitle":
+    "Gérez votre connexion Cloudflare, l'emplacement des fichiers et l'affichage.",
   "settings.authSection": "Authentification Cloudflare",
-  "settings.oauthSectionDesc": "Connectez-vous via Cloudflare OAuth 2.0. Vos identifiants restent sur cet appareil.",
+  "settings.oauthSectionDesc":
+    "Connectez-vous directement via Cloudflare OAuth 2.0. Les jetons sont enregistrés uniquement sur cet appareil, dans un fichier lisible par votre seul compte utilisateur.",
   "settings.tokenFallbackTitle": "Jeton API statique (Optionnel / CI)",
   "settings.accountIdLabel": "ID de compte",
   "settings.apiTokenLabel": "Jeton API (Optionnel)",
@@ -196,7 +205,7 @@ export const fr: AppMessages = {
   "common.cancel": "Annuler",
   "common.close": "Fermer",
   "common.loading": "Chargement...",
-  "common.error": "Une erreur est survenue",
+  "auth.deviceFailed": "La connexion n'a pas abouti. Veuillez réessayer.",
 
   // Quick share (right-click) & OS integration
   "share.windowTitle": "Partager avec CF Drop",
@@ -214,9 +223,35 @@ export const fr: AppMessages = {
   "share.copyAll": "Copier tous les liens",
   "share.notifyDoneTitle": "Lien copié",
   "share.notifyDoneBody": "{fileName} est en ligne. Le lien est dans le presse-papiers.",
-  "share.notifyDoneMultiBody": "{count} fichiers sont en ligne. Les liens sont dans le presse-papiers.",
+  "share.notifyDoneMultiBody":
+    "{count} fichiers sont en ligne. Les liens sont dans le presse-papiers.",
   "share.notifyFailedTitle": "Échec de l'envoi",
-  "share.notifyFailedBody": "{count} fichier(s) n'ont pas pu être envoyés. Ouvrez CF Drop pour plus de détails.",
+  "share.notifyFailedBody":
+    "{count} fichier(s) n'ont pas pu être envoyés. Ouvrez CF Drop pour plus de détails.",
   "integration.share": "Partager avec CF Drop",
   "integration.open": "Ouvrir dans CF Drop",
+  "nav.skipToContent": "Aller au contenu",
+  "upload.emptyFile": "Fichier vide",
+  "upload.signInHint": "Connectez-vous à Cloudflare pour téléverser.",
+  "history.filterLabel": "Filtrer les fichiers",
+  "history.searchLabel": "Rechercher des fichiers",
+  "history.noMatches": "Aucun fichier ne correspond à la recherche ou au filtre.",
+  "history.clearFilters": "Effacer la recherche et le filtre",
+  "history.remoteSignedOut":
+    "Connectez-vous à Cloudflare pour voir les fichiers hébergés sur votre Worker.",
+  "history.goToSettings": "Aller à la connexion",
+  "history.clearTitle": "Effacer l'historique des envois ?",
+  "history.clearConfirm":
+    "Cela retire {count} entrées de l'historique de cet appareil. Les fichiers hébergés restent en ligne et leurs liens fonctionnent toujours. Action irréversible.",
+  "history.clearedToast": "Historique des envois effacé",
+  "settings.accountIdInvalid":
+    "Un identifiant de compte comporte 32 caractères, 0-9 et a-f (visible dans l'URL du tableau de bord Cloudflare).",
+  "settings.r2BucketInvalid": "Utilisez 3 à 63 lettres minuscules, chiffres et tirets.",
+  "settings.customDomainInvalid":
+    "Saisissez un domaine comme files.example.com ou https://files.example.com, sans chemin.",
+  "settings.languageInvalid": "Choisissez l'une des langues proposées.",
+  "settings.oauthSectionDescHosted":
+    "Connectez-vous directement via Cloudflare OAuth 2.0. Les jetons sont conservés dans le stockage de ce navigateur : déconnectez-vous sur un ordinateur partagé.",
+  "footer.madeBy": "Créé par",
+  "footer.sourceCode": "Code source",
 };

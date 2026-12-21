@@ -2,10 +2,12 @@ import type { AppMessages } from "./en.ts";
 
 export const es: AppMessages = {
   "app.name": "CF Drop",
-  "app.tagline": "Alojamiento estático BYOA en Cloudflare",
+  "app.tagline": "Comparte archivos desde tu propia cuenta de Cloudflare",
   "nav.upload": "Subir",
   "nav.history": "Historial y archivos",
   "nav.settings": "Cuenta y ajustes",
+  "nav.historyShort": "Archivos",
+  "nav.settingsShort": "Ajustes",
   "nav.ariaLabel": "Navegación principal",
   "nav.platformDesktop": "App de escritorio",
   "nav.platformWeb": "App Web",
@@ -25,16 +27,17 @@ export const es: AppMessages = {
   "auth.deviceCopyCode": "Copiar código",
   "auth.deviceWaiting": "Esperando aprobación en tu navegador...",
   "auth.connectPromptTitle": "Conecta tu cuenta de Cloudflare",
-  "auth.connectPromptDesc": "Inicia sesión con Cloudflare o configura un Token API para empezar a subir archivos.",
+  "auth.connectPromptDesc":
+    "Inicia sesión con Cloudflare o configura un Token API para empezar a subir archivos.",
   "auth.accountLabel": "Cuenta de Cloudflare",
   "auth.selectAccount": "Seleccionar cuenta",
 
   "openWith.badge": "Abierto desde el gestor de archivos",
-  "openWith.bannerSingle": "\"{fileName}\" recibido mediante Abrir con y listo para subir.",
+  "openWith.bannerSingle": '"{fileName}" recibido mediante Abrir con y listo para subir.',
   "openWith.bannerMulti": "{count} archivos recibidos mediante Abrir con y preparados.",
 
   "upload.title": "Subir y compartir",
-  "upload.subtitle": "Publica archivos estáticos directamente en tu cuenta Cloudflare Workers, R2 y KV.",
+  "upload.subtitle": "Comparte archivos con un enlace, alojados en tu propia cuenta de Cloudflare.",
   "upload.dropTitle": "Arrastra archivos aquí o haz clic para seleccionar",
   "upload.dropOverlay": "Suelta los archivos para añadirlos",
   "upload.dropHint": "Hasta 300 MB (R2) · 25 MB (Workers KV) · Pegar desde el portapapeles",
@@ -48,7 +51,7 @@ export const es: AppMessages = {
   "upload.submitMulti": "Subir {count} archivos",
   "upload.uploading": "Subiendo a Cloudflare...",
   "upload.successTitle": "Subida completada",
-  "upload.successDesc": "Tu archivo ya está disponible en Cloudflare Edge.",
+  "upload.successDesc": "El enlace está listo. Solo queda enviarlo.",
   "upload.fallbackNotice": "R2 no está habilitado — guardado en Workers KV (<= 25 MB).",
   "upload.copyUrl": "Copiar URL",
   "upload.copyMarkdown": "Markdown",
@@ -61,7 +64,8 @@ export const es: AppMessages = {
   "section.security": "Seguridad y analíticas",
 
   "field.worker.label": "Worker de destino",
-  "field.worker.hint": "Elige un Worker existente o escribe un nombre nuevo para desplegarlo automáticamente.",
+  "field.worker.hint":
+    "Elige un Worker existente o escribe un nombre nuevo para desplegarlo automáticamente.",
   "field.worker.placeholder": "ej. cfdrop",
   "field.worker.refresh": "Actualizar",
   "field.worker.customOption": "Nombre de Worker nuevo...",
@@ -74,9 +78,10 @@ export const es: AppMessages = {
   "field.slug.modeCustom": "Personalizado",
   "field.slug.regenerate": "Nuevo ID",
   "field.slug.placeholder": "ej. docs/informe.pdf",
-  "field.slug.multiHint": "Con varios archivos, el slug personalizado se usa como prefijo de carpeta.",
+  "field.slug.multiHint":
+    "Con varios archivos, el slug personalizado se usa como prefijo de carpeta.",
   "field.slug.preview": "URL pública",
-  "field.slug.invalid": "Evita \"..\", barras invertidas, espacios, ?, # y %.",
+  "field.slug.invalid": 'Evita "..", barras invertidas, espacios, ?, # y %.',
 
   "field.cache.label": "Control de caché",
   "field.cache.presetNoStore": "Sin caché",
@@ -86,7 +91,8 @@ export const es: AppMessages = {
   "field.cache.preset30d": "30d",
   "field.cache.presetCustom": "Personalizado",
   "field.cache.customPlaceholder": "ej. public, max-age=600, immutable",
-  "field.cache.passwordOverride": "Caché desactivada con protección por contraseña (private, no-store).",
+  "field.cache.passwordOverride":
+    "Caché desactivada con protección por contraseña (private, no-store).",
 
   "field.expires.label": "Caducidad",
   "field.expires.never": "Sin límite",
@@ -121,7 +127,8 @@ export const es: AppMessages = {
   "progress.complete": "Completado",
 
   "history.title": "Historial y archivos alojados",
-  "history.subtitle": "Revisa subidas recientes, copia enlaces, consulta estadísticas o elimina archivos.",
+  "history.subtitle":
+    "Consulta las subidas recientes, copia enlaces, revisa las visitas o elimina archivos alojados.",
   "history.tabRecent": "Subidas recientes",
   "history.tabRemote": "Alojados en Cloudflare",
   "history.filterAll": "Todos",
@@ -143,8 +150,8 @@ export const es: AppMessages = {
   "history.stats": "Estadísticas",
   "history.delete": "Eliminar",
   "history.deleteTitle": "Eliminar archivo",
-  "history.deleteConfirm": "¿Eliminar \"{fileName}\" ({slug}) de Cloudflare?",
-  "history.deletedToast": "\"{slug}\" eliminado",
+  "history.deleteConfirm": '¿Eliminar "{fileName}" ({slug}) de Cloudflare?',
+  "history.deletedToast": '"{slug}" eliminado',
   "history.statsTitle": "Estadísticas de acceso — {slug}",
   "history.statsTotalViews": "Visitas totales",
   "history.statsLastAccess": "Último acceso",
@@ -153,9 +160,11 @@ export const es: AppMessages = {
   "history.statsEmpty": "Aún no hay registros de acceso para este archivo.",
 
   "settings.title": "Cuenta y ajustes",
-  "settings.subtitle": "Administra la autenticación BYOA, recursos de Cloudflare y preferencias.",
+  "settings.subtitle":
+    "Administra tu inicio de sesión en Cloudflare, dónde se guardan los archivos y las preferencias de visualización.",
   "settings.authSection": "Autenticación de Cloudflare",
-  "settings.oauthSectionDesc": "Inicia sesión con Cloudflare OAuth 2.0. Tus credenciales permanecen en este dispositivo.",
+  "settings.oauthSectionDesc":
+    "Inicia sesión directamente con Cloudflare OAuth 2.0. Los tokens se guardan solo en este dispositivo, en un archivo que solo tu usuario puede leer.",
   "settings.tokenFallbackTitle": "Token API estático (Opcional / CI)",
   "settings.accountIdLabel": "ID de cuenta",
   "settings.apiTokenLabel": "Token API (Opcional)",
@@ -196,7 +205,7 @@ export const es: AppMessages = {
   "common.cancel": "Cancelar",
   "common.close": "Cerrar",
   "common.loading": "Cargando...",
-  "common.error": "Ocurrió un error",
+  "auth.deviceFailed": "No se pudo completar el inicio de sesión. Inténtalo de nuevo.",
 
   // Quick share (right-click) & OS integration
   "share.windowTitle": "Compartir con CF Drop",
@@ -214,9 +223,35 @@ export const es: AppMessages = {
   "share.copyAll": "Copiar todos los enlaces",
   "share.notifyDoneTitle": "Enlace copiado",
   "share.notifyDoneBody": "{fileName} ya está publicado. El enlace está en el portapapeles.",
-  "share.notifyDoneMultiBody": "{count} archivos ya están publicados. Los enlaces están en el portapapeles.",
+  "share.notifyDoneMultiBody":
+    "{count} archivos ya están publicados. Los enlaces están en el portapapeles.",
   "share.notifyFailedTitle": "Error al subir",
-  "share.notifyFailedBody": "No se pudieron subir {count} archivo(s). Abre CF Drop para ver los detalles.",
+  "share.notifyFailedBody":
+    "No se pudieron subir {count} archivo(s). Abre CF Drop para ver los detalles.",
   "integration.share": "Compartir con CF Drop",
   "integration.open": "Abrir en CF Drop",
+  "nav.skipToContent": "Saltar al contenido",
+  "upload.emptyFile": "Archivo vacío",
+  "upload.signInHint": "Inicia sesión con Cloudflare para subir archivos.",
+  "history.filterLabel": "Filtrar archivos",
+  "history.searchLabel": "Buscar archivos",
+  "history.noMatches": "Ningún archivo coincide con la búsqueda o el filtro.",
+  "history.clearFilters": "Borrar búsqueda y filtro",
+  "history.remoteSignedOut":
+    "Inicia sesión con Cloudflare para ver los archivos alojados en tu Worker.",
+  "history.goToSettings": "Ir a iniciar sesión",
+  "history.clearTitle": "¿Borrar el historial de subidas?",
+  "history.clearConfirm":
+    "Se eliminarán {count} entradas del historial de este dispositivo. Los archivos alojados siguen en línea y sus enlaces siguen funcionando. No se puede deshacer.",
+  "history.clearedToast": "Historial de subidas borrado",
+  "settings.accountIdInvalid":
+    "El ID de cuenta tiene 32 caracteres, 0-9 y a-f (aparece en la URL del panel de Cloudflare).",
+  "settings.r2BucketInvalid": "Usa de 3 a 63 letras minúsculas, números y guiones.",
+  "settings.customDomainInvalid":
+    "Introduce un dominio como files.example.com o https://files.example.com, sin ruta.",
+  "settings.languageInvalid": "Elige uno de los idiomas de la lista.",
+  "settings.oauthSectionDescHosted":
+    "Inicia sesión directamente con Cloudflare OAuth 2.0. Los tokens se guardan en el almacenamiento de este navegador; cierra sesión si usas un equipo compartido.",
+  "footer.madeBy": "Creado por",
+  "footer.sourceCode": "Código fuente",
 };

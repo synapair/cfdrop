@@ -6,10 +6,12 @@
 export const en = {
   // Brand & Navigation
   "app.name": "CF Drop",
-  "app.tagline": "BYOA Cloudflare Static File Hosting",
+  "app.tagline": "File sharing from your own Cloudflare account",
   "nav.upload": "Upload",
   "nav.history": "History & Files",
   "nav.settings": "Account & Settings",
+  "nav.historyShort": "Files",
+  "nav.settingsShort": "Settings",
   "nav.ariaLabel": "Main navigation",
   "nav.platformDesktop": "Desktop App",
   "nav.platformWeb": "Web App",
@@ -36,12 +38,12 @@ export const en = {
 
   // OS "Open With" Banner (Desktop)
   "openWith.badge": "Opened from File Manager",
-  "openWith.bannerSingle": "Ready to upload \"{fileName}\" received via Open With.",
+  "openWith.bannerSingle": 'Ready to upload "{fileName}" received via Open With.',
   "openWith.bannerMulti": "{count} files received via Open With and staged for upload.",
 
   // Dropzone & Staged Files
   "upload.title": "Upload & Share",
-  "upload.subtitle": "Deploy static files directly to your own Cloudflare Workers, R2, and KV edge.",
+  "upload.subtitle": "Share files with a link, hosted in your own Cloudflare account.",
   "upload.dropTitle": "Drop files here or click to browse",
   "upload.dropOverlay": "Drop files anywhere to stage for upload",
   "upload.dropHint": "Up to 300 MB via R2 · 25 MB via Workers KV · Paste from clipboard",
@@ -55,7 +57,7 @@ export const en = {
   "upload.submitMulti": "Upload {count} Files",
   "upload.uploading": "Uploading to Cloudflare...",
   "upload.successTitle": "Upload Complete",
-  "upload.successDesc": "Your file is live on Cloudflare Edge.",
+  "upload.successDesc": "The link is ready. All that's left is to send it.",
   "upload.fallbackNotice": "R2 is not enabled — stored in Workers KV (<= 25 MB).",
   "upload.copyUrl": "Copy URL",
   "upload.copyMarkdown": "Markdown",
@@ -85,7 +87,7 @@ export const en = {
   "field.slug.placeholder": "e.g. docs/q4-report.pdf",
   "field.slug.multiHint": "When uploading multiple files, custom slug is used as a folder prefix.",
   "field.slug.preview": "Public URL",
-  "field.slug.invalid": "Avoid \"..\", backslashes, spaces, ?, #, and %.",
+  "field.slug.invalid": 'Avoid "..", backslashes, spaces, ?, #, and %.',
 
   "field.cache.label": "Cache-Control",
   "field.cache.presetNoStore": "No cache",
@@ -95,7 +97,8 @@ export const en = {
   "field.cache.preset30d": "30d",
   "field.cache.presetCustom": "Custom",
   "field.cache.customPlaceholder": "e.g. public, max-age=600, immutable",
-  "field.cache.passwordOverride": "Cache disabled while password protection is enabled (private, no-store).",
+  "field.cache.passwordOverride":
+    "Cache disabled while password protection is enabled (private, no-store).",
 
   "field.expires.label": "Expiration",
   "field.expires.never": "Never",
@@ -132,7 +135,8 @@ export const en = {
 
   // History & Hosted Files
   "history.title": "History & Hosted Files",
-  "history.subtitle": "Browse recent uploads, copy share links, inspect edge analytics, or delete hosted files.",
+  "history.subtitle":
+    "See recent uploads, copy share links, check view counts, or delete hosted files.",
   "history.tabRecent": "Recent Uploads",
   "history.tabRemote": "Cloudflare Hosted",
   "history.filterAll": "All",
@@ -154,8 +158,8 @@ export const en = {
   "history.stats": "Analytics",
   "history.delete": "Delete",
   "history.deleteTitle": "Delete File",
-  "history.deleteConfirm": "Delete \"{fileName}\" ({slug}) from Cloudflare?",
-  "history.deletedToast": "Deleted \"{slug}\"",
+  "history.deleteConfirm": 'Delete "{fileName}" ({slug}) from Cloudflare?',
+  "history.deletedToast": 'Deleted "{slug}"',
   "history.statsTitle": "Access Analytics — {slug}",
   "history.statsTotalViews": "Total Views",
   "history.statsLastAccess": "Last Accessed",
@@ -165,9 +169,11 @@ export const en = {
 
   // Settings & Worker
   "settings.title": "Account & Settings",
-  "settings.subtitle": "Manage BYOA authentication, default Cloudflare resources, and interface preferences.",
+  "settings.subtitle":
+    "Manage your Cloudflare sign-in, where files are stored, and display preferences.",
   "settings.authSection": "Cloudflare Authentication",
-  "settings.oauthSectionDesc": "Sign in directly with Cloudflare OAuth 2.0. Tokens stay encrypted/0600 on your device.",
+  "settings.oauthSectionDesc":
+    "Sign in directly with Cloudflare OAuth 2.0. Tokens are saved only on this device, in a file only your user account can read.",
   "settings.tokenFallbackTitle": "Static API Token (Optional / CI)",
   "settings.accountIdLabel": "Account ID",
   "settings.apiTokenLabel": "API Token (Optional)",
@@ -209,7 +215,7 @@ export const en = {
   "common.cancel": "Cancel",
   "common.close": "Close",
   "common.loading": "Loading...",
-  "common.error": "Something went wrong",
+  "auth.deviceFailed": "Sign-in didn't go through. Please try again.",
 
   // Quick share (right-click) & OS integration
   "share.windowTitle": "Share with CF Drop",
@@ -232,6 +238,29 @@ export const en = {
   "share.notifyFailedBody": "{count} file(s) could not be uploaded. Open CF Drop for details.",
   "integration.share": "Share with CF Drop",
   "integration.open": "Open in CF Drop",
+  "nav.skipToContent": "Skip to content",
+  "upload.emptyFile": "Empty file",
+  "upload.signInHint": "Sign in with Cloudflare to upload.",
+  "history.filterLabel": "Filter files",
+  "history.searchLabel": "Search files",
+  "history.noMatches": "No files match your search or filter.",
+  "history.clearFilters": "Clear search and filter",
+  "history.remoteSignedOut": "Sign in with Cloudflare to see the files hosted on your Worker.",
+  "history.goToSettings": "Go to sign-in",
+  "history.clearTitle": "Clear upload history?",
+  "history.clearConfirm":
+    "This removes {count} entries from this device's history. Hosted files stay online and their links keep working. This cannot be undone.",
+  "history.clearedToast": "Upload history cleared",
+  "settings.accountIdInvalid":
+    "An account ID is 32 characters, 0-9 and a-f (find it in the Cloudflare dashboard URL).",
+  "settings.r2BucketInvalid": "Use 3-63 lowercase letters, numbers, and hyphens.",
+  "settings.customDomainInvalid":
+    "Enter a domain such as files.example.com or https://files.example.com, without a path.",
+  "settings.languageInvalid": "Choose one of the listed languages.",
+  "settings.oauthSectionDescHosted":
+    "Sign in directly with Cloudflare OAuth 2.0. Tokens are kept in this browser's storage, so sign out when you use a shared computer.",
+  "footer.madeBy": "Made by",
+  "footer.sourceCode": "Source code",
 } as const;
 
 export type AppMessageKey = keyof typeof en;

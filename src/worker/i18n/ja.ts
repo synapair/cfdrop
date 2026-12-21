@@ -1,9 +1,8 @@
 import type { WorkerMessages } from "./en.ts";
 
 export const ja: WorkerMessages = {
-  statusActiveBadge: "エッジ配信稼働中",
-  rootDesc:
-    "BYOA 静的ファイル配信 Worker が Cloudflare Edge 上で稼働中です。共有されたファイルURLへ直接アクセスしてください。",
+  statusActiveBadge: "稼働中",
+  rootDesc: "このアドレスでは CF Drop で共有されたファイルを配信しています。ファイルを見るには、受け取ったリンクを開いてください。",
   notFoundTitle: "404 Not Found",
   notFoundDesc: "指定されたファイルは存在しないか、削除されました。",
   missingBodyDesc: "ファイル本体がストレージから見つかりませんでした。",
@@ -19,4 +18,5 @@ export const ja: WorkerMessages = {
   authSubmit: "認証してファイルを開く",
   authWrongPassword: "パスワードが正しくありません。もう一度お試しください。",
   poweredBy: "Powered by CF Drop",
+  madeBy: "開発:",
 };

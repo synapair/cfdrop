@@ -1,8 +1,8 @@
 import type { WorkerMessages } from "./en.ts";
 
 export const ko: WorkerMessages = {
-  statusActiveBadge: "엣지 배포 실행 중",
-  rootDesc: "BYOA 정적 파일 배포 Worker가 Cloudflare Edge에서 실행 중입니다. 공유된 파일 URL로 직접 접속해 주세요.",
+  statusActiveBadge: "작동 중",
+  rootDesc: "이 주소에서는 CF Drop으로 공유된 파일을 제공합니다. 파일을 보려면 받은 링크를 열어 주세요.",
   notFoundTitle: "404 찾을 수 없음",
   notFoundDesc: "요청한 파일이 존재하지 않거나 삭제되었습니다.",
   missingBodyDesc: "스토리지에서 파일 본문을 찾을 수 없습니다.",
@@ -18,4 +18,5 @@ export const ko: WorkerMessages = {
   authSubmit: "인증하고 파일 열기",
   authWrongPassword: "비밀번호가 올바르지 않습니다. 다시 시도해 주세요.",
   poweredBy: "Powered by CF Drop",
+  madeBy: "제작:",
 };

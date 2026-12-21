@@ -47,11 +47,4 @@ export function isAppUrl(rawUrl: string): boolean {
 }
 
 /** Only web links may be handed to the OS; this keeps `file:` and custom schemes out. */
-export function isSafeExternalUrl(rawUrl: string): boolean {
-  try {
-    const { protocol } = new URL(rawUrl);
-    return protocol === "https:" || protocol === "http:";
-  } catch {
-    return false;
-  }
-}
+export { isSafeWebUrl as isSafeExternalUrl } from "../../shared/validation.ts";

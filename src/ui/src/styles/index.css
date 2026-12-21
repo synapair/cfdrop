@@ -15,6 +15,10 @@
 
 @import "tailwindcss";
 
+/* Windows big enough for a fixed header with an inner scroll area. Short landscape phones
+   are excluded: there the header would eat too much of the height. */
+@custom-variant shell (@media (min-width: 48rem) and (min-height: 35rem));
+
 /* The UI package lives outside the Vite app roots (src/web, src/app), so tell Tailwind
  * to scan it for class names explicitly. */
 @source "../";
@@ -48,8 +52,9 @@
   --border-strong: #c9cedd;
 
   /* Brand: CF Drop orange */
-  --primary: #ea580c; /* filled buttons, switches, bars */
-  --primary-hover: #c2410c;
+  /* Filled buttons, switches, bars. #c2410c keeps white button text at 5.2:1 (WCAG AA). */
+  --primary: #c2410c;
+  --primary-hover: #9a3412;
   --primary-foreground: #ffffff;
   --brand: #c2410c; /* orange text and icons on light backgrounds */
   --brand-soft: rgb(234 88 12 / 0.07);
@@ -93,8 +98,8 @@
   --input: #2a3256;
   --border-strong: #3a4370;
 
-  --primary: #ea580c;
-  --primary-hover: #f47d20;
+  --primary: #c2410c;
+  --primary-hover: #9a3412;
   --primary-foreground: #ffffff;
   --brand: #fb923c;
   --brand-soft: rgb(244 125 32 / 0.12);
@@ -179,17 +184,30 @@
   html,
   body,
   #root {
-    @apply h-full overflow-hidden overscroll-none bg-background font-sans text-sm/relaxed text-foreground antialiased;
+    @apply h-full bg-background font-sans text-sm/relaxed text-foreground antialiased;
   }
 
-  /* Natural line breaking for every locale (avoids orphans; phrase-aware in CJK). */
+  /* Phones scroll the page itself; larger windows get a fixed app shell that scrolls inside. */
+  @variant shell {
+    html,
+    body,
+    #root {
+      @apply overflow-hidden overscroll-none;
+    }
+  }
+
+  /* Natural line breaking for every locale (phrase-aware in CJK, so Japanese never splits a
+     word). Inherited by all text; elements that must break anywhere (URLs) override it. */
+  body {
+    line-break: strict;
+    word-break: auto-phrase;
+  }
+
   h1,
   h2,
   h3,
   p {
     text-wrap: pretty;
-    line-break: strict;
-    word-break: auto-phrase;
   }
 
   button:not(:disabled),

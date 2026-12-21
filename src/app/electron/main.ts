@@ -32,6 +32,7 @@ import { isSafeExternalUrl } from "./paths.ts";
 import { QuickShareController } from "./quick-share.ts";
 import { syncShellIntegration } from "./shell-integration.ts";
 import { createMainWindow, createShareWindow, focusWindow, lockDownSession } from "./window.ts";
+import { AUTHOR_NAME, AUTHOR_URL, REPOSITORY_URL } from "../../shared/brand.ts";
 
 /** Arguments after the executable (packaged) or after `electron .` (development). */
 function userArgs(argv: readonly string[]): string[] {
@@ -200,6 +201,13 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     lockDownSession();
     installApplicationMenu();
+    app.setAboutPanelOptions({
+      applicationName: "CF Drop",
+      applicationVersion: app.getVersion(),
+      copyright: `Copyright (c) 2026 ${AUTHOR_NAME}. MIT License.`,
+      website: AUTHOR_URL,
+      credits: `Share files from your own Cloudflare account.\nSource code: ${REPOSITORY_URL}`,
+    });
 
     registerIpcHandlers({
       service,

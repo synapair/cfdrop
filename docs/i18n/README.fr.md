@@ -7,7 +7,7 @@
 **Partagez des fichiers depuis votre propre compte Cloudflare en quelques secondes.**
 
 CF Drop envoie des fichiers vers Cloudflare Workers, R2 et Workers KV sur **votre** compte et vous donne un lien public.<br />
-Aucun serveur tiers, aucun compte supplémentaire. Disponible en CLI, en TUI interactive, en application de bureau et en interface web locale.
+Vos fichiers restent dans votre compte, et vous vous connectez avec le compte Cloudflare que vous avez déjà. Disponible en CLI, en TUI interactive, en application de bureau et en interface web locale.
 
 [![npm](https://img.shields.io/npm/v/cfdrop-cli?color=f47d20&label=npm)](https://www.npmjs.com/package/cfdrop-cli)
 [![CI](https://github.com/synapair/cfdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/synapair/cfdrop/actions/workflows/ci.yml)
@@ -25,13 +25,17 @@ Aucun serveur tiers, aucun compte supplémentaire. Disponible en CLI, en TUI int
 
 ## Fonctionnalités
 
-- **Votre propre compte (BYOA).** CF Drop crée un Worker, un bucket R2 et un namespace KV (tous nommés `cfdrop` par défaut) dans votre compte Cloudflare via son API. Vos fichiers et vos identifiants ne passent jamais par le serveur de quelqu'un d'autre.
-- **Fonctionne sans R2.** Si R2 n'est pas encore activé (par exemple sur un compte gratuit sans moyen de paiement), les fichiers jusqu'à 25 Mo sont stockés dans Workers KV. Dès que R2 est activé, les envois passent automatiquement par R2.
-- **OAuth Cloudflare intégré.** Connexion dans le navigateur (PKCE) ou par code d'appareil pour les sessions SSH, les VM et les conteneurs. Les jetons sont renouvelés automatiquement. Un jeton d'API aux droits limités fonctionne aussi pour la CI.
-- **Contrôle des liens.** Expiration (`1h`, `24h`, `7d` ou date ISO 8601), protection par mot de passe (PBKDF2-SHA256 salé et cookies `HttpOnly` signés), préréglages `Cache-Control`, `ETag` / `304 Not Modified` et téléchargement forcé avec `?dl=1`.
-- **Suivi des accès en option.** Compte les vues et les pays des visiteurs dans KV sans ralentir les réponses (`ctx.waitUntil`).
-- **Quatre façons de l'utiliser.** Une CLI scriptable, une TUI interactive, une application de bureau pour macOS, Windows et Linux et une interface web locale. Toutes partagent la configuration et l'historique des envois.
-- **Sept langues.** Anglais (par défaut), allemand, espagnol, français, japonais, coréen et chinois simplifié, dans la CLI, les applications et les pages vues par vos visiteurs.
+Vos fichiers sont stockés dans un Worker, un bucket R2 et un namespace KV que CF Drop crée dans votre propre compte Cloudflare (tous nommés `cfdrop` par défaut). Les envois partent directement de votre machine vers l'API Cloudflare : personne d'autre ne détient vos fichiers ni vos jetons.
+
+- **Pas encore de R2 ? Aucun souci.** Sans R2 (par exemple sur un compte gratuit sans moyen de paiement), les fichiers jusqu'à 25 Mo sont stockés dans Workers KV. Dès que vous activez R2, les nouveaux envois l'utilisent automatiquement.
+- **Vos liens, vos règles.** Fixez une expiration (`1h`, `24h`, `7d` ou une date ISO 8601), ajoutez un mot de passe ou comptez les consultations et les pays d'origine.
+
+Et aussi :
+
+- Connexion via Cloudflare OAuth dans le navigateur (PKCE) ou par code d'appareil dans les sessions SSH, les VM et les conteneurs. Pour la CI, un jeton d'API aux droits limités fonctionne aussi.
+- Une CLI, une TUI interactive, une application de bureau (macOS, Windows, Linux) et une interface web locale, avec la même configuration et le même historique d'envois.
+- Anglais, allemand, espagnol, français, japonais, coréen et chinois simplifié, y compris sur les pages que voient les personnes qui ouvrent vos liens.
+- Côté technique : PBKDF2-SHA256 salé avec cookies `HttpOnly` signés, préréglages `Cache-Control`, `ETag` / `304`, `?dl=1` pour forcer le téléchargement et suivi exécuté après la réponse (`ctx.waitUntil`).
 
 ## Installation
 
@@ -120,7 +124,7 @@ Lancez `cfdrop --help` pour voir toutes les commandes et options.
 
 ## Application de bureau et interface web
 
-L'application de bureau est construite avec Electron et utilise le même cœur TypeScript que la CLI : les deux se comportent donc toujours de la même façon.
+L'application de bureau est construite avec Electron et utilise le même cœur TypeScript que la CLI : un envoi fonctionne donc de la même façon depuis l'une ou l'autre.
 
 | Plateforme | Détails |
 | :--- | :--- |
@@ -204,6 +208,10 @@ Les rapports de bugs, les idées et les pull requests sont les bienvenus. Merci 
 ## Sécurité
 
 Ne signalez pas les vulnérabilités dans des issues publiques. Consultez [`SECURITY.md`](../../SECURITY.md) pour les signaler en privé.
+
+## Auteur
+
+CF Drop est créé par [Synapair](https://synapair.com).
 
 ## Licence
 

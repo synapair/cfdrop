@@ -7,13 +7,16 @@
  * ("squircle") corners on a 1024 px canvas. macOS 26 puts icons that do not match this shape
  * on a light backing plate, which looks like a white frame in the Dock.
  *
+ * Also writes native/macos/QuickActionTemplate{,@2x}.png: the CF Drop mark as a black template
+ * glyph for the Finder Quick Action menu (macOS tints it like the system's own actions).
+ *
  * Edit the SVG, then run `npm run icons` (in src/app). Needs macOS (qlmanage, sips, iconutil)
  * and ImageMagick (`magick`) for the .ico. The generated files are committed, so building the
  * app does not need these tools.
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, renameSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +24,9 @@ import { fileURLToPath } from "node:url";
 const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const source = join(appDir, "packaging", "app-icon.svg");
 const buildDir = join(appDir, "build");
+const nativeDir = join(appDir, "native", "macos");
+/** The CF Drop mark (cloud with a drop cut out), shared with assets/logo.svg. */
+const markSource = join(appDir, "..", "..", "assets", "logo.svg");
 
 if (process.platform !== "darwin") {
   console.error("[icons] Run this on macOS: it uses qlmanage, sips, and iconutil.");
@@ -130,7 +136,44 @@ try {
     "icon:auto-resize=256,128,64,48,32,24,16",
     join(buildDir, "icon.ico"),
   ]);
-  console.log("[icons] Wrote build/icon.icns, build/icon.ico, build/icon.png");
+
+  // Quick Action glyph: the mark in black on transparent, trimmed and centred with a margin.
+  const markPath = readFileSync(markSource, "utf8").match(/\sd="([^"]+)"/)?.[1];
+  if (!markPath) throw new Error(`No <path d="..."> in ${markSource}`);
+  const markBig = join(work, "mark.png");
+  run("magick", [
+    "-size",
+    "1024x1024",
+    "xc:none",
+    "-fill",
+    "black",
+    "-draw",
+    `path '${markPath}'`,
+    "-trim",
+    "+repage",
+    markBig,
+  ]);
+  for (const [size, suffix] of [
+    [16, ""],
+    [32, "@2x"],
+  ]) {
+    const inner = Math.round(size * 0.9);
+    run("magick", [
+      markBig,
+      "-resize",
+      `${inner}x${inner}`,
+      "-background",
+      "none",
+      "-gravity",
+      "center",
+      "-extent",
+      `${size}x${size}`,
+      join(nativeDir, `QuickActionTemplate${suffix}.png`),
+    ]);
+  }
+  console.log(
+    "[icons] Wrote build/icon.icns, build/icon.ico, build/icon.png, native/macos/QuickActionTemplate*.png",
+  );
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

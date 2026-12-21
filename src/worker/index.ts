@@ -35,6 +35,22 @@ function buildContentDisposition(fileName: string, forceDownload: boolean): stri
   return `${disposition}; filename="${safeAscii}"; filename*=UTF-8''${encodedUtf8}`;
 }
 
+/** Content types a browser may execute scripts in when they are opened directly. */
+function isActiveContentType(contentType: string | undefined): boolean {
+  const type = (contentType ?? "").split(";")[0]!.trim().toLowerCase();
+  return (
+    type === "" ||
+    type === "text/html" ||
+    type === "image/svg+xml" ||
+    type === "text/xml" ||
+    type === "application/xml" ||
+    type.endsWith("+xml") ||
+    type === "application/xhtml+xml" ||
+    type === "text/xsl" ||
+    type === "multipart/x-mixed-replace"
+  );
+}
+
 function extractSlug(pathname: string): string | null {
   const trimmed = pathname.replace(/^\/+/, "").replace(/\/+$/, "");
   if (!trimmed) {
@@ -101,6 +117,7 @@ export default {
           heading: siteTitle,
           description: strings.rootDesc,
           poweredBy: strings.poweredBy,
+          madeBy: strings.madeBy,
           tone: "active",
           activeBadgeText: strings.statusActiveBadge,
         }),
@@ -124,6 +141,7 @@ export default {
           heading: strings.notFoundTitle,
           description: strings.notFoundDesc,
           poweredBy: strings.poweredBy,
+          madeBy: strings.madeBy,
           tone: "missing",
         }),
         404,
@@ -140,6 +158,7 @@ export default {
           heading: strings.notFoundTitle,
           description: strings.notFoundDesc,
           poweredBy: strings.poweredBy,
+          madeBy: strings.madeBy,
           tone: "missing",
         }),
         404,
@@ -158,6 +177,7 @@ export default {
             heading: strings.expiredTitle,
             description: strings.expiredDesc,
             poweredBy: strings.poweredBy,
+            madeBy: strings.madeBy,
             tone: "expired",
           }),
           expiredStatus,
@@ -176,6 +196,7 @@ export default {
             heading: strings.configErrorTitle,
             description: strings.configErrorDesc,
             poweredBy: strings.poweredBy,
+            madeBy: strings.madeBy,
             tone: "error",
           }),
           500,
@@ -282,6 +303,7 @@ export default {
               heading: strings.notFoundTitle,
               description: strings.missingBodyDesc,
               poweredBy: strings.poweredBy,
+              madeBy: strings.madeBy,
               tone: "missing",
             }),
             404,
@@ -299,6 +321,7 @@ export default {
             heading: strings.notFoundTitle,
             description: strings.missingBodyDesc,
             poweredBy: strings.poweredBy,
+            madeBy: strings.madeBy,
             tone: "missing",
           }),
           404,
@@ -318,6 +341,7 @@ export default {
             heading: strings.notFoundTitle,
             description: strings.missingBodyDesc,
             poweredBy: strings.poweredBy,
+            madeBy: strings.madeBy,
             tone: "missing",
           }),
           404,
@@ -342,6 +366,19 @@ export default {
     headers.set("Content-Type", meta.contentType || "application/octet-stream");
     headers.set("Content-Disposition", buildContentDisposition(meta.fileName, forceDownload));
     headers.set("X-Content-Type-Options", "nosniff");
+    // Links are shared with people, not search engines.
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+    // Uploaded files are untrusted. Rendered inline, an HTML or SVG file would run its scripts on
+    // this origin, next to the password unlock pages. Such types get a sandbox (opaque origin,
+    // no scripts or forms); other types are left alone so PDFs and media keep their viewers.
+    if (isActiveContentType(meta.contentType)) {
+      headers.set(
+        "Content-Security-Policy",
+        "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'",
+      );
+    }
+    headers.set("X-Frame-Options", "DENY");
+    headers.set("Referrer-Policy", "no-referrer");
 
     if (etag) {
       headers.set("ETag", etag);

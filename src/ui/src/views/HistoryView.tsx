@@ -72,12 +72,14 @@ export function HistoryView({
   history,
   onHistoryUpdated,
   onNavigateUpload,
+  onNavigateSettings,
 }: {
   adapter: CfDropAdapter;
   config: SafeConfigSnapshot;
   history: UploadHistoryEntry[];
   onHistoryUpdated: () => Promise<void>;
   onNavigateUpload: () => void;
+  onNavigateSettings: () => void;
 }) {
   const { t, locale } = useI18n();
   const { pushToast } = useToast();
@@ -97,6 +99,7 @@ export function HistoryView({
     null,
   );
   const [deleting, setDeleting] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const loadRemote = useCallback(async () => {
     if (!config.hasCredentials) return;
@@ -225,7 +228,15 @@ export function HistoryView({
 
   const now = Date.now();
   const showLoading = tab === "remote" && loadingRemote;
-  const emptyMessage = tab === "recent" ? t("history.emptyRecent") : t("history.emptyRemote");
+  const filtersActive = q !== "" || filterMode !== "all";
+  const emptyMessage =
+    tab === "remote" && !config.hasCredentials
+      ? t("history.remoteSignedOut")
+      : baseItems.length > 0 && filtersActive
+        ? t("history.noMatches")
+        : tab === "recent"
+          ? t("history.emptyRecent")
+          : t("history.emptyRemote");
 
   return (
     <div className="flex flex-col gap-4">
@@ -235,6 +246,7 @@ export function HistoryView({
         actions={
           <>
             <SegmentedControl
+              ariaLabel={t("history.title")}
               value={tab}
               onChange={setTab}
               options={[
@@ -243,14 +255,7 @@ export function HistoryView({
               ]}
             />
             {tab === "recent" && history.length > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={async () => {
-                  await adapter.clearUploadHistory();
-                  await onHistoryUpdated();
-                }}
-              >
+              <Button variant="ghost" size="sm" onClick={() => setConfirmClear(true)}>
                 {t("history.clearLocal")}
               </Button>
             )}
@@ -289,6 +294,7 @@ export function HistoryView({
           </span>
           <Input
             type="search"
+            aria-label={t("history.searchLabel")}
             className="ps-9 pe-9"
             placeholder={t("history.searchPlaceholder")}
             value={query}
@@ -307,6 +313,7 @@ export function HistoryView({
         </div>
 
         <SegmentedControl<FilterMode>
+          ariaLabel={t("history.filterLabel")}
           value={filterMode}
           onChange={setFilterMode}
           options={[
@@ -327,7 +334,22 @@ export function HistoryView({
             icon={<HistoryIcon size={24} />}
             message={emptyMessage}
             action={
-              baseItems.length === 0 ? (
+              baseItems.length > 0 && filtersActive ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setQuery("");
+                    setFilterMode("all");
+                  }}
+                >
+                  {t("history.clearFilters")}
+                </Button>
+              ) : tab === "remote" && !config.hasCredentials ? (
+                <Button variant="primary" size="sm" onClick={onNavigateSettings}>
+                  <span>{t("history.goToSettings")}</span>
+                </Button>
+              ) : baseItems.length === 0 ? (
                 <Button variant="primary" size="sm" onClick={onNavigateUpload}>
                   <CloudUploadIcon size={15} />
                   <span>{t("history.goToUpload")}</span>
@@ -393,6 +415,7 @@ export function HistoryView({
                   <CopyButton
                     text={item.publicUrl}
                     label={t("upload.copyUrl")}
+                    ariaLabel={`${t("upload.copyUrl")}: ${item.fileName}`}
                     onCopy={handleCopy}
                     variant="primary"
                   />
@@ -401,7 +424,7 @@ export function HistoryView({
                       variant="secondary"
                       size="icon"
                       onClick={() => void adapter.openExternalUrl(item.publicUrl)}
-                      aria-label={t("upload.openUrl")}
+                      aria-label={`${t("upload.openUrl")}: ${item.fileName}`}
                       title={t("upload.openUrl")}
                     >
                       <ExternalLinkIcon size={14} />
@@ -422,7 +445,7 @@ export function HistoryView({
                       variant="danger"
                       size="icon"
                       onClick={() => setPendingDelete({ slug: item.slug, fileName: item.fileName })}
-                      aria-label={t("history.delete")}
+                      aria-label={`${t("history.delete")}: ${item.fileName}`}
                       title={t("history.delete")}
                     >
                       <TrashIcon size={14} />
@@ -477,6 +500,32 @@ export function HistoryView({
             </ModalActions>
           </>
         )}
+      </Modal>
+      <Modal
+        open={confirmClear}
+        title={t("history.clearTitle")}
+        onClose={() => setConfirmClear(false)}
+      >
+        <p className="text-[15px] text-muted-foreground">
+          {t("history.clearConfirm", { count: history.length })}
+        </p>
+        <ModalActions>
+          <Button variant="ghost" size="sm" onClick={() => setConfirmClear(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={async () => {
+              setConfirmClear(false);
+              await adapter.clearUploadHistory();
+              await onHistoryUpdated();
+              pushToast(t("history.clearedToast"), "success");
+            }}
+          >
+            {t("history.clearLocal")}
+          </Button>
+        </ModalActions>
       </Modal>
     </div>
   );

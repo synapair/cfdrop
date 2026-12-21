@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -259,14 +259,14 @@ describe("web/server API bridge & core service end-to-end", () => {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          accountId: "acc-123",
+          accountId: "0123456789abcdef0123456789abcdef",
           apiToken: "super-secret-cf-token-9999",
           language: "ja",
         }),
       });
       assert.equal(patchRes.status, 200);
       const safeCfg = (await patchRes.json()) as SafeConfigSnapshot & { apiToken?: string };
-      assert.equal(safeCfg.accountId, "acc-123");
+      assert.equal(safeCfg.accountId, "0123456789abcdef0123456789abcdef");
       assert.equal(safeCfg.language, "ja");
       assert.equal(safeCfg.hasCredentials, true);
       assert.equal(safeCfg.apiToken, undefined, "Raw API token must never be returned");
@@ -327,6 +327,87 @@ describe("web/server API bridge & core service end-to-end", () => {
       assert.equal(r2Store.size, 0);
     } finally {
       server.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("settings saved from the UI", () => {
+  it("take effect even when a project .cfdroprc.json defines the same key", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "cfdrop-settings-"));
+    try {
+      const globalConfigPath = join(dir, "global", "config.json");
+      const projectDir = join(dir, "project");
+      const projectPath = join(projectDir, ".cfdroprc.json");
+      await mkdir(projectDir, { recursive: true });
+      await writeFile(projectPath, JSON.stringify({ language: "en", workerName: "team-worker" }));
+
+      const service = new CfDropCoreService({ cwd: projectDir, env: {}, globalConfigPath });
+      const snapshot = await service.updateSettings({ language: "ja" });
+      assert.equal(snapshot.language, "ja");
+      assert.equal((await service.getSafeConfig()).language, "ja");
+
+      // Keys the update did not touch stay as the project defined them.
+      const project = JSON.parse(await readFile(projectPath, "utf8")) as Record<string, unknown>;
+      assert.deepEqual(project, { language: "ja", workerName: "team-worker" });
+      const global = JSON.parse(await readFile(globalConfigPath, "utf8")) as Record<
+        string,
+        unknown
+      >;
+      assert.equal(global.language, "ja");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("local web server hardening", () => {
+  it("rejects foreign Host headers, unknown API routes, and malformed JSON", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "cfdrop-server-"));
+    const service = new CfDropCoreService({
+      cwd: dir,
+      env: {},
+      globalConfigPath: join(dir, "config.json"),
+      historyPath: join(dir, "history.json"),
+    });
+    const server = createWebApiServer({ service, staticDir: join(dir, "nonexistent") });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    const { request } = await import("node:http");
+    const send = (path: string, init: { method?: string; host?: string; body?: string } = {}) =>
+      new Promise<{ status: number; body: string }>((resolve, reject) => {
+        const req = request(
+          {
+            host: "127.0.0.1",
+            port,
+            path,
+            method: init.method ?? "GET",
+            headers: { Host: init.host ?? `127.0.0.1:${port}`, "Content-Type": "application/json" },
+          },
+          (res) => {
+            let body = "";
+            res.on("data", (c) => (body += c));
+            res.on("end", () => resolve({ status: res.statusCode ?? 0, body }));
+          },
+        );
+        req.on("error", reject);
+        req.end(init.body);
+      });
+    try {
+      // DNS rebinding: a foreign name that resolves to 127.0.0.1.
+      const rebound = await send("/api/config", { host: `evil.example:${port}` });
+      assert.equal(rebound.status, 421);
+      assert.equal((await send("/api/config", { host: `localhost:${port}` })).status, 200);
+
+      const unknown = await send("/api/nope");
+      assert.equal(unknown.status, 404);
+      assert.match(unknown.body, /"error"/);
+
+      const bad = await send("/api/config", { method: "PATCH", body: "{bad" });
+      assert.equal(bad.status, 400);
+      assert.match(bad.body, /valid JSON/);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
       await rm(dir, { recursive: true, force: true });
     }
   });

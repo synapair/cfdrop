@@ -3,7 +3,10 @@ import {
   bytesToBase64Url,
   createHttpAdapter,
   detectPreferredLocale,
+  isSafeWebUrl,
+  normalizeCustomDomain,
   normalizeLocale,
+  validateSettingsInput,
 } from "../../shared/index.ts";
 import type {
   AppUploadRequest,
@@ -358,6 +361,9 @@ export function createWebAdapter(apiBase: string = "/api"): CfDropAdapter {
     },
 
     async openExternalUrl(_client, url) {
+      if (!isSafeWebUrl(url)) {
+        throw new Error(`Refusing to open a non-web URL: ${url}`);
+      }
       window.open(url, "_blank", "noopener,noreferrer");
     },
   });
@@ -419,6 +425,8 @@ export function createWebAdapter(apiBase: string = "/api"): CfDropAdapter {
     async updateSettings(patch: SettingsUpdateInput): Promise<SafeConfigSnapshot> {
       const rt = await ensureRuntime();
       if (!rt.hosted) return baseAdapter.updateSettings(patch);
+      const invalid = Object.keys(validateSettingsInput(patch));
+      if (invalid.length > 0) throw new Error(`Invalid settings: ${invalid.join(", ")}.`);
       const cur = readHostedConfig();
       const next: HostedStoredConfig = {
         ...cur,
@@ -442,7 +450,9 @@ export function createWebAdapter(apiBase: string = "/api"): CfDropAdapter {
           ? { defaultCache: patch.defaultCache.trim() }
           : {}),
         ...(patch.defaultTrack !== undefined ? { defaultTrack: patch.defaultTrack } : {}),
-        ...(patch.customDomain !== undefined ? { customDomain: patch.customDomain.trim() } : {}),
+        ...(patch.customDomain !== undefined
+          ? { customDomain: normalizeCustomDomain(patch.customDomain) ?? "" }
+          : {}),
         ...(patch.siteTitle !== undefined && patch.siteTitle.trim() !== ""
           ? { siteTitle: patch.siteTitle.trim() }
           : {}),

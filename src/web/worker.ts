@@ -28,6 +28,7 @@ import {
   normalizeSlug,
   prepareUploadMetadata,
 } from "../shared/index.ts";
+import { BASE_SECURITY_HEADERS, buildContentSecurityPolicy } from "./security.ts";
 import type {
   AppUploadResponse,
   DeployWorkerResponse,
@@ -417,6 +418,29 @@ function streamNdjsonResponse<T>(
   });
 }
 
+/**
+ * Finishes a static asset response: adds security headers to everything, and for HTML pages a
+ * strict CSP plus absolute link-preview URLs. Link preview crawlers need absolute `og:image` /
+ * `og:url`, but the deployment's origin is only known per request, so index.html ships them
+ * root-relative. (wrangler.jsonc runs the Worker first for every request.)
+ */
+export async function withPageHeaders(response: Response, origin: string): Promise<Response> {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(BASE_SECURITY_HEADERS)) headers.set(name, value);
+  const isHtml = (response.headers.get("Content-Type") ?? "").includes("text/html");
+  if (!response.ok || !isHtml) {
+    return new Response(response.body, { status: response.status, headers });
+  }
+  const html = (await response.text()).replace(
+    /(<meta property="og:(?:image|url)" content=")\//g,
+    `$1${origin}/`,
+  );
+  headers.delete("Content-Length");
+  headers.set("Content-Security-Policy", await buildContentSecurityPolicy(html));
+  headers.set("Cache-Control", "no-cache");
+  return new Response(html, { status: response.status, headers });
+}
+
 export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {}) {
   const fetchImpl: typeof fetch =
     options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
@@ -428,7 +452,7 @@ export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {
 
     if (!pathname.startsWith("/api/")) {
       if (env.ASSETS) {
-        return env.ASSETS.fetch(request);
+        return withPageHeaders(await env.ASSETS.fetch(request), url.origin);
       }
       return errorResponse(404, "Static assets binding is not configured.");
     }

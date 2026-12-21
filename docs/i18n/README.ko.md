@@ -7,7 +7,7 @@
 **내 Cloudflare 계정에서 몇 초 만에 파일을 공유하세요.**
 
 CF Drop은 **내** 계정의 Cloudflare Workers, R2, Workers KV에 파일을 업로드하고 공개 링크를 만들어 줍니다.<br />
-외부 서버도, 추가 계정도 필요 없습니다. CLI, 대화형 TUI, 데스크톱 앱, 로컬 웹 UI로 사용할 수 있습니다.
+파일은 내 계정 안에만 저장되고, 로그인도 이미 쓰고 있는 Cloudflare 계정으로 하면 됩니다. CLI, 대화형 TUI, 데스크톱 앱, 로컬 웹 UI로 사용할 수 있습니다.
 
 [![npm](https://img.shields.io/npm/v/cfdrop-cli?color=f47d20&label=npm)](https://www.npmjs.com/package/cfdrop-cli)
 [![CI](https://github.com/synapair/cfdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/synapair/cfdrop/actions/workflows/ci.yml)
@@ -25,13 +25,17 @@ CF Drop은 **내** 계정의 Cloudflare Workers, R2, Workers KV에 파일을 업
 
 ## 특징
 
-- **내 계정 사용(BYOA).** CF Drop은 Cloudflare API로 Worker, R2 버킷, KV 네임스페이스(기본 이름은 모두 `cfdrop`)를 내 계정에 만듭니다. 파일과 자격 증명이 다른 사람의 서버를 거치지 않습니다.
-- **R2 없이도 동작.** R2가 아직 활성화되지 않았다면(예: 결제 수단이 없는 무료 계정) 25 MB 이하 파일은 Workers KV에 저장됩니다. R2를 활성화하면 자동으로 R2로 전환됩니다.
-- **Cloudflare OAuth 내장.** 브라우저(PKCE) 로그인과 SSH 세션, VM, 컨테이너용 기기 코드 로그인을 지원합니다. 토큰은 자동으로 갱신됩니다. CI에서는 권한을 제한한 API 토큰도 쓸 수 있습니다.
-- **링크 제어.** 만료(`1h`, `24h`, `7d` 또는 ISO 8601 날짜), 비밀번호 보호(솔트를 적용한 PBKDF2-SHA256과 서명된 `HttpOnly` 쿠키), `Cache-Control` 프리셋, `ETag` / `304 Not Modified`, `?dl=1` 강제 다운로드.
-- **선택형 접속 추적.** 조회수와 방문 국가를 KV에 기록하며 응답 속도에 영향을 주지 않습니다(`ctx.waitUntil`).
-- **네 가지 사용 방식.** 스크립트용 CLI, 대화형 TUI, macOS, Windows, Linux용 데스크톱 앱, 로컬 웹 UI. 모두 같은 설정과 업로드 기록을 공유합니다.
-- **7개 언어.** 영어(기본), 독일어, 스페인어, 프랑스어, 일본어, 한국어, 중국어 간체를 CLI, 앱, 방문자가 보는 페이지 전체에서 지원합니다.
+파일은 CF Drop이 내 Cloudflare 계정에 만드는 Worker, R2 버킷, KV 네임스페이스(기본 이름은 모두 `cfdrop`)에 저장됩니다. 업로드는 내 컴퓨터에서 Cloudflare API로 바로 전송되므로, 다른 누구도 파일이나 토큰을 맡아 두지 않습니다.
+
+- **아직 R2가 없어도 괜찮습니다.** R2를 활성화하지 않았다면(예: 결제 수단을 등록하지 않은 무료 계정) 25 MB 이하 파일은 Workers KV에 저장됩니다. R2를 활성화하면 이후 업로드는 자동으로 R2를 사용합니다.
+- **링크는 내가 정한 대로.** 만료 시간(`1h`, `24h`, `7d` 또는 ISO 8601 날짜)을 정하거나, 비밀번호를 걸거나, 조회수와 접속 국가를 기록할 수 있습니다.
+
+그 밖에:
+
+- Cloudflare OAuth로 로그인할 수 있습니다. 브라우저(PKCE) 외에 SSH 세션, VM, 컨테이너에서는 디바이스 코드를 사용합니다. CI에서는 권한을 제한한 API 토큰도 쓸 수 있습니다.
+- CLI, 대화형 TUI, 데스크톱 앱(macOS, Windows, Linux), 로컬 웹 UI. 설정과 업로드 기록은 모두 공유됩니다.
+- 영어, 독일어, 스페인어, 프랑스어, 일본어, 한국어, 중국어 간체. 링크를 연 사람이 보는 페이지도 포함됩니다.
+- 기술적인 내용: 솔트를 적용한 PBKDF2-SHA256과 서명된 `HttpOnly` 쿠키, `Cache-Control` 프리셋, `ETag` / `304`, `?dl=1` 강제 다운로드, 응답 이후에 실행되는 접속 기록(`ctx.waitUntil`).
 
 ## 설치
 
@@ -120,7 +124,7 @@ cfdrop config [show | init --global]
 
 ## 데스크톱 앱과 웹 UI
 
-데스크톱 앱은 Electron으로 만들어졌으며 CLI와 같은 TypeScript 코어를 사용하므로 항상 CLI와 똑같이 동작합니다.
+데스크톱 앱은 Electron으로 만들어졌으며 CLI와 같은 TypeScript 코어를 사용합니다. 어느 쪽에서 업로드해도 동작은 같습니다.
 
 | 플랫폼 | 세부 사항 |
 | :--- | :--- |
@@ -204,6 +208,10 @@ npm run build:all     # Worker 번들, CLI/SDK, 웹 UI, 데스크톱 앱 빌드
 ## 보안
 
 취약점은 공개 이슈에 올리지 마세요. 비공개로 제보하는 방법은 [`SECURITY.md`](../../SECURITY.md)에 있습니다.
+
+## 제작자
+
+CF Drop은 [Synapair](https://synapair.com)가 만들었습니다.
 
 ## 라이선스
 

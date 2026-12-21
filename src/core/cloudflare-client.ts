@@ -294,7 +294,7 @@ export class CloudflareClient {
             };
 
     return {
-      // Workers + KV are sufficient because cfdrop seamlessly falls back to KV (<= 25 MB) when R2 is not enabled.
+      // Workers + KV are enough: without R2, cfdrop stores files up to 25 MB in KV.
       ok: workers.ok && kv.ok && (r2.ok || Boolean(r2.notEnabled)),
       workers,
       kv,

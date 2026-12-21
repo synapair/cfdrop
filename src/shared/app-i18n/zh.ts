@@ -2,10 +2,12 @@ import type { AppMessages } from "./en.ts";
 
 export const zh: AppMessages = {
   "app.name": "CF Drop",
-  "app.tagline": "BYOA Cloudflare 静态文件托管",
+  "app.tagline": "用您自己的 Cloudflare 账户分享文件",
   "nav.upload": "上传",
   "nav.history": "历史与文件",
   "nav.settings": "账户与设置",
+  "nav.historyShort": "文件",
+  "nav.settingsShort": "设置",
   "nav.ariaLabel": "主导航",
   "nav.platformDesktop": "桌面应用",
   "nav.platformWeb": "Web 应用",
@@ -30,11 +32,11 @@ export const zh: AppMessages = {
   "auth.selectAccount": "选择账户",
 
   "openWith.badge": "从文件管理器打开",
-  "openWith.bannerSingle": "已接收来自“打开方式”的 \"{fileName}\"，可立即上传。",
+  "openWith.bannerSingle": '已接收来自“打开方式”的 "{fileName}"，可立即上传。',
   "openWith.bannerMulti": "已通过“打开方式”接收 {count} 个文件并加入队列。",
 
   "upload.title": "上传并分享",
-  "upload.subtitle": "直接将静态文件部署到您自己的 Cloudflare Workers、R2 与 KV 边缘节点。",
+  "upload.subtitle": "通过链接分享文件，文件托管在您自己的 Cloudflare 账户中。",
   "upload.dropTitle": "拖拽文件到此处或点击选择",
   "upload.dropOverlay": "松开以添加文件",
   "upload.dropHint": "R2 最大 300 MB · Workers KV 最大 25 MB · 支持剪贴板粘贴",
@@ -48,7 +50,7 @@ export const zh: AppMessages = {
   "upload.submitMulti": "上传 {count} 个文件",
   "upload.uploading": "正在上传到 Cloudflare...",
   "upload.successTitle": "上传完成",
-  "upload.successDesc": "您的文件已在 Cloudflare 边缘节点上线。",
+  "upload.successDesc": "链接已准备好，发给对方就可以了。",
   "upload.fallbackNotice": "未启用 R2，已保存至 Workers KV（<= 25 MB）。",
   "upload.copyUrl": "复制链接",
   "upload.copyMarkdown": "Markdown",
@@ -76,7 +78,7 @@ export const zh: AppMessages = {
   "field.slug.placeholder": "例如: docs/q4-report.pdf",
   "field.slug.multiHint": "上传多个文件时，自定义 Slug 将作为目录前缀。",
   "field.slug.preview": "公开链接预览",
-  "field.slug.invalid": "不能包含 \"..\"、反斜杠、空格、?、# 或 %。",
+  "field.slug.invalid": '不能包含 ".."、反斜杠、空格、?、# 或 %。',
 
   "field.cache.label": "缓存控制",
   "field.cache.presetNoStore": "不缓存",
@@ -121,7 +123,7 @@ export const zh: AppMessages = {
   "progress.complete": "完成",
 
   "history.title": "历史与已托管文件",
-  "history.subtitle": "查看最近上传、复制公开链接、查看边缘访问统计或删除文件。",
+  "history.subtitle": "查看最近上传、复制分享链接、查看访问次数或删除已托管的文件。",
   "history.tabRecent": "最近上传",
   "history.tabRemote": "Cloudflare 托管",
   "history.filterAll": "全部",
@@ -143,8 +145,8 @@ export const zh: AppMessages = {
   "history.stats": "统计",
   "history.delete": "删除",
   "history.deleteTitle": "删除文件",
-  "history.deleteConfirm": "确定从 Cloudflare 删除 \"{fileName}\" ({slug}) 吗？",
-  "history.deletedToast": "已删除 \"{slug}\"",
+  "history.deleteConfirm": '确定从 Cloudflare 删除 "{fileName}" ({slug}) 吗？',
+  "history.deletedToast": '已删除 "{slug}"',
   "history.statsTitle": "访问统计 — {slug}",
   "history.statsTotalViews": "总访问量",
   "history.statsLastAccess": "最后访问",
@@ -153,9 +155,10 @@ export const zh: AppMessages = {
   "history.statsEmpty": "此文件暂无访问记录。",
 
   "settings.title": "账户与设置",
-  "settings.subtitle": "管理 BYOA 认证、默认 Cloudflare 资源和界面偏好。",
+  "settings.subtitle": "管理 Cloudflare 登录、文件存储位置和显示偏好。",
   "settings.authSection": "Cloudflare 认证",
-  "settings.oauthSectionDesc": "使用 Cloudflare OAuth 2.0 登录，凭据仅以 0600 权限保存在本地设备。",
+  "settings.oauthSectionDesc":
+    "直接使用 Cloudflare OAuth 2.0 登录。令牌仅保存在本设备上、只有您的用户账户可读取的文件中。",
   "settings.tokenFallbackTitle": "静态 API 令牌（可选 / CI）",
   "settings.accountIdLabel": "账户 ID",
   "settings.apiTokenLabel": "API 令牌（可选）",
@@ -196,7 +199,7 @@ export const zh: AppMessages = {
   "common.cancel": "取消",
   "common.close": "关闭",
   "common.loading": "加载中...",
-  "common.error": "发生错误",
+  "auth.deviceFailed": "登录未能完成，请再试一次。",
 
   // Quick share (right-click) & OS integration
   "share.windowTitle": "使用 CF Drop 分享",
@@ -219,4 +222,27 @@ export const zh: AppMessages = {
   "share.notifyFailedBody": "{count} 个文件上传失败。请打开 CF Drop 查看详情。",
   "integration.share": "使用 CF Drop 分享",
   "integration.open": "在 CF Drop 中打开",
+  "nav.skipToContent": "跳到主要内容",
+  "upload.emptyFile": "空文件",
+  "upload.signInHint": "请先登录 Cloudflare 再上传。",
+  "history.filterLabel": "筛选文件",
+  "history.searchLabel": "搜索文件",
+  "history.noMatches": "没有符合搜索或筛选条件的文件。",
+  "history.clearFilters": "清除搜索和筛选",
+  "history.remoteSignedOut": "登录 Cloudflare 后即可查看 Worker 上托管的文件。",
+  "history.goToSettings": "前往登录",
+  "history.clearTitle": "清除上传历史？",
+  "history.clearConfirm":
+    "将从本设备的历史记录中删除 {count} 条记录。已托管的文件仍在线，链接依然有效。此操作无法撤销。",
+  "history.clearedToast": "已清除上传历史",
+  "settings.accountIdInvalid":
+    "账户 ID 为 32 位，由 0-9 和 a-f 组成（可在 Cloudflare 控制台的网址中找到）。",
+  "settings.r2BucketInvalid": "请使用 3-63 个小写字母、数字或连字符。",
+  "settings.customDomainInvalid":
+    "请输入 files.example.com 或 https://files.example.com 这样的域名，不要包含路径。",
+  "settings.languageInvalid": "请从列表中选择一种语言。",
+  "settings.oauthSectionDescHosted":
+    "直接使用 Cloudflare OAuth 2.0 登录。令牌保存在此浏览器的存储中，在共用电脑上使用后请退出登录。",
+  "footer.madeBy": "开发者：",
+  "footer.sourceCode": "源代码",
 };

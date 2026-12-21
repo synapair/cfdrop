@@ -39,9 +39,12 @@ final class QuickActionHandler: NSObject, NSExtensionRequestHandling {
     var urls: [(Int, URL)] = []
 
     for (index, provider) in providers.enumerated() {
-      guard provider.hasItemConformingToTypeIdentifier("public.file-url") else { continue }
+      // Finder registers each file under its own type (public.png, public.folder, ...) and
+      // returns its file URL for that type; some hosts use public.file-url instead.
+      let types = provider.registeredTypeIdentifiers
+      guard let type = types.first(where: { $0 == "public.file-url" }) ?? types.first else { continue }
       group.enter()
-      provider.loadItem(forTypeIdentifier: "public.file-url", options: nil) { item, _ in
+      provider.loadItem(forTypeIdentifier: type, options: nil) { item, _ in
         defer { group.leave() }
         guard let url = Self.fileURL(from: item) else { return }
         lock.lock()
@@ -54,7 +57,7 @@ final class QuickActionHandler: NSObject, NSExtensionRequestHandling {
     group.notify(queue: .main) { done(urls.sorted { $0.0 < $1.0 }.map { $0.1 }) }
   }
 
-  /// Finder hands file URLs over as `URL`, `NSURL`, or their data representation.
+  /// The item is the file URL itself, or its data representation.
   private static func fileURL(from item: NSSecureCoding?) -> URL? {
     var url: URL?
     if let value = item as? URL {

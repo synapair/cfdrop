@@ -2,10 +2,12 @@ import type { AppMessages } from "./en.ts";
 
 export const de: AppMessages = {
   "app.name": "CF Drop",
-  "app.tagline": "BYOA Cloudflare Statisches Datei-Hosting",
+  "app.tagline": "Dateien teilen über dein eigenes Cloudflare-Konto",
   "nav.upload": "Hochladen",
   "nav.history": "Verlauf & Dateien",
   "nav.settings": "Konto & Einstellungen",
+  "nav.historyShort": "Dateien",
+  "nav.settingsShort": "Einstellungen",
   "nav.ariaLabel": "Hauptnavigation",
   "nav.platformDesktop": "Desktop-App",
   "nav.platformWeb": "Web-App",
@@ -25,16 +27,18 @@ export const de: AppMessages = {
   "auth.deviceCopyCode": "Code kopieren",
   "auth.deviceWaiting": "Warte auf Freigabe im Browser...",
   "auth.connectPromptTitle": "Cloudflare-Konto verbinden",
-  "auth.connectPromptDesc": "Melde dich bei Cloudflare an oder gib ein API-Token ein, um Dateien hochzuladen.",
+  "auth.connectPromptDesc":
+    "Melde dich bei Cloudflare an oder gib ein API-Token ein, um Dateien hochzuladen.",
   "auth.accountLabel": "Cloudflare-Konto",
   "auth.selectAccount": "Konto auswählen",
 
   "openWith.badge": "Aus Dateimanager geöffnet",
-  "openWith.bannerSingle": "\"{fileName}\" wurde per „Öffnen mit“ übergeben und ist bereit zum Hochladen.",
+  "openWith.bannerSingle":
+    '"{fileName}" wurde per „Öffnen mit“ übergeben und ist bereit zum Hochladen.',
   "openWith.bannerMulti": "{count} Dateien per „Öffnen mit“ erhalten und vorgemerkt.",
 
   "upload.title": "Hochladen & Teilen",
-  "upload.subtitle": "Statische Dateien direkt über eigene Cloudflare Workers, R2 und KV ausliefern.",
+  "upload.subtitle": "Dateien per Link teilen, gehostet in deinem eigenen Cloudflare-Konto.",
   "upload.dropTitle": "Dateien hier ablegen oder zum Auswählen klicken",
   "upload.dropOverlay": "Dateien zum Hinzufügen ablegen",
   "upload.dropHint": "Bis 300 MB (R2) · 25 MB (Workers KV) · Einfügen aus Zwischenablage",
@@ -48,7 +52,7 @@ export const de: AppMessages = {
   "upload.submitMulti": "{count} Dateien hochladen",
   "upload.uploading": "Wird zu Cloudflare hochgeladen...",
   "upload.successTitle": "Upload abgeschlossen",
-  "upload.successDesc": "Deine Datei ist jetzt über Cloudflare Edge erreichbar.",
+  "upload.successDesc": "Der Link ist bereit – jetzt nur noch verschicken.",
   "upload.fallbackNotice": "R2 nicht aktiviert — in Workers KV gespeichert (<= 25 MB).",
   "upload.copyUrl": "URL kopieren",
   "upload.copyMarkdown": "Markdown",
@@ -61,7 +65,8 @@ export const de: AppMessages = {
   "section.security": "Sicherheit & Statistik",
 
   "field.worker.label": "Ziel-Worker",
-  "field.worker.hint": "Wähle einen vorhandenen Worker oder gib einen neuen Namen für automatisches Deployment ein.",
+  "field.worker.hint":
+    "Wähle einen vorhandenen Worker oder gib einen neuen Namen für automatisches Deployment ein.",
   "field.worker.placeholder": "z. B. cfdrop",
   "field.worker.refresh": "Aktualisieren",
   "field.worker.customOption": "Neuer Worker-Name...",
@@ -74,9 +79,10 @@ export const de: AppMessages = {
   "field.slug.modeCustom": "Benutzerdefiniert",
   "field.slug.regenerate": "Neue ID",
   "field.slug.placeholder": "z. B. docs/bericht.pdf",
-  "field.slug.multiHint": "Bei mehreren Dateien wird der benutzerdefinierte Slug als Ordner-Präfix verwendet.",
+  "field.slug.multiHint":
+    "Bei mehreren Dateien wird der benutzerdefinierte Slug als Ordner-Präfix verwendet.",
   "field.slug.preview": "URL-Vorschau",
-  "field.slug.invalid": "Kein \"..\", Backslash, Leerzeichen, ?, # oder % erlaubt.",
+  "field.slug.invalid": 'Kein "..", Backslash, Leerzeichen, ?, # oder % erlaubt.',
 
   "field.cache.label": "Cache-Steuerung",
   "field.cache.presetNoStore": "Kein Cache",
@@ -121,7 +127,8 @@ export const de: AppMessages = {
   "progress.complete": "Abgeschlossen",
 
   "history.title": "Verlauf & gehostete Dateien",
-  "history.subtitle": "Letzte Uploads prüfen, Links kopieren, Zugriffe analysieren oder Dateien löschen.",
+  "history.subtitle":
+    "Letzte Uploads ansehen, Links kopieren, Aufrufe prüfen oder gehostete Dateien löschen.",
   "history.tabRecent": "Letzte Uploads",
   "history.tabRemote": "Auf Cloudflare gehostet",
   "history.filterAll": "Alle",
@@ -143,8 +150,8 @@ export const de: AppMessages = {
   "history.stats": "Statistik",
   "history.delete": "Löschen",
   "history.deleteTitle": "Datei löschen",
-  "history.deleteConfirm": "\"{fileName}\" ({slug}) wirklich aus Cloudflare löschen?",
-  "history.deletedToast": "\"{slug}\" gelöscht",
+  "history.deleteConfirm": '"{fileName}" ({slug}) wirklich aus Cloudflare löschen?',
+  "history.deletedToast": '"{slug}" gelöscht',
   "history.statsTitle": "Zugriffsstatistik — {slug}",
   "history.statsTotalViews": "Aufrufe gesamt",
   "history.statsLastAccess": "Letzter Zugriff",
@@ -153,9 +160,10 @@ export const de: AppMessages = {
   "history.statsEmpty": "Für diese Datei wurden noch keine Zugriffe erfasst.",
 
   "settings.title": "Konto & Einstellungen",
-  "settings.subtitle": "BYOA-Authentifizierung, Standard-Ressourcen und Darstellung verwalten.",
+  "settings.subtitle": "Cloudflare-Anmeldung, Speicherort der Dateien und Darstellung verwalten.",
   "settings.authSection": "Cloudflare-Authentifizierung",
-  "settings.oauthSectionDesc": "Mit Cloudflare OAuth 2.0 anmelden. Zugangsdaten bleiben auf diesem Gerät.",
+  "settings.oauthSectionDesc":
+    "Direkt mit Cloudflare OAuth 2.0 anmelden. Tokens werden nur auf diesem Gerät gespeichert, in einer Datei, die nur dein Benutzerkonto lesen kann.",
   "settings.tokenFallbackTitle": "Statisches API-Token (Optional / CI)",
   "settings.accountIdLabel": "Konto-ID",
   "settings.apiTokenLabel": "API-Token (Optional)",
@@ -174,7 +182,8 @@ export const de: AppMessages = {
   "settings.savedToast": "Einstellungen gespeichert",
   "settings.testConnection": "Verbindung testen",
   "settings.deployGateway": "Worker bereitstellen / aktualisieren",
-  "settings.rotateSecretLabel": "AUTH_SECRET rotieren (bestehende Passwort-Cookies ungültig machen)",
+  "settings.rotateSecretLabel":
+    "AUTH_SECRET rotieren (bestehende Passwort-Cookies ungültig machen)",
   "settings.enableR2Link": "R2 im Dashboard aktivieren",
   "settings.deploySuccess": "Worker bereitgestellt: {url}",
   "settings.diagWorkers": "Workers",
@@ -196,7 +205,7 @@ export const de: AppMessages = {
   "common.cancel": "Abbrechen",
   "common.close": "Schließen",
   "common.loading": "Laden...",
-  "common.error": "Ein Fehler ist aufgetreten",
+  "auth.deviceFailed": "Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.",
 
   // Quick share (right-click) & OS integration
   "share.windowTitle": "Mit CF Drop teilen",
@@ -214,9 +223,35 @@ export const de: AppMessages = {
   "share.copyAll": "Alle Links kopieren",
   "share.notifyDoneTitle": "Link kopiert",
   "share.notifyDoneBody": "{fileName} ist online. Der Link liegt in der Zwischenablage.",
-  "share.notifyDoneMultiBody": "{count} Dateien sind online. Die Links liegen in der Zwischenablage.",
+  "share.notifyDoneMultiBody":
+    "{count} Dateien sind online. Die Links liegen in der Zwischenablage.",
   "share.notifyFailedTitle": "Hochladen fehlgeschlagen",
-  "share.notifyFailedBody": "{count} Datei(en) konnten nicht hochgeladen werden. Details finden Sie in CF Drop.",
+  "share.notifyFailedBody":
+    "{count} Datei(en) konnten nicht hochgeladen werden. Details finden Sie in CF Drop.",
   "integration.share": "Mit CF Drop teilen",
   "integration.open": "In CF Drop öffnen",
+  "nav.skipToContent": "Zum Inhalt springen",
+  "upload.emptyFile": "Leere Datei",
+  "upload.signInHint": "Melde dich bei Cloudflare an, um hochzuladen.",
+  "history.filterLabel": "Dateien filtern",
+  "history.searchLabel": "Dateien durchsuchen",
+  "history.noMatches": "Keine Dateien passen zu Suche oder Filter.",
+  "history.clearFilters": "Suche und Filter zurücksetzen",
+  "history.remoteSignedOut":
+    "Melde dich bei Cloudflare an, um die Dateien auf deinem Worker zu sehen.",
+  "history.goToSettings": "Zur Anmeldung",
+  "history.clearTitle": "Upload-Verlauf löschen?",
+  "history.clearConfirm":
+    "Damit werden {count} Einträge aus dem Verlauf dieses Geräts entfernt. Gehostete Dateien bleiben online und ihre Links funktionieren weiter. Dies kann nicht rückgängig gemacht werden.",
+  "history.clearedToast": "Upload-Verlauf gelöscht",
+  "settings.accountIdInvalid":
+    "Eine Konto-ID hat 32 Zeichen aus 0-9 und a-f (zu finden in der URL des Cloudflare-Dashboards).",
+  "settings.r2BucketInvalid": "3-63 Kleinbuchstaben, Ziffern und Bindestriche verwenden.",
+  "settings.customDomainInvalid":
+    "Gib eine Domain wie files.example.com oder https://files.example.com ohne Pfad ein.",
+  "settings.languageInvalid": "Wähle eine der aufgeführten Sprachen.",
+  "settings.oauthSectionDescHosted":
+    "Direkt mit Cloudflare OAuth 2.0 anmelden. Tokens werden im Speicher dieses Browsers abgelegt – melde dich an gemeinsam genutzten Computern ab.",
+  "footer.madeBy": "Entwickelt von",
+  "footer.sourceCode": "Quellcode",
 };

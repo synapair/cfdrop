@@ -2,12 +2,12 @@
 
 ## Naming Convention
 
-CF Drop maintains a strict two-form naming model across all modules and package manifests:
+CF Drop has two names:
 
 - **Display Name** (`APP_DISPLAY_NAME`): **`CF Drop`** — used in window titles, HTML pages, UI headers, macOS bundle (`CF Drop.app`), Linux `.desktop` `Name=CF Drop`, Windows Explorer menu, and package display names.
 - **Embedded / Technical Identifier** (`APP_NAME`): **`cfdrop`** — used for the npm package, CLI binary, default Cloudflare Worker name, default R2 bucket name, default Workers KV namespace title, `/_health` service field, auth cookie (`cfdrop_auth`), and config directories (`~/.config/cfdrop/`).
 
-All canonical defaults live in a single source of truth: [`src/shared/constants.ts`](../src/shared/constants.ts).
+Both, and the other defaults, are defined once in [`src/shared/constants.ts`](../src/shared/constants.ts).
 
 ## High-Level System Flow
 
@@ -44,11 +44,11 @@ flowchart LR
 
 | Layer | Directory | Responsibility |
 | :--- | :--- | :--- |
-| **Shared** | `src/shared/` | Pure, runtime-agnostic constants (`constants.ts`), types (`FileMetadata`, `TrackerSummary`), Web Crypto PBKDF2 helpers (`crypto.ts`), MIME & category detection (`mime.ts`), duration/cache parsers (`parse.ts`), locale negotiation (`i18n.ts`), `CfDropAdapter` contract, and shared HTTP+NDJSON client (`http-adapter.ts`). |
-| **Edge Worker** | `src/worker/` | Modular Cloudflare Worker split into `index.ts` (routing, `ETag`/`304`, `?dl=1`, R2/KV delivery), `auth.ts` (HMAC-SHA256 `cfdrop_auth` cookies), `tracker.ts` (non-blocking KV analytics), `pages.ts` (CSP-hardened adaptive dark/light HTML UI), `types.ts`, and `i18n/{en,ja,zh,ko,es,fr,de,index}.ts`. Bundled via `scripts/build-worker.mjs` into a pure-ASCII ES module (`src/core/generated/worker-bundle.ts`). |
-| **Core SDK** | `src/core/` | Platform-agnostic orchestration (`uploadFile`, `deployGateway`, `listFiles`, `getFileStats`, `deleteFile`, `CloudflareClient` with KV cursor pagination, `oauth.ts`, `config.ts`, `history.ts`, `service.ts`). |
-| **CLI / TUI** | `src/cli/` | Thin presentation layer split into `commands/` (direct subcommands), `interactive/` (TUI dashboard & wizards), `ui/` (`style.ts`, `render.ts`, `prompts.ts`), and 7-language `i18n/` catalogs. |
-| **Shared UI** | `src/ui/` | Unified React 19 + Tailwind CSS v4 UI (`CfDropApp.tsx`). Small, single-purpose primitives in `components/ui/` (`Button`, `Badge`, `Card`, `Field`/`Input`/`Select`, `SegmentedControl`, `Switch`, `Modal`, `Banner`, `EmptyState`, `PageHeader`, `Kbd`, `Spinner`, `StatusDot`), feature components (`TopBar`, `Dropzone`, `UploadOptionsForm`, `UploadResultCard`, `FileVisual`, `CopyButton`, `DeviceLoginModal`, `StatsModal`, `Icons`), views (`UploadView`, `HistoryView`, `SettingsView`), helpers in `lib/` (`cn()` class merger, platform-aware shortcut labels), and one stylesheet (`styles/index.css`) holding the design tokens. |
+| **Shared** | `src/shared/` | Code that runs anywhere (Node.js, browsers, Workers): constants (`constants.ts`), types (`FileMetadata`, `TrackerSummary`), Web Crypto PBKDF2 helpers (`crypto.ts`), MIME & category detection (`mime.ts`), duration/cache parsers (`parse.ts`), locale negotiation (`i18n.ts`), `CfDropAdapter` contract, and shared HTTP+NDJSON client (`http-adapter.ts`). |
+| **Edge Worker** | `src/worker/` | The Cloudflare Worker, split into `index.ts` (routing, `ETag`/`304`, `?dl=1`, R2/KV delivery), `auth.ts` (HMAC-SHA256 `cfdrop_auth` cookies), `tracker.ts` (non-blocking KV analytics), `pages.ts` (HTML pages with a CSP and light/dark themes), `types.ts`, and `i18n/{en,ja,zh,ko,es,fr,de,index}.ts`. Bundled via `scripts/build-worker.mjs` into a pure-ASCII ES module (`src/core/generated/worker-bundle.ts`). |
+| **Core SDK** | `src/core/` | Upload, deploy, and file management used by every front end (`uploadFile`, `deployGateway`, `listFiles`, `getFileStats`, `deleteFile`, `CloudflareClient` with KV cursor pagination, `oauth.ts`, `config.ts`, `history.ts`, `service.ts`). |
+| **CLI / TUI** | `src/cli/` | Terminal front end, split into `commands/` (direct subcommands), `interactive/` (TUI dashboard & wizards), `ui/` (`style.ts`, `render.ts`, `prompts.ts`), and 7-language `i18n/` catalogs. |
+| **Shared UI** | `src/ui/` | The React 19 + Tailwind CSS v4 UI shared by the desktop app and the web UI (`CfDropApp.tsx`). Small, single-purpose primitives in `components/ui/` (`Button`, `Badge`, `Card`, `Field`/`Input`/`Select`, `SegmentedControl`, `Switch`, `Modal`, `Banner`, `EmptyState`, `PageHeader`, `Kbd`, `Spinner`, `StatusDot`), feature components (`TopBar`, `Dropzone`, `UploadOptionsForm`, `UploadResultCard`, `FileVisual`, `CopyButton`, `DeviceLoginModal`, `StatsModal`, `Icons`), views (`UploadView`, `HistoryView`, `SettingsView`), helpers in `lib/` (`cn()` class merger, platform-aware shortcut labels), and one stylesheet (`styles/index.css`) holding the design tokens. |
 | **Desktop App** | `src/app/` | Electron app. The main process (`electron/`) runs `src/core` directly and exposes it to the renderer over typed IPC (`ipc-contract.ts` -> `ipc.ts`, through a sandboxed `preload.ts`). The renderer (`src/`) is `@cfdrop/ui` with a `CfDropAdapter` built on that bridge (`desktop-adapter.ts`). Packaged with electron-builder (`electron-builder.yml`). Shares `~/.config/cfdrop/` with the CLI. |
 | **Web UI** | `src/web/` | Localhost Web UI server (`server/index.ts` over `node:http` with same-origin CSRF protection) and Vite client sharing `@cfdrop/ui` and `src/core/`. |
 
@@ -82,14 +82,14 @@ The Desktop and Web UI share one React package (`src/ui/`) styled with Tailwind 
 
 ## Internationalization (i18n) Isolation Rule
 
-All non-English translations live strictly inside `*i18n*` paths:
+All non-English text lives in `*i18n*` paths:
 
 - `src/shared/app-i18n/` (Desktop & Web UI catalogs)
 - `src/cli/i18n/` (CLI & TUI catalogs)
 - `src/worker/i18n/` (Cloudflare Worker edge HTML catalogs)
 - `docs/i18n/` (Localized READMEs)
 
-`npm run verify` (`scripts/verify-repo.mjs`) enforces that zero Japanese or CJK characters appear anywhere outside `*i18n*` paths—including generated Worker bundles (`esbuild` `charset: "ascii"`).
+`npm run verify` (`scripts/verify-repo.mjs`) fails if a Japanese or CJK character appears outside those paths, including in the generated Worker bundle (built with `esbuild` `charset: "ascii"`).
 
 ## Storage Schema
 
@@ -101,19 +101,19 @@ All non-English translations live strictly inside `*i18n*` paths:
 | Key Pattern | Value | Notes |
 | :--- | :--- | :--- |
 | `meta:<slug>` | JSON `FileMetadata` | Contains `storage` (`"r2"` or `"kv"`), `r2Key`, optional `kvBlobKey`, `fileName`, `contentType`, `size`, `cacheControl`, optional `expiresAt`, optional `passwordHash`, `trackingEnabled`. |
-| `blob:<slug>` | Binary payload (`Uint8Array`) | Automatic KV fallback when R2 is not enabled on the user's account (`<= 25 MiB`). Coexists seamlessly with R2-backed files. |
+| `blob:<slug>` | Binary payload (`Uint8Array`) | Used instead of R2 when R2 is not enabled on the user's account (`<= 25 MiB`). R2 and KV files can sit side by side; `meta.storage` says where each one is. |
 | `track:event:<slug>:<ts>-<rand>` | JSON `TrackerEvent` | Per-hit event log with 30-day KV `expirationTtl` (cleaned up explicitly on `deleteFile`). |
 | `track:summary:<slug>` | JSON `TrackerSummary` | Aggregated view count, country histogram, and latest 20 accesses. |
 
 ## Security Model
 
-- **Zero External Servers**: Files, passwords, API tokens, and OAuth tokens are never routed through any third-party backend.
+- **No servers in between**: Files, passwords, API tokens, and OAuth tokens go only to the Cloudflare API and the user's own Worker.
 - **Local Secret Isolation**:
   - OAuth access & refresh tokens are persisted exclusively in `~/.config/cfdrop/oauth-tokens.json` (`chmod 0600`), separate from project `.cfdroprc.json`.
   - When `authMode === "oauth"`, saving config never writes transient OAuth access tokens into project config files.
 - **Local Server Hardening**:
   - The desktop app opens no local server port. Its renderer runs with `contextIsolation`, `sandbox`, no Node.js integration, and a strict Content Security Policy; it can only reach the main process through the whitelisted IPC methods in `src/app/electron/ipc-contract.ts`, which also check that the caller is the app's own page. Navigation away from the app and every permission request are blocked.
-  - The Local Web UI API server (`src/web/server/index.ts`) binds to `127.0.0.1` by default and rejects cross-site `Sec-Fetch-Site` or non-local `Origin` requests with `403 Forbidden` to prevent browser CSRF attacks.
+  - The Local Web UI API server (`src/web/server/index.ts`) binds to `127.0.0.1` by default and rejects cross-site `Sec-Fetch-Site` or non-local `Origin` requests with `403 Forbidden` (CSRF). Requests whose `Host` is not localhost or the listen address get `421`, which blocks DNS rebinding. Its pages carry a CSP and `X-Frame-Options: DENY`.
 - **Password Protection**:
   - Passwords are hashed client-side using **PBKDF2-SHA256** (`100,000` iterations, 16-byte random salt per file) before being written to KV. Plaintext passwords are never stored.
   - Verified sessions receive an **HMAC-SHA256** signed token using the Worker's `AUTH_SECRET` (`secret_text` binding), set as `cfdrop_auth` (`HttpOnly; SameSite=Lax; Path=/<slug>`, plus `Secure` on HTTPS; legacy `cf_drop_auth` cookies remain accepted).
@@ -121,3 +121,4 @@ All non-English translations live strictly inside `*i18n*` paths:
   - Password-protected responses **always** enforce `Cache-Control: private, no-store`, `Pragma: no-cache`, and `Vary: Cookie`.
 - **HTML Hardening**:
   - Worker auth/status pages escape all dynamic values and send `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`.
+  - Uploaded files that a browser could run (HTML, SVG, XML, or no content type) are served with `Content-Security-Policy: sandbox`, so their scripts cannot act on the Worker's origin.

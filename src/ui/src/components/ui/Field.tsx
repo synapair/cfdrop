@@ -14,10 +14,12 @@ export function FieldLabelRow({ children }: { children: React.ReactNode }) {
 /** Renders a <label> when `htmlFor` is given, otherwise a plain <span>. */
 export function Label({
   htmlFor,
+  id,
   className,
   children,
 }: {
   htmlFor?: string;
+  id?: string;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -26,20 +28,38 @@ export function Label({
     className,
   );
   return htmlFor ? (
-    <label htmlFor={htmlFor} className={classes}>
+    <label htmlFor={htmlFor} id={id} className={classes}>
       {children}
     </label>
   ) : (
-    <span className={classes}>{children}</span>
+    <span id={id} className={classes}>
+      {children}
+    </span>
   );
 }
 
-export function Hint({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <p className={cn("m-0 text-xs/normal text-faint-foreground", className)}>{children}</p>;
+export function Hint({
+  id,
+  className,
+  children,
+}: {
+  id?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <p id={id} className={cn("m-0 text-xs/normal text-faint-foreground", className)}>
+      {children}
+    </p>
+  );
 }
 
-export function ErrorText({ children }: { children: React.ReactNode }) {
-  return <p className="m-0 text-xs font-medium text-danger">{children}</p>;
+export function ErrorText({ id, children }: { id?: string; children: React.ReactNode }) {
+  return (
+    <p id={id} className="m-0 text-xs font-medium text-danger">
+      {children}
+    </p>
+  );
 }
 
 /** Small uppercase heading that starts a group of form fields. */
@@ -74,7 +94,8 @@ const CONTROL =
   "h-10 w-full min-w-0 rounded-[10px] border border-input bg-surface px-3 text-sm text-foreground " +
   "transition-[border-color,box-shadow] placeholder:text-faint-foreground " +
   "hover:border-border-strong focus:border-brand focus:ring-3 focus:ring-brand-soft focus:outline-none " +
-  "disabled:cursor-not-allowed disabled:opacity-60";
+  "disabled:cursor-not-allowed disabled:opacity-60 " +
+  "aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus:ring-danger-soft";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   /** Use the monospace font (for identifiers, slugs, tokens). */

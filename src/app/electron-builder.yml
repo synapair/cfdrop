@@ -2,7 +2,7 @@
 # Reference: https://www.electron.build/configuration
 appId: dev.cfdrop.app
 productName: CF Drop
-copyright: Copyright (c) CF Drop contributors
+copyright: Copyright (c) 2026 Synapair
 
 directories:
   buildResources: build
@@ -72,7 +72,7 @@ linux:
   # Not "cfdrop", so it never collides with the CLI installed by the .deb/.rpm CLI packages.
   executableName: cfdrop-app
   category: Utility
-  maintainer: CF Drop contributors
+  maintainer: Synapair
   synopsis: Share files from your own Cloudflare account
   target:
     - target: AppImage

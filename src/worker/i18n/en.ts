@@ -4,9 +4,8 @@
  */
 
 export const en = {
-  statusActiveBadge: "Edge Delivery Active",
-  rootDesc:
-    "BYOA static file delivery worker is running on Cloudflare Edge. Open a shared file URL directly to access it.",
+  statusActiveBadge: "Up and running",
+  rootDesc: "This address hosts files shared with CF Drop. To open one, use the link someone sent you.",
   notFoundTitle: "404 Not Found",
   notFoundDesc: "The requested file does not exist or has been deleted.",
   missingBodyDesc: "The file payload could not be found in storage.",
@@ -22,6 +21,7 @@ export const en = {
   authSubmit: "Unlock File",
   authWrongPassword: "Incorrect password. Please try again.",
   poweredBy: "Powered by CF Drop",
+  madeBy: "Made by",
 } as const;
 
 export type WorkerMessageKey = keyof typeof en;

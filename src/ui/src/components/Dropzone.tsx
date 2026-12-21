@@ -84,7 +84,7 @@ export function Dropzone({
       <div
         data-dragging={dragging}
         className={
-          "group/drop relative rounded-2xl border-[1.5px] border-dashed border-border-strong bg-muted px-6 pt-11 pb-9 text-center transition-colors " +
+          "group/drop relative rounded-2xl border-[1.5px] border-dashed border-border-strong bg-muted px-4 pt-8 pb-7 text-center transition-colors sm:px-6 sm:pt-11 sm:pb-9 " +
           "hover:border-brand hover:bg-brand-soft data-[dragging=true]:border-brand data-[dragging=true]:bg-brand-soft " +
           "focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand-soft focus-visible:outline-none"
         }
@@ -169,6 +169,7 @@ export function Dropzone({
                     <span>·</span>
                     <Badge mono>{item.contentType.split(";")[0]}</Badge>
                     {item.openedFromOs && <Badge tone="accent">{t("openWith.badge")}</Badge>}
+                    {item.size === 0 && <Badge tone="warning">{t("upload.emptyFile")}</Badge>}
                   </div>
                 </div>
                 <Button
@@ -176,7 +177,7 @@ export function Dropzone({
                   size="icon"
                   disabled={disabled}
                   onClick={() => onRemoveFile(item.id)}
-                  aria-label={t("upload.removeFile")}
+                  aria-label={`${t("upload.removeFile")}: ${item.fileName}`}
                   title={t("upload.removeFile")}
                 >
                   <TrashIcon size={14} />

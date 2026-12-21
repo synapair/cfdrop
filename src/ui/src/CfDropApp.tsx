@@ -10,6 +10,7 @@ import type {
   UploadHistoryEntry,
   WorkerDiscoveryResult,
 } from "../../shared/index.ts";
+import { AppFooter } from "./components/AppFooter.tsx";
 import { DeviceLoginModal } from "./components/DeviceLoginModal.tsx";
 import { CloudUploadIcon } from "./components/Icons.tsx";
 import { TopBar } from "./components/TopBar.tsx";
@@ -18,7 +19,7 @@ import { I18nProvider, useI18n } from "./context/I18nContext.tsx";
 import { ThemeProvider } from "./context/ThemeContext.tsx";
 import { ToastProvider, useToast } from "./context/ToastContext.tsx";
 import { useWindowFileHandlers } from "./hooks/useWindowFileHandlers.ts";
-import type { ActiveTab } from "./hooks/useWindowFileHandlers.ts";
+import { useTabRoute } from "./hooks/useTabRoute.ts";
 import { HistoryView } from "./views/HistoryView.tsx";
 import { SettingsView } from "./views/SettingsView.tsx";
 import { UploadView } from "./views/UploadView.tsx";
@@ -35,7 +36,7 @@ function CfDropShell({
   const { t, setLocale } = useI18n();
   const { pushToast } = useToast();
 
-  const [tab, setTab] = useState<ActiveTab>("upload");
+  const [tab, setTab] = useTabRoute();
   const [runtimeInfo, setRuntimeInfo] = useState<RuntimeInfo | null>(null);
   const [accounts, setAccounts] = useState<SafeAccountInfo[]>([]);
   const [workerDiscovery, setWorkerDiscovery] = useState<WorkerDiscoveryResult>({
@@ -56,6 +57,8 @@ function CfDropShell({
     try {
       const res = await adapter.listWorkers();
       setWorkerDiscovery(res);
+    } catch {
+      // Signed out or offline: keep the configured default worker in the list.
     } finally {
       setLoadingWorkers(false);
     }
@@ -86,10 +89,10 @@ function CfDropShell({
   }, [adapter, refreshHistory]);
 
   useEffect(() => {
+    // Signed out, the Cloudflare API calls can only fail; the form keeps the configured worker.
+    if (!config.hasCredentials) return;
     void refreshWorkers();
-    if (config.hasCredentials) {
-      void refreshAccounts();
-    }
+    void refreshAccounts();
   }, [config.hasCredentials, config.accountId, refreshWorkers, refreshAccounts]);
 
   // Desktop GUI OS "Right-click > Open With" handoff (cold start + warm second-instance)
@@ -150,7 +153,7 @@ function CfDropShell({
           pushToast(t("auth.signedInToast"), "success");
         } else if (status.status === "error") {
           setDeviceSession(null);
-          pushToast(status.error || t("common.error"), "error", 5000);
+          pushToast(status.error || t("auth.deviceFailed"), "error", 5000);
         } else if (status.status === "cancelled") {
           setDeviceSession(null);
         }
@@ -220,10 +223,25 @@ function CfDropShell({
 
   return (
     <div
-      className="flex h-dvh w-full flex-col overflow-hidden overscroll-none bg-background"
+      // Phones (and short landscape windows) scroll the whole page, so browser bars can
+      // collapse; larger windows keep the header fixed and scroll only the content.
+      className="flex min-h-dvh w-full flex-col bg-background shell:h-dvh shell:overflow-hidden shell:overscroll-none"
       data-platform={runtimeInfo?.platform}
       data-os={runtimeInfo?.os}
     >
+      {/* Lets keyboard users jump past the header straight to the page content. */}
+      <a
+        href="#main-content"
+        onClick={(ev) => {
+          // Move focus without touching the hash, which holds the current tab.
+          ev.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+        className="sr-only z-50 rounded-lg bg-surface px-3 py-2 text-sm font-semibold text-foreground shadow-md focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:outline-2 focus:outline-primary"
+      >
+        {t("nav.skipToContent")}
+      </a>
+
       <TopBar
         tab={tab}
         onSelectTab={setTab}
@@ -235,8 +253,13 @@ function CfDropShell({
         insetForWindowControls={runtimeInfo?.platform === "desktop" && runtimeInfo?.os === "darwin"}
       />
 
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none">
-        <main className="mx-auto w-full max-w-[1080px] px-5 pt-7 pb-12 md:px-8 md:pt-10 md:pb-14">
+      <div className="flex-1 overflow-x-clip shell:min-h-0 shell:overflow-y-auto shell:overscroll-none">
+        {/* Bottom padding on phones clears the tab bar. */}
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[1080px] px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] outline-none sm:px-5 md:px-8 md:pt-10 md:pb-14"
+        >
           {tab === "upload" && (
             <UploadView
               adapter={adapter}
@@ -267,6 +290,7 @@ function CfDropShell({
               history={history}
               onHistoryUpdated={refreshHistory}
               onNavigateUpload={() => setTab("upload")}
+              onNavigateSettings={() => setTab("settings")}
             />
           )}
 
@@ -280,8 +304,11 @@ function CfDropShell({
               onStartDeviceFlow={() => void handleStartDeviceFlow()}
               onLogout={() => void handleLogout()}
               onConfigChanged={(updated) => setConfig(updated)}
+              hosted={Boolean(runtimeInfo?.hosted)}
             />
           )}
+
+          <AppFooter adapter={adapter} version={runtimeInfo?.version} />
         </main>
       </div>
 

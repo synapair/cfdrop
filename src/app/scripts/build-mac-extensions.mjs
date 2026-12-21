@@ -14,7 +14,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_CATALOGS } from "../../shared/app-i18n/index.ts";
@@ -22,7 +22,8 @@ import { APP_CATALOGS } from "../../shared/app-i18n/index.ts";
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = join(APP_ROOT, "out", "mac-extensions");
 const SOURCE = join(APP_ROOT, "native", "macos", "QuickAction.swift");
-const ICON = join(APP_ROOT, "build", "icon.png");
+/** Template glyphs from `npm run icons`; the "Template" suffix makes macOS tint them. */
+const GLYPHS = ["QuickActionTemplate.png", "QuickActionTemplate@2x.png"];
 const MIN_MACOS = "13.0";
 
 /** App locale -> macOS .lproj folder. */
@@ -80,13 +81,13 @@ function infoPlist({ action, executable, label }, version) {
 		<key>NSExtensionAttributes</key>
 		<dict>
 			<key>NSExtensionActivationRule</key>
-			<string>SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $file, ANY $file.registeredTypeIdentifiers UTI-CONFORMS-TO "public.file-url").@count &gt;= 1).@count &gt;= 1</string>
+			<string>SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $file, ANY $file.registeredTypeIdentifiers UTI-CONFORMS-TO "public.item").@count &gt;= 1).@count &gt;= 1</string>
 			<key>NSExtensionServiceAllowsFinderPreviewItem</key>
 			<true/>
 			<key>NSExtensionServiceAllowsTouchBarItem</key>
 			<false/>
 			<key>NSExtensionServiceFinderPreviewIconName</key>
-			<string>QuickActionIcon</string>
+			<string>QuickActionTemplate</string>
 			<key>NSExtensionServiceRoleType</key>
 			<string>NSExtensionServiceRoleTypeViewer</string>
 		</dict>
@@ -134,7 +135,7 @@ function build() {
         strings({ CFBundleDisplayName: title, CFBundleName: title }),
       );
     }
-    run("sips", ["-z", "64", "64", ICON, "--out", join(resources, "QuickActionIcon.png")]);
+    for (const glyph of GLYPHS) copyFileSync(join(APP_ROOT, "native", "macos", glyph), join(resources, glyph));
 
     const slices = ["arm64", "x86_64"].map((arch) => {
       const output = join(OUT_DIR, `${extension.executable}-${arch}`);

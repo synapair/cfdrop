@@ -7,7 +7,7 @@
 **Dateien in Sekunden aus dem eigenen Cloudflare-Konto teilen.**
 
 CF Drop lädt Dateien in Cloudflare Workers, R2 und Workers KV in **Ihrem** Konto hoch und liefert einen öffentlichen Link.<br />
-Kein fremder Server, kein zusätzliches Konto. Verfügbar als CLI, interaktive TUI, Desktop-App und lokale Web-UI.
+Ihre Dateien bleiben in Ihrem Konto, und Sie melden sich mit dem Cloudflare-Konto an, das Sie schon haben. Verfügbar als CLI, interaktive TUI, Desktop-App und lokale Web-UI.
 
 [![npm](https://img.shields.io/npm/v/cfdrop-cli?color=f47d20&label=npm)](https://www.npmjs.com/package/cfdrop-cli)
 [![CI](https://github.com/synapair/cfdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/synapair/cfdrop/actions/workflows/ci.yml)
@@ -25,13 +25,17 @@ Kein fremder Server, kein zusätzliches Konto. Verfügbar als CLI, interaktive T
 
 ## Funktionen
 
-- **Eigenes Konto (BYOA).** CF Drop richtet über die Cloudflare-API einen Worker, einen R2-Bucket und einen KV-Namespace (standardmäßig alle `cfdrop`) in Ihrem Konto ein. Dateien und Zugangsdaten laufen nie über fremde Server.
-- **Funktioniert auch ohne R2.** Ist R2 noch nicht aktiviert (z. B. bei einem kostenlosen Konto ohne Zahlungsmethode), werden Dateien bis 25 MB in Workers KV gespeichert. Sobald R2 aktiv ist, wird automatisch R2 verwendet.
-- **Cloudflare-OAuth integriert.** Anmeldung im Browser (PKCE) oder per Gerätecode für SSH-Sitzungen, VMs und Container. Tokens werden automatisch erneuert. Für CI funktioniert auch ein API-Token mit eingeschränkten Rechten.
-- **Link-Optionen.** Ablaufzeit (`1h`, `24h`, `7d` oder ISO-8601-Datum), Passwortschutz (gesalzenes PBKDF2-SHA256 mit signierten `HttpOnly`-Cookies), `Cache-Control`-Voreinstellungen, `ETag` / `304 Not Modified` und erzwungener Download mit `?dl=1`.
-- **Optionales Zugriffs-Tracking.** Zählt Aufrufe und Herkunftsländer in KV, ohne Antworten zu verlangsamen (`ctx.waitUntil`).
-- **Vier Oberflächen.** Skriptfähige CLI, interaktive TUI, Desktop-App für macOS, Windows und Linux und lokale Web-UI. Alle teilen Konfiguration und Upload-Verlauf.
-- **Sieben Sprachen.** Englisch (Standard), Deutsch, Spanisch, Französisch, Japanisch, Koreanisch und vereinfachtes Chinesisch – in CLI, Apps und den Seiten für Ihre Besucher.
+Ihre Dateien landen in einem Worker, einem R2-Bucket und einem KV-Namespace, die CF Drop in Ihrem eigenen Cloudflare-Konto einrichtet (standardmäßig alle `cfdrop`). Uploads gehen direkt von Ihrem Rechner an die Cloudflare-API, niemand sonst bekommt Ihre Dateien oder Tokens in die Hand.
+
+- **Noch kein R2? Kein Problem.** Ohne R2 (z. B. bei einem kostenlosen Konto ohne Zahlungsmethode) werden Dateien bis 25 MB in Workers KV gespeichert. Sobald Sie R2 aktivieren, nutzen neue Uploads automatisch R2.
+- **Links nach Ihren Regeln.** Legen Sie eine Ablaufzeit fest (`1h`, `24h`, `7d` oder ein ISO-8601-Datum), setzen Sie ein Passwort oder zählen Sie Aufrufe und Herkunftsländer.
+
+Außerdem:
+
+- Anmeldung per Cloudflare-OAuth im Browser (PKCE) oder per Gerätecode in SSH-Sitzungen, VMs und Containern. Für CI funktioniert ein API-Token mit eingeschränkten Rechten.
+- CLI, interaktive TUI, Desktop-App (macOS, Windows, Linux) und lokale Web-UI mit gemeinsamer Konfiguration und gemeinsamem Upload-Verlauf.
+- Englisch, Deutsch, Spanisch, Französisch, Japanisch, Koreanisch und vereinfachtes Chinesisch, auch auf den Seiten, die Empfänger Ihrer Links sehen.
+- Technische Details: gesalzenes PBKDF2-SHA256 mit signierten `HttpOnly`-Cookies, `Cache-Control`-Voreinstellungen, `ETag` / `304`, `?dl=1` für erzwungene Downloads und Tracking nach der Antwort (`ctx.waitUntil`).
 
 ## Installation
 
@@ -120,7 +124,7 @@ cfdrop config [show | init --global]
 
 ## Desktop-App und Web-UI
 
-Die Desktop-App basiert auf Electron und nutzt denselben TypeScript-Kern wie die CLI, daher verhalten sich beide immer gleich.
+Die Desktop-App basiert auf Electron und nutzt denselben TypeScript-Kern wie die CLI. Ein Upload funktioniert daher in beiden gleich.
 
 | Plattform | Details |
 | :--- | :--- |
@@ -204,6 +208,10 @@ Fehlerberichte, Ideen und Pull Requests sind willkommen. Bitte lesen Sie vorher 
 ## Sicherheit
 
 Bitte melden Sie Sicherheitslücken nicht in öffentlichen Issues. Wie Sie sie vertraulich melden, steht in [`SECURITY.md`](../../SECURITY.md).
+
+## Autor
+
+CF Drop wird von [Synapair](https://synapair.com) entwickelt.
 
 ## Lizenz
 

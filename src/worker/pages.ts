@@ -3,6 +3,7 @@
  * (Root active status, Password Protected unlock form, Link Expired, 404 Not Found, Config Error).
  */
 
+import { AUTHOR_NAME, AUTHOR_URL, REPOSITORY_URL } from "../shared/brand.ts";
 import type { FileMetadata } from "../shared/types.ts";
 import { buildCookiePath } from "./auth.ts";
 import type { WorkerMessages } from "./i18n/index.ts";
@@ -10,6 +11,13 @@ import type { WorkerMessages } from "./i18n/index.ts";
 export type PageTone = "active" | "lock" | "expired" | "missing" | "error";
 
 const BRAND_LOGO_SVG = `<svg width="24" height="24" viewBox="0 0 1024 1024" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M241.5,769.04h511.43c87.58.27,158.8-70.52,159.07-158.1.26-87-69.61-157.96-156.59-159.05,4.38-104.28-76.6-192.37-180.88-196.75-83.93-3.53-160.12,48.77-186.99,128.36-63.31-20.07-130.91,14.97-150.98,78.29-4.98,15.69-6.68,32.24-5,48.62-71.32,5.5-124.67,67.77-119.17,139.08,5.2,67.46,61.45,119.54,129.11,119.55ZM511.09,414.86c34.36,50.22,92.51,130.83,92.51,183.69s-41.42,92.51-92.51,92.51-92.51-41.42-92.51-92.51,58.15-133.48,92.51-183.69Z"/></svg>`;
+
+/** The CF Drop mark as a data URI favicon (allowed by `img-src data:`). */
+const FAVICON_DATA_URI = `data:image/svg+xml,${encodeURIComponent(
+  BRAND_LOGO_SVG.replace('width="24" height="24" ', 'xmlns="http://www.w3.org/2000/svg" ')
+    .replace(' aria-hidden="true"', "")
+    .replace('fill="currentColor"', 'fill="#f47d20"'),
+)}`;
 
 const TONE_ICONS: Record<PageTone, string> = {
   active: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
@@ -67,7 +75,9 @@ export function htmlResponse(
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     "Content-Security-Policy":
-      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; frame-ancestors 'none'",
+    // Shared links are private by default: keep them out of search results.
+    "X-Robots-Tag": "noindex, nofollow",
   });
   if (extraHeaders) {
     for (const [k, v] of Object.entries(extraHeaders)) {
@@ -82,10 +92,12 @@ function renderLayout(options: {
   pageTitle: string;
   siteTitle: string;
   poweredBy: string;
+  /** Lead-in for the author credit, e.g. "Made by". */
+  madeBy?: string;
   tone: PageTone;
   bodyHtml: string;
 }): string {
-  const { lang, pageTitle, siteTitle, poweredBy, tone, bodyHtml } = options;
+  const { lang, pageTitle, siteTitle, poweredBy, madeBy = "Made by", tone, bodyHtml } = options;
   const fullTitle = pageTitle === siteTitle ? siteTitle : `${pageTitle} — ${siteTitle}`;
 
   return `<!DOCTYPE html>
@@ -93,6 +105,13 @@ function renderLayout(options: {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b0f24" media="(prefers-color-scheme: dark)" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="${escapeHtml(siteTitle)}" />
+  <meta property="og:title" content="${escapeHtml(fullTitle)}" />
+  <link rel="icon" type="image/svg+xml" href="${FAVICON_DATA_URI}" />
   <title>${escapeHtml(fullTitle)}</title>
   <style>
     :root {
@@ -107,8 +126,8 @@ function renderLayout(options: {
       --text-secondary: #525b7a;
       --text-muted: #6b7391;
       --accent: #c2410c;
-      --accent-fill: #ea580c;
-      --accent-fill-hover: #c2410c;
+      --accent-fill: #c2410c;
+      --accent-fill-hover: #9a3412;
       --accent-soft: rgba(234, 88, 12, 0.07);
       --accent-border: rgba(234, 88, 12, 0.3);
       --success: #007a5c;
@@ -136,8 +155,8 @@ function renderLayout(options: {
         --text-secondary: #a3aac6;
         --text-muted: #7f87a8;
         --accent: #fb923c;
-        --accent-fill: #ea580c;
-        --accent-fill-hover: #f47d20;
+        --accent-fill: #c2410c;
+        --accent-fill-hover: #9a3412;
         --accent-soft: rgba(244, 125, 32, 0.12);
         --accent-border: rgba(244, 125, 32, 0.36);
         --success: #2fdcae;
@@ -168,6 +187,9 @@ function renderLayout(options: {
       color: var(--text-primary);
       padding: 32px 20px;
       -webkit-font-smoothing: antialiased;
+      /* Phrase-aware line breaks in CJK for every element, headings included. */
+      line-break: strict;
+      word-break: auto-phrase;
     }
     .shell { width: 100%; max-width: 440px; }
     .brand {
@@ -253,8 +275,6 @@ function renderLayout(options: {
       color: var(--text-secondary);
       line-height: 1.6;
       text-wrap: pretty;
-      line-break: strict;
-      word-break: auto-phrase;
     }
     p:last-child { margin-bottom: 0; }
     .file-card {
@@ -363,8 +383,21 @@ function renderLayout(options: {
       font-size: 13px;
       color: var(--text-muted);
     }
+    .footer a {
+      color: inherit;
+      font-weight: 600;
+      text-decoration: none;
+      text-underline-offset: 3px;
+    }
+    .footer a:hover { color: var(--accent); text-decoration: underline; }
+    .footer a:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 2px; border-radius: 4px; }
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; }
+    }
+    @media (max-width: 400px) {
+      body { padding: 20px 14px; }
+      .card { padding: 24px 18px; }
+      h1 { font-size: 22px; }
     }
   </style>
 </head>
@@ -378,7 +411,11 @@ function renderLayout(options: {
       <div class="icon-badge" data-tone="${escapeHtml(tone)}">${TONE_ICONS[tone]}</div>
       ${bodyHtml}
     </main>
-    <footer class="footer">${escapeHtml(poweredBy)}</footer>
+    <footer class="footer">
+      <a href="${REPOSITORY_URL}" target="_blank" rel="noopener">${escapeHtml(poweredBy)}</a>
+      <span aria-hidden="true"> · </span>
+      ${escapeHtml(madeBy)} <a href="${AUTHOR_URL}" target="_blank" rel="noopener">${AUTHOR_NAME}</a>
+    </footer>
   </div>
 </body>
 </html>`;
@@ -402,6 +439,7 @@ export function renderPasswordForm(
     pageTitle: strings.authPageTitle,
     siteTitle,
     poweredBy: strings.poweredBy,
+    madeBy: strings.madeBy,
     tone: "lock",
     bodyHtml: `<h1>${escapeHtml(strings.authHeading)}</h1>
       <p>${escapeHtml(strings.authDesc)}</p>
@@ -430,6 +468,7 @@ export function renderStatusPage(options: {
   heading: string;
   description: string;
   poweredBy: string;
+  madeBy?: string;
   tone?: PageTone;
   activeBadgeText?: string;
 }): string {
@@ -439,6 +478,7 @@ export function renderStatusPage(options: {
     heading,
     description,
     poweredBy,
+    madeBy,
     tone = "missing",
     activeBadgeText,
   } = options;
@@ -451,6 +491,7 @@ export function renderStatusPage(options: {
     pageTitle: heading,
     siteTitle,
     poweredBy,
+    madeBy,
     tone,
     bodyHtml: `${pillHtml}
       <h1>${escapeHtml(heading)}</h1>

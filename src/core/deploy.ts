@@ -96,7 +96,7 @@ export async function deployGateway(
     config.kvNamespaceId,
   );
 
-  // 2. Ensure R2 bucket (with seamless auto-fallback to KV when R2 is not yet enabled on account)
+  // 2. Ensure R2 bucket (if R2 is not enabled on the account, uploads go to KV instead)
   const storageMode: StorageMode = options.storageMode ?? config.storageMode ?? "auto";
   let r2: { name?: string; created: boolean } = { created: false };
   let storageBackend: StorageBackend = "r2";
