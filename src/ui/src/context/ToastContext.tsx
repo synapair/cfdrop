@@ -1,4 +1,7 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
+import { CloseIcon } from "../components/Icons.tsx";
+import { Button } from "../components/ui/index.ts";
+import { cn } from "../lib/cn.ts";
 import { useI18n } from "./I18nContext.tsx";
 
 export type ToastVariant = "info" | "success" | "warning" | "error";
@@ -14,6 +17,13 @@ interface ToastContextValue {
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
+
+const VARIANT_BORDER: Record<ToastVariant, string> = {
+  info: "border-input",
+  success: "border-success-border",
+  warning: "border-warning-border",
+  error: "border-danger-border",
+};
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
@@ -35,18 +45,29 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ pushToast }}>
       {children}
-      <div className="cf-toast-viewport" role="status" aria-live="polite">
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed end-5 bottom-5 z-80 flex max-w-[380px] flex-col gap-2"
+      >
         {toasts.map((toast) => (
-          <div key={toast.id} className="cf-toast" data-variant={toast.variant}>
+          <div
+            key={toast.id}
+            data-variant={toast.variant}
+            className={cn(
+              "pointer-events-auto flex items-center justify-between gap-3 rounded-xl border bg-surface py-2.5 ps-3.5 pe-2 text-[13px] text-foreground shadow-lg",
+              VARIANT_BORDER[toast.variant],
+            )}
+          >
             <span>{toast.message}</span>
-            <button
-              type="button"
-              className="cf-btn cf-btn-ghost cf-btn-sm"
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={() => dismiss(toast.id)}
               aria-label={t("common.close")}
             >
-              ×
-            </button>
+              <CloseIcon size={13} />
+            </Button>
           </div>
         ))}
       </div>

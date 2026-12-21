@@ -129,10 +129,19 @@ end
     strategy :github_latest
   end
 
+  depends_on macos: ">= :monterey"
+
   app "CF Drop.app"
+
+  # Finder Quick Actions the app registers on first launch.
+  uninstall delete: [
+    "~/Library/Services/CF Drop - Open.workflow",
+    "~/Library/Services/CF Drop - Share.workflow",
+  ]
 
   zap trash: [
     "~/.config/cfdrop",
+    "~/Library/Application Support/CF Drop",
   ]
 end
 `;

@@ -8,13 +8,23 @@ import {
   isValidWorkerName,
   normalizeSlug,
 } from "../../../shared/index.ts";
-import type {
-  ExpirationPresetId,
-  WorkerDiscoveryResult,
-} from "../../../shared/index.ts";
+import type { ExpirationPresetId, WorkerDiscoveryResult } from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
 import { LockIcon, RefreshIcon } from "./Icons.tsx";
-import { Button, SegmentedControl, ToggleSwitch } from "./Primitives.tsx";
+import {
+  Button,
+  ErrorText,
+  Field,
+  FieldLabelRow,
+  FormSection,
+  Hint,
+  Input,
+  InputGroup,
+  Label,
+  SegmentedControl,
+  Select,
+  ToggleSwitch,
+} from "./ui/index.ts";
 
 export interface UploadFormState {
   workerName: string;
@@ -77,9 +87,7 @@ export function resolveUploadFormValues(state: UploadFormState): {
   return {
     cacheValue,
     ...(expiresValue ? { expiresValue } : {}),
-    ...(state.passwordEnabled && state.password.trim()
-      ? { passwordValue: state.password }
-      : {}),
+    ...(state.passwordEnabled && state.password.trim() ? { passwordValue: state.password } : {}),
     ...(state.slugMode === "custom" && state.customSlug.trim()
       ? { slugValue: state.customSlug.trim() }
       : { slugValue: state.autoSlugPreview }),
@@ -112,8 +120,7 @@ export function UploadOptionsForm({
   );
   const isKnownWorker = workerNames.includes(state.workerName);
   const showCustomWorkerInput = state.customWorkerMode || !isKnownWorker;
-  const workerInvalid =
-    state.workerName.trim().length > 0 && !isValidWorkerName(state.workerName);
+  const workerInvalid = state.workerName.trim().length > 0 && !isValidWorkerName(state.workerName);
 
   const previewBaseUrl = useMemo(() => {
     if (workerDiscovery.customDomain) {
@@ -147,16 +154,12 @@ export function UploadOptionsForm({
   }, [state.expirationPreset, state.customExpiresLocal]);
 
   return (
-    <div className="cf-stack">
+    <div className="flex flex-col divide-y divide-border">
       {/* Group 1: Destination & Public URL */}
-      <div className="cf-section-group">
-        <p className="cf-section-title">{t("section.destination")}</p>
-
-        <div className="cf-field">
-          <div className="cf-field-label-row">
-            <label className="cf-label" htmlFor="cf-worker-select">
-              {t("field.worker.label")}
-            </label>
+      <FormSection title={t("section.destination")}>
+        <Field>
+          <FieldLabelRow>
+            <Label htmlFor="cf-worker-select">{t("field.worker.label")}</Label>
             <Button
               variant="ghost"
               size="sm"
@@ -167,11 +170,11 @@ export function UploadOptionsForm({
               <RefreshIcon size={13} />
               <span>{t("field.worker.refresh")}</span>
             </Button>
-          </div>
+          </FieldLabelRow>
           {!showCustomWorkerInput ? (
-            <select
+            <Select
               id="cf-worker-select"
-              className="cf-select cf-input-mono"
+              mono
               disabled={disabled}
               value={state.workerName}
               onChange={(ev) => {
@@ -189,13 +192,13 @@ export function UploadOptionsForm({
                 </option>
               ))}
               <option value="__custom__">{t("field.worker.customOption")}</option>
-            </select>
+            </Select>
           ) : (
-            <div className="cf-input-group">
-              <input
+            <InputGroup>
+              <Input
                 id="cf-worker-select"
                 type="text"
-                className="cf-input cf-input-mono"
+                mono
                 disabled={disabled}
                 placeholder={t("field.worker.placeholder")}
                 value={state.workerName}
@@ -216,14 +219,14 @@ export function UploadOptionsForm({
                   {t("field.worker.useExisting")}
                 </Button>
               )}
-            </div>
+            </InputGroup>
           )}
-          {workerInvalid && <p className="cf-error-text">{t("field.worker.invalid")}</p>}
-        </div>
+          {workerInvalid && <ErrorText>{t("field.worker.invalid")}</ErrorText>}
+        </Field>
 
-        <div className="cf-field">
-          <div className="cf-field-label-row">
-            <span className="cf-label">{t("field.slug.label")}</span>
+        <Field>
+          <FieldLabelRow>
+            <Label>{t("field.slug.label")}</Label>
             <SegmentedControl
               value={state.slugMode}
               onChange={(slugMode) => onChange({ slugMode })}
@@ -232,15 +235,10 @@ export function UploadOptionsForm({
                 { value: "custom", label: t("field.slug.modeCustom") },
               ]}
             />
-          </div>
+          </FieldLabelRow>
           {state.slugMode === "auto" ? (
-            <div className="cf-input-group">
-              <input
-                type="text"
-                className="cf-input cf-input-mono"
-                readOnly
-                value={state.autoSlugPreview}
-              />
+            <InputGroup>
+              <Input type="text" mono readOnly value={state.autoSlugPreview} />
               <Button
                 variant="secondary"
                 size="sm"
@@ -250,11 +248,11 @@ export function UploadOptionsForm({
                 <RefreshIcon size={13} />
                 <span>{t("field.slug.regenerate")}</span>
               </Button>
-            </div>
+            </InputGroup>
           ) : (
-            <input
+            <Input
               type="text"
-              className="cf-input cf-input-mono"
+              mono
               disabled={disabled}
               placeholder={t("field.slug.placeholder")}
               value={state.customSlug}
@@ -262,24 +260,23 @@ export function UploadOptionsForm({
             />
           )}
           {slugError ? (
-            <p className="cf-error-text">{slugError}</p>
+            <ErrorText>{slugError}</ErrorText>
           ) : stagedFileCount > 1 && state.slugMode === "custom" ? (
-            <p className="cf-hint">{t("field.slug.multiHint")}</p>
+            <Hint>{t("field.slug.multiHint")}</Hint>
           ) : null}
-          <div className="cf-url-preview" title={fullPreviewUrl}>
-            <span className="cf-url-preview-text">
-              {previewBaseUrl}/<strong>{activeSlug}</strong>
-            </span>
+          <div
+            title={fullPreviewUrl}
+            className="truncate rounded-full border border-border bg-muted px-3.5 py-2 font-mono text-xs text-muted-foreground"
+          >
+            {previewBaseUrl}/<strong className="font-semibold text-brand">{activeSlug}</strong>
           </div>
-        </div>
-      </div>
+        </Field>
+      </FormSection>
 
       {/* Group 2: Edge Cache & Expiration */}
-      <div className="cf-section-group">
-        <p className="cf-section-title">{t("section.lifecycle")}</p>
-
-        <div className="cf-field">
-          <span className="cf-label">{t("field.cache.label")}</span>
+      <FormSection title={t("section.lifecycle")}>
+        <Field>
+          <Label>{t("field.cache.label")}</Label>
           <SegmentedControl
             value={state.cachePreset}
             disabled={disabled || state.passwordEnabled}
@@ -294,20 +291,20 @@ export function UploadOptionsForm({
             ]}
           />
           {state.cachePreset === "custom" && !state.passwordEnabled && (
-            <input
+            <Input
               type="text"
-              className="cf-input cf-input-mono"
+              mono
               disabled={disabled}
               placeholder={t("field.cache.customPlaceholder")}
               value={state.customCacheHeader}
               onChange={(ev) => onChange({ customCacheHeader: ev.target.value })}
             />
           )}
-          {state.passwordEnabled && <p className="cf-hint">{t("field.cache.passwordOverride")}</p>}
-        </div>
+          {state.passwordEnabled && <Hint>{t("field.cache.passwordOverride")}</Hint>}
+        </Field>
 
-        <div className="cf-field">
-          <span className="cf-label">{t("field.expires.label")}</span>
+        <Field>
+          <Label>{t("field.expires.label")}</Label>
           <SegmentedControl
             value={state.expirationPreset}
             onChange={(expirationPreset) => onChange({ expirationPreset })}
@@ -321,26 +318,22 @@ export function UploadOptionsForm({
           />
           {state.expirationPreset === "custom" && (
             <>
-              <input
+              <Input
                 type="datetime-local"
-                className="cf-input cf-input-mono"
+                mono
                 disabled={disabled}
                 value={state.customExpiresLocal}
                 onChange={(ev) => onChange({ customExpiresLocal: ev.target.value })}
               />
-              {customExpiresInvalid && (
-                <p className="cf-error-text">{t("field.expires.invalidFuture")}</p>
-              )}
+              {customExpiresInvalid && <ErrorText>{t("field.expires.invalidFuture")}</ErrorText>}
             </>
           )}
-        </div>
-      </div>
+        </Field>
+      </FormSection>
 
       {/* Group 3: Security & Analytics */}
-      <div className="cf-section-group">
-        <p className="cf-section-title">{t("section.security")}</p>
-
-        <div className="cf-field">
+      <FormSection title={t("section.security")}>
+        <Field>
           <ToggleSwitch
             checked={state.passwordEnabled}
             disabled={disabled}
@@ -354,10 +347,10 @@ export function UploadOptionsForm({
             description={t("field.password.desc")}
           />
           {state.passwordEnabled && (
-            <div className="cf-input-group">
-              <input
+            <InputGroup>
+              <Input
                 type={showPassword ? "text" : "password"}
-                className="cf-input cf-input-mono"
+                mono
                 disabled={disabled}
                 placeholder={t("field.password.placeholder")}
                 value={state.password}
@@ -382,9 +375,9 @@ export function UploadOptionsForm({
               >
                 {t("field.password.generate")}
               </Button>
-            </div>
+            </InputGroup>
           )}
-        </div>
+        </Field>
 
         <ToggleSwitch
           checked={state.trackingEnabled}
@@ -393,7 +386,7 @@ export function UploadOptionsForm({
           label={t("field.tracker.label")}
           description={t("field.tracker.desc")}
         />
-      </div>
+      </FormSection>
     </div>
   );
 }

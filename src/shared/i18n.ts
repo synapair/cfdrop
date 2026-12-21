@@ -2,11 +2,11 @@
  * Shared internationalization (i18n) locale definitions and helpers.
  *
  * Default base language is English (`en`), with major global languages supported:
- * English (en), Japanese (ja), Simplified Chinese (zh), Korean (ko),
- * Spanish (es), French (fr), and German (de).
+ * English (en, default), German (de), Spanish (es), French (fr), Japanese (ja),
+ * Korean (ko), and Simplified Chinese (zh). Non-English locales are listed by code.
  */
 
-export const SUPPORTED_LOCALES = ["en", "ja", "zh", "ko", "es", "fr", "de"] as const;
+export const SUPPORTED_LOCALES = ["en", "de", "es", "fr", "ja", "ko", "zh"] as const;
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 

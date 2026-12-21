@@ -1,9 +1,8 @@
 /**
  * High-level BYOA Application Service used by:
+ * - The desktop app's Electron main process (`src/app/electron`)
  * - Local/Self-hosted Web App API Bridge (`src/web/server`)
  * - Custom Node.js / SDK integrations
- *
- * (The native desktop app in `src/app/` implements the same HTTP contract in Go.)
  *
  * Encapsulates config loading/sanitization, OAuth PKCE & Device Flow sessions,
  * Worker discovery, upload execution with local history persistence, and Gateway operations

@@ -105,17 +105,12 @@ export function useWindowFileHandlers({
       }
     };
 
-    const onNativeDrag = (ev: Event) => {
-      onDraggingChange(Boolean((ev as CustomEvent<boolean>).detail));
-    };
-
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("paste", onPaste);
     window.addEventListener("dragenter", onDragEnter);
     window.addEventListener("dragover", onDragOver);
     window.addEventListener("dragleave", onDragLeave);
     window.addEventListener("drop", onDrop);
-    window.addEventListener("cfdrop-native-drag", onNativeDrag);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("paste", onPaste);
@@ -123,7 +118,6 @@ export function useWindowFileHandlers({
       window.removeEventListener("dragover", onDragOver);
       window.removeEventListener("dragleave", onDragLeave);
       window.removeEventListener("drop", onDrop);
-      window.removeEventListener("cfdrop-native-drag", onNativeDrag);
     };
   }, [onSelectTab, onAddFiles, onPastedFiles, onDraggingChange]);
 }

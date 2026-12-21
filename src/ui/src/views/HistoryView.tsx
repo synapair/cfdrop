@@ -26,9 +26,13 @@ import {
   Button,
   Card,
   EmptyState,
+  Input,
+  LoadingState,
   Modal,
+  ModalActions,
+  PageHeader,
   SegmentedControl,
-} from "../components/Primitives.tsx";
+} from "../components/ui/index.ts";
 import { StatsModal } from "../components/StatsModal.tsx";
 import { useI18n } from "../context/I18nContext.tsx";
 import { useToast } from "../context/ToastContext.tsx";
@@ -50,6 +54,17 @@ interface NormalizedHistoryItem {
 }
 
 type FilterMode = "all" | "protected" | "tracked";
+
+function MetricTile({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-xl border border-border bg-surface px-[18px] py-4">
+      <span className="text-[11.5px] font-bold tracking-[0.12em] text-faint-foreground uppercase">
+        {label}
+      </span>
+      <span className="text-2xl font-extrabold tracking-[-0.03em] tabular-nums">{value}</span>
+    </div>
+  );
+}
 
 export function HistoryView({
   adapter,
@@ -133,10 +148,7 @@ export function HistoryView({
       await adapter.deleteHostedFile(pendingDelete.slug);
       pushToast(t("history.deletedToast", { slug: pendingDelete.slug }), "success");
       setPendingDelete(null);
-      await Promise.all([
-        onHistoryUpdated(),
-        tab === "remote" ? loadRemote() : Promise.resolve(),
-      ]);
+      await Promise.all([onHistoryUpdated(), tab === "remote" ? loadRemote() : Promise.resolve()]);
     } catch (err) {
       pushToast(err instanceof Error ? err.message : String(err), "error");
     } finally {
@@ -216,77 +228,68 @@ export function HistoryView({
   const emptyMessage = tab === "recent" ? t("history.emptyRecent") : t("history.emptyRemote");
 
   return (
-    <div className="cf-stack">
-      <div className="cf-page-header">
-        <div className="cf-page-heading">
-          <h1 className="cf-page-title">{t("history.title")}</h1>
-          <p className="cf-page-subtitle">{t("history.subtitle")}</p>
-        </div>
-        <div className="cf-row">
-          <SegmentedControl
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: "recent", label: `${t("history.tabRecent")} (${history.length})` },
-              { value: "remote", label: t("history.tabRemote") },
-            ]}
-          />
-          {tab === "recent" && history.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={async () => {
-                await adapter.clearUploadHistory();
-                await onHistoryUpdated();
-              }}
-            >
-              {t("history.clearLocal")}
-            </Button>
-          )}
-          {tab === "remote" && (
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={loadingRemote}
-              disabled={!config.hasCredentials}
-              onClick={() => void loadRemote()}
-            >
-              <RefreshIcon size={14} />
-              <span>{t("history.refresh")}</span>
-            </Button>
-          )}
-        </div>
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={t("history.title")}
+        subtitle={t("history.subtitle")}
+        actions={
+          <>
+            <SegmentedControl
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "recent", label: `${t("history.tabRecent")} (${history.length})` },
+                { value: "remote", label: t("history.tabRemote") },
+              ]}
+            />
+            {tab === "recent" && history.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={async () => {
+                  await adapter.clearUploadHistory();
+                  await onHistoryUpdated();
+                }}
+              >
+                {t("history.clearLocal")}
+              </Button>
+            )}
+            {tab === "remote" && (
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={loadingRemote}
+                disabled={!config.hasCredentials}
+                onClick={() => void loadRemote()}
+              >
+                <RefreshIcon size={14} />
+                <span>{t("history.refresh")}</span>
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {baseItems.length > 0 && (
-        <div className="cf-metrics-grid">
-          <div className="cf-metric-tile">
-            <span className="cf-metric-label">{t("history.metricFiles")}</span>
-            <span className="cf-metric-value">{metrics.count}</span>
-          </div>
-          <div className="cf-metric-tile">
-            <span className="cf-metric-label">{t("history.metricVolume")}</span>
-            <span className="cf-metric-value">{formatFileSize(metrics.totalBytes)}</span>
-          </div>
-          <div className="cf-metric-tile">
-            <span className="cf-metric-label">{t("history.metricProtected")}</span>
-            <span className="cf-metric-value">{metrics.protectedCount}</span>
-          </div>
-          <div className="cf-metric-tile">
-            <span className="cf-metric-label">{t("history.metricTracked")}</span>
-            <span className="cf-metric-value">{metrics.trackedCount}</span>
-          </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <MetricTile label={t("history.metricFiles")} value={metrics.count} />
+          <MetricTile
+            label={t("history.metricVolume")}
+            value={formatFileSize(metrics.totalBytes)}
+          />
+          <MetricTile label={t("history.metricProtected")} value={metrics.protectedCount} />
+          <MetricTile label={t("history.metricTracked")} value={metrics.trackedCount} />
         </div>
       )}
 
-      <div className="cf-toolbar">
-        <div className="cf-search-box">
-          <span className="cf-search-icon">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex min-w-[220px] flex-1 items-center">
+          <span className="pointer-events-none absolute start-3 inline-flex text-faint-foreground">
             <SearchIcon size={15} />
           </span>
-          <input
+          <Input
             type="search"
-            className="cf-input"
+            className="ps-9 pe-9"
             placeholder={t("history.searchPlaceholder")}
             value={query}
             onChange={(ev) => setQuery(ev.target.value)}
@@ -294,9 +297,9 @@ export function HistoryView({
           {query && (
             <button
               type="button"
-              className="cf-search-clear"
               onClick={() => setQuery("")}
               aria-label={t("common.close")}
+              className="absolute end-1.5 grid size-6 place-items-center rounded-md text-faint-foreground hover:bg-hover hover:text-foreground"
             >
               <CloseIcon size={13} />
             </button>
@@ -316,10 +319,7 @@ export function HistoryView({
 
       {showLoading ? (
         <Card>
-          <div className="cf-row cf-empty-state">
-            <span className="cf-spinner" />
-            <span>{t("common.loading")}</span>
-          </div>
+          <LoadingState label={t("common.loading")} />
         </Card>
       ) : items.length === 0 ? (
         <Card>
@@ -337,16 +337,19 @@ export function HistoryView({
           />
         </Card>
       ) : (
-        <div className="cf-history-list">
+        <div className="flex flex-col gap-2.5">
           {items.map((item) => {
             const expired = item.expiresAt ? Date.parse(item.expiresAt) <= now : false;
             return (
-              <div key={item.key} className="cf-history-row">
-                <div className="cf-history-left">
+              <div
+                key={item.key}
+                className="flex flex-col items-stretch justify-between gap-3.5 rounded-xl border border-border bg-surface px-[18px] py-4 transition-colors hover:border-input md:flex-row md:items-center"
+              >
+                <div className="flex min-w-0 flex-1 items-start gap-3">
                   <FileVisual fileName={item.fileName} contentType={item.contentType} />
-                  <div className="cf-file-meta">
-                    <div className="cf-row">
-                      <span className="cf-file-name">{item.fileName}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-[13.5px] font-semibold">{item.fileName}</span>
                       {item.workerName && <Badge mono>{item.workerName}</Badge>}
                       {item.storageBackend && (
                         <Badge mono>{item.storageBackend.toUpperCase()}</Badge>
@@ -362,10 +365,13 @@ export function HistoryView({
                       )}
                       {expired && <Badge tone="danger">{t("history.expiredBadge")}</Badge>}
                     </div>
-                    <div className="cf-history-url" title={item.publicUrl}>
+                    <div
+                      className="mt-1 truncate font-mono text-xs text-muted-foreground"
+                      title={item.publicUrl}
+                    >
                       {item.publicUrl}
                     </div>
-                    <div className="cf-file-sub">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                       <span>{formatFileSize(item.size)}</span>
                       <span>·</span>
                       <span>{new Date(item.timestamp).toLocaleString(locale)}</span>
@@ -383,7 +389,7 @@ export function HistoryView({
                   </div>
                 </div>
 
-                <div className="cf-row">
+                <div className="flex flex-wrap items-center gap-2">
                   <CopyButton
                     text={item.publicUrl}
                     label={t("upload.copyUrl")}
@@ -415,9 +421,7 @@ export function HistoryView({
                     <Button
                       variant="danger"
                       size="icon"
-                      onClick={() =>
-                        setPendingDelete({ slug: item.slug, fileName: item.fileName })
-                      }
+                      onClick={() => setPendingDelete({ slug: item.slug, fileName: item.fileName })}
                       aria-label={t("history.delete")}
                       title={t("history.delete")}
                     >
@@ -447,13 +451,13 @@ export function HistoryView({
       >
         {pendingDelete && (
           <>
-            <p className="cf-page-subtitle">
+            <p className="text-[15px] text-muted-foreground">
               {t("history.deleteConfirm", {
                 fileName: pendingDelete.fileName,
                 slug: pendingDelete.slug,
               })}
             </p>
-            <div className="cf-modal-actions">
+            <ModalActions>
               <Button
                 variant="ghost"
                 size="sm"
@@ -470,7 +474,7 @@ export function HistoryView({
               >
                 {t("history.delete")}
               </Button>
-            </div>
+            </ModalActions>
           </>
         )}
       </Modal>

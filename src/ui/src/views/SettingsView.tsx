@@ -9,12 +9,63 @@ import type {
   StorageMode,
 } from "../../../shared/index.ts";
 import { ExternalLinkIcon } from "../components/Icons.tsx";
-import { Badge, Button, Card, SegmentedControl, StatusDot } from "../components/Primitives.tsx";
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  Hint,
+  Input,
+  Label,
+  PageHeader,
+  SegmentedControl,
+  Select,
+  StatusDot,
+} from "../components/ui/index.ts";
+import type { BadgeTone } from "../components/ui/index.ts";
+import { cn } from "../lib/cn.ts";
 import { ProgressStepper } from "../components/ProgressStepper.tsx";
 import { useI18n } from "../context/I18nContext.tsx";
 import { useTheme } from "../context/ThemeContext.tsx";
 import type { ThemePreference } from "../context/ThemeContext.tsx";
 import { useToast } from "../context/ToastContext.tsx";
+
+const DIAG_TILE_BORDER: Record<BadgeTone, string> = {
+  neutral: "border-border",
+  accent: "border-brand-border",
+  info: "border-brand-border",
+  success: "border-success-border",
+  warning: "border-warning-border",
+  danger: "border-danger-border",
+};
+
+/** One result tile of the "Test connection" diagnostics. */
+function DiagnosticTile({
+  title,
+  tone,
+  status,
+  children,
+}: {
+  title: string;
+  tone: BadgeTone;
+  status: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-1.5 rounded-xl border bg-surface px-4 py-3.5",
+        DIAG_TILE_BORDER[tone],
+      )}
+    >
+      <div className="flex items-center justify-between gap-2 text-[13px] font-semibold">
+        <span>{title}</span>
+        <Badge tone={tone}>{status}</Badge>
+      </div>
+      <div className="font-mono text-xs break-all text-muted-foreground">{children}</div>
+    </div>
+  );
+}
 
 export function SettingsView({
   adapter,
@@ -122,7 +173,7 @@ export function SettingsView({
     }
   };
 
-  const r2Tone = diagnostics
+  const r2Tone: BadgeTone = diagnostics
     ? diagnostics.r2.ok
       ? "success"
       : diagnostics.r2.notEnabled
@@ -131,13 +182,8 @@ export function SettingsView({
     : "neutral";
 
   return (
-    <div className="cf-stack">
-      <div className="cf-page-header">
-        <div className="cf-page-heading">
-          <h1 className="cf-page-title">{t("settings.title")}</h1>
-          <p className="cf-page-subtitle">{t("settings.subtitle")}</p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t("settings.title")} subtitle={t("settings.subtitle")} />
 
       {/* Authentication Card */}
       <Card
@@ -160,9 +206,9 @@ export function SettingsView({
           )
         }
       >
-        <div className="cf-stack">
-          <p className="cf-hint">{t("settings.oauthSectionDesc")}</p>
-          <div className="cf-row">
+        <div className="flex flex-col gap-4">
+          <Hint>{t("settings.oauthSectionDesc")}</Hint>
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" loading={authBusy} onClick={onStartOAuthPkce}>
               {t("auth.signInOAuth")}
             </Button>
@@ -177,13 +223,10 @@ export function SettingsView({
           </div>
 
           {accounts.length > 0 && (
-            <div className="cf-field cf-max-w-md">
-              <label className="cf-label" htmlFor="cf-account-select">
-                {t("auth.accountLabel")}
-              </label>
-              <select
+            <Field className="max-w-[440px]">
+              <Label htmlFor="cf-account-select">{t("auth.accountLabel")}</Label>
+              <Select
                 id="cf-account-select"
-                className="cf-select"
                 value={accountId}
                 onChange={async (ev) => {
                   const nextId = ev.target.value;
@@ -197,128 +240,110 @@ export function SettingsView({
                     {acc.name} ({acc.id.slice(0, 8)}…)
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
           )}
         </div>
       </Card>
 
       {/* Resources & API Token Fallback Form */}
-      <form onSubmit={handleSave} className="cf-stack">
+      <form onSubmit={handleSave} className="flex flex-col gap-4">
         <Card title={t("settings.resourcesSection")}>
-          <div className="cf-stack">
-            <div className="cf-two-col">
-              <div className="cf-stack">
-                <div className="cf-field">
-                  <label className="cf-label" htmlFor="cf-set-account">
-                    {t("settings.accountIdLabel")}
-                  </label>
-                  <input
+          <div className="flex flex-col gap-5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="flex flex-col gap-4">
+                <Field>
+                  <Label htmlFor="cf-set-account">{t("settings.accountIdLabel")}</Label>
+                  <Input
                     id="cf-set-account"
-                    className="cf-input cf-input-mono"
+                    mono
                     value={accountId}
                     onChange={(ev) => setAccountId(ev.target.value)}
                   />
-                </div>
+                </Field>
 
-                <div className="cf-field">
-                  <label className="cf-label" htmlFor="cf-set-token">
-                    {t("settings.apiTokenLabel")}
-                  </label>
-                  <input
+                <Field>
+                  <Label htmlFor="cf-set-token">{t("settings.apiTokenLabel")}</Label>
+                  <Input
                     id="cf-set-token"
                     type="password"
-                    className="cf-input cf-input-mono"
+                    mono
                     placeholder={t("settings.apiTokenPlaceholder")}
                     value={apiToken}
                     onChange={(ev) => setApiToken(ev.target.value)}
                   />
-                </div>
+                </Field>
 
-                <div className="cf-field">
-                  <label className="cf-label" htmlFor="cf-set-worker">
-                    {t("field.worker.label")}
-                  </label>
-                  <input
+                <Field>
+                  <Label htmlFor="cf-set-worker">{t("field.worker.label")}</Label>
+                  <Input
                     id="cf-set-worker"
-                    className="cf-input cf-input-mono"
+                    mono
                     placeholder={t("field.worker.placeholder")}
                     value={workerName}
                     onChange={(ev) => setWorkerName(ev.target.value)}
                   />
-                </div>
+                </Field>
 
-                <div className="cf-field">
-                  <label className="cf-label" htmlFor="cf-set-domain">
-                    {t("settings.customDomainLabel")}
-                  </label>
-                  <input
+                <Field>
+                  <Label htmlFor="cf-set-domain">{t("settings.customDomainLabel")}</Label>
+                  <Input
                     id="cf-set-domain"
-                    className="cf-input cf-input-mono"
+                    mono
                     placeholder={t("settings.customDomainPlaceholder")}
                     value={customDomain}
                     onChange={(ev) => setCustomDomain(ev.target.value)}
                   />
-                </div>
+                </Field>
               </div>
 
-              <div className="cf-stack">
-                <div className="cf-field">
-                  <label className="cf-label" htmlFor="cf-set-r2">
-                    {t("settings.r2BucketLabel")}
-                  </label>
-                  <input
+              <div className="flex flex-col gap-4">
+                <Field>
+                  <Label htmlFor="cf-set-r2">{t("settings.r2BucketLabel")}</Label>
+                  <Input
                     id="cf-set-r2"
-                    className="cf-input cf-input-mono"
+                    mono
                     value={r2BucketName}
                     onChange={(ev) => setR2BucketName(ev.target.value)}
                   />
-                </div>
+                </Field>
 
-                <div className="cf-field">
-                  <label className="cf-label" htmlFor="cf-set-kv">
-                    {t("settings.kvTitleLabel")}
-                  </label>
-                  <input
+                <Field>
+                  <Label htmlFor="cf-set-kv">{t("settings.kvTitleLabel")}</Label>
+                  <Input
                     id="cf-set-kv"
-                    className="cf-input cf-input-mono"
+                    mono
                     value={kvNamespaceTitle}
                     onChange={(ev) => setKvNamespaceTitle(ev.target.value)}
                   />
-                </div>
+                </Field>
 
-                <div className="cf-field">
-                  <label className="cf-label" htmlFor="cf-set-storage">
-                    {t("settings.storageModeLabel")}
-                  </label>
-                  <select
+                <Field>
+                  <Label htmlFor="cf-set-storage">{t("settings.storageModeLabel")}</Label>
+                  <Select
                     id="cf-set-storage"
-                    className="cf-select"
                     value={storageMode}
                     onChange={(ev) => setStorageMode(ev.target.value as StorageMode)}
                   >
                     <option value="auto">{t("settings.storageAuto")}</option>
                     <option value="r2">{t("settings.storageR2")}</option>
                     <option value="kv">{t("settings.storageKv")}</option>
-                  </select>
-                </div>
+                  </Select>
+                </Field>
 
-                <div className="cf-field">
-                  <label className="cf-label" htmlFor="cf-set-site">
-                    {t("settings.siteTitleLabel")}
-                  </label>
-                  <input
+                <Field>
+                  <Label htmlFor="cf-set-site">{t("settings.siteTitleLabel")}</Label>
+                  <Input
                     id="cf-set-site"
-                    className="cf-input"
                     value={siteTitle}
                     onChange={(ev) => setSiteTitle(ev.target.value)}
                   />
-                </div>
+                </Field>
               </div>
             </div>
 
-            <div className="cf-row-between">
-              <div className="cf-row">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button type="submit" variant="primary" loading={saving}>
                   {t("settings.saveButton")}
                 </Button>
@@ -340,9 +365,10 @@ export function SettingsView({
                 </Button>
               </div>
 
-              <label className="cf-checkbox-label">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-[12.5px] text-muted-foreground select-none">
                 <input
                   type="checkbox"
+                  className="size-[15px] cursor-pointer accent-primary"
                   checked={rotateSecret}
                   disabled={!config.hasCredentials || deploying}
                   onChange={(ev) => setRotateSecret(ev.target.checked)}
@@ -352,76 +378,57 @@ export function SettingsView({
             </div>
 
             {diagnostics && (
-              <div className="cf-diag-grid">
-                <div
-                  className="cf-diag-tile"
-                  data-tone={diagnostics.workers.ok ? "success" : "danger"}
+              <div className="mt-1 grid grid-cols-1 gap-3 md:grid-cols-3">
+                <DiagnosticTile
+                  title={t("settings.diagWorkers")}
+                  tone={diagnostics.workers.ok ? "success" : "danger"}
+                  status={diagnostics.workers.ok ? t("settings.diagOk") : t("settings.diagError")}
                 >
-                  <div className="cf-diag-header">
-                    <span>{t("settings.diagWorkers")}</span>
-                    <Badge tone={diagnostics.workers.ok ? "success" : "danger"}>
-                      {diagnostics.workers.ok ? t("settings.diagOk") : t("settings.diagError")}
-                    </Badge>
-                  </div>
-                  <div className="cf-diag-detail">
-                    {diagnostics.workers.ok
-                      ? diagnostics.workers.subdomain
-                        ? `${diagnostics.workers.subdomain}.workers.dev`
-                        : t("settings.diagOk")
-                      : diagnostics.workers.error}
-                  </div>
-                </div>
+                  {diagnostics.workers.ok
+                    ? diagnostics.workers.subdomain
+                      ? `${diagnostics.workers.subdomain}.workers.dev`
+                      : t("settings.diagOk")
+                    : diagnostics.workers.error}
+                </DiagnosticTile>
 
-                <div className="cf-diag-tile" data-tone={diagnostics.kv.ok ? "success" : "danger"}>
-                  <div className="cf-diag-header">
-                    <span>{t("settings.diagKv")}</span>
-                    <Badge tone={diagnostics.kv.ok ? "success" : "danger"}>
-                      {diagnostics.kv.ok
-                        ? t("settings.diagCount", { count: diagnostics.kv.count ?? 0 })
-                        : t("settings.diagError")}
-                    </Badge>
-                  </div>
-                  <div className="cf-diag-detail">
-                    {diagnostics.kv.ok ? kvNamespaceTitle : diagnostics.kv.error}
-                  </div>
-                </div>
+                <DiagnosticTile
+                  title={t("settings.diagKv")}
+                  tone={diagnostics.kv.ok ? "success" : "danger"}
+                  status={
+                    diagnostics.kv.ok
+                      ? t("settings.diagCount", { count: diagnostics.kv.count ?? 0 })
+                      : t("settings.diagError")
+                  }
+                >
+                  {diagnostics.kv.ok ? kvNamespaceTitle : diagnostics.kv.error}
+                </DiagnosticTile>
 
-                <div className="cf-diag-tile" data-tone={r2Tone}>
-                  <div className="cf-diag-header">
-                    <span>{t("settings.diagR2")}</span>
-                    <Badge
-                      tone={
-                        diagnostics.r2.ok
-                          ? "success"
-                          : diagnostics.r2.notEnabled
-                            ? "warning"
-                            : "danger"
-                      }
+                <DiagnosticTile
+                  title={t("settings.diagR2")}
+                  tone={r2Tone}
+                  status={
+                    diagnostics.r2.ok
+                      ? t("settings.diagCount", { count: diagnostics.r2.count ?? 0 })
+                      : diagnostics.r2.notEnabled
+                        ? t("settings.diagFallback")
+                        : t("settings.diagError")
+                  }
+                >
+                  {diagnostics.r2.ok ? (
+                    r2BucketName
+                  ) : diagnostics.r2.notEnabled && diagnostics.r2.dashboardUrl ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void adapter.openExternalUrl(diagnostics.r2.dashboardUrl!)}
                     >
-                      {diagnostics.r2.ok
-                        ? t("settings.diagCount", { count: diagnostics.r2.count ?? 0 })
-                        : diagnostics.r2.notEnabled
-                          ? t("settings.diagFallback")
-                          : t("settings.diagError")}
-                    </Badge>
-                  </div>
-                  <div className="cf-diag-detail">
-                    {diagnostics.r2.ok ? (
-                      r2BucketName
-                    ) : diagnostics.r2.notEnabled && diagnostics.r2.dashboardUrl ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => void adapter.openExternalUrl(diagnostics.r2.dashboardUrl!)}
-                      >
-                        <ExternalLinkIcon size={13} />
-                        <span>{t("settings.enableR2Link")}</span>
-                      </Button>
-                    ) : (
-                      diagnostics.r2.error
-                    )}
-                  </div>
-                </div>
+                      <ExternalLinkIcon size={13} />
+                      <span>{t("settings.enableR2Link")}</span>
+                    </Button>
+                  ) : (
+                    diagnostics.r2.error
+                  )}
+                </DiagnosticTile>
               </div>
             )}
 
@@ -432,9 +439,9 @@ export function SettingsView({
 
       {/* Appearance & Language */}
       <Card title={t("settings.appearanceSection")}>
-        <div className="cf-row-between">
-          <div className="cf-field">
-            <span className="cf-label">{t("settings.themeLabel")}</span>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <Field>
+            <Label>{t("settings.themeLabel")}</Label>
             <SegmentedControl<ThemePreference>
               value={preference}
               onChange={setPreference}
@@ -444,15 +451,12 @@ export function SettingsView({
                 { value: "dark", label: t("settings.themeDark") },
               ]}
             />
-          </div>
+          </Field>
 
-          <div className="cf-field">
-            <label className="cf-label" htmlFor="cf-set-lang">
-              {t("settings.languageLabel")}
-            </label>
-            <select
+          <Field>
+            <Label htmlFor="cf-set-lang">{t("settings.languageLabel")}</Label>
+            <Select
               id="cf-set-lang"
-              className="cf-select"
               value={locale}
               onChange={async (ev) => {
                 const nextLang = ev.target.value as Locale;
@@ -470,8 +474,8 @@ export function SettingsView({
                   {localeInfo[code].nativeName} ({code})
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
         </div>
       </Card>
     </div>

@@ -5,7 +5,7 @@ import { useI18n } from "../context/I18nContext.tsx";
 import { CopyButton } from "./CopyButton.tsx";
 import { FileVisual } from "./FileVisual.tsx";
 import { CheckIcon, ExternalLinkIcon, LockIcon } from "./Icons.tsx";
-import { Badge, Button, Card } from "./Primitives.tsx";
+import { Badge, Banner, Button, Card } from "./ui/index.ts";
 
 function buildMarkdownSnippet(fileName: string, contentType: string, url: string): string {
   const safeName = fileName.replace(/[[\]]/g, "");
@@ -31,7 +31,7 @@ export function UploadResultCard({
     <Card
       title={
         <>
-          <span className="cf-text-success">
+          <span className="inline-flex text-success">
             <CheckIcon size={18} />
           </span>
           <span>{t("upload.successTitle")}</span>
@@ -43,7 +43,7 @@ export function UploadResultCard({
         </Button>
       }
     >
-      <div className="cf-stack">
+      <div className="flex flex-col gap-3">
         {results.map((res) => {
           const markdown = buildMarkdownSnippet(
             res.metadata.fileName,
@@ -51,23 +51,28 @@ export function UploadResultCard({
             res.publicUrl,
           );
           return (
-            <div key={res.metadata.slug} className="cf-result-item">
-              <div className="cf-result-header">
-                <div className="cf-result-title">
+            <div
+              key={res.metadata.slug}
+              className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex min-w-0 items-center gap-2.5 font-semibold">
                   <FileVisual
                     fileName={res.metadata.fileName}
                     contentType={res.metadata.contentType}
                   />
-                  <div>
-                    <div className="cf-file-name">{res.metadata.fileName}</div>
-                    <div className="cf-file-sub">
+                  <div className="min-w-0">
+                    <div className="truncate text-[13.5px] font-semibold">
+                      {res.metadata.fileName}
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-normal text-muted-foreground">
                       <span>{formatFileSize(res.metadata.size)}</span>
                       <span>·</span>
                       <Badge mono>{res.storageBackend.toUpperCase()}</Badge>
                     </div>
                   </div>
                 </div>
-                <div className="cf-row">
+                <div className="flex flex-wrap items-center gap-2">
                   {res.metadata.passwordHash && (
                     <Badge tone="warning">
                       <LockIcon size={11} />
@@ -80,11 +85,11 @@ export function UploadResultCard({
                 </div>
               </div>
 
-              <div className="cf-url-preview">
-                <span className="cf-url-preview-text">{res.publicUrl}</span>
+              <div className="truncate rounded-full border border-border bg-muted px-3.5 py-2 font-mono text-xs text-muted-foreground">
+                {res.publicUrl}
               </div>
 
-              <div className="cf-row">
+              <div className="flex flex-wrap items-center gap-2">
                 <CopyButton
                   text={res.publicUrl}
                   label={t("upload.copyUrl")}
@@ -97,20 +102,16 @@ export function UploadResultCard({
                   onCopy={onCopy}
                   variant="secondary"
                 />
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => onOpenExternal(res.publicUrl)}
-                >
+                <Button variant="secondary" size="sm" onClick={() => onOpenExternal(res.publicUrl)}>
                   <ExternalLinkIcon size={14} />
                   <span>{t("upload.openUrl")}</span>
                 </Button>
               </div>
 
               {res.r2FallbackUsed && (
-                <div className="cf-banner cf-banner-warning cf-banner-compact">
+                <Banner tone="warning" compact>
                   <span>{t("upload.fallbackNotice")}</span>
-                </div>
+                </Banner>
               )}
             </div>
           );

@@ -3,9 +3,8 @@
  * Bundles the modular CF Drop Worker (`src/worker/index.ts`) into a single,
  * self-contained ES Module with ASCII-only encoding (`\uXXXX` escapes for non-ASCII i18n text).
  *
- * Outputs:
- *   1. `src/core/generated/worker-bundle.ts` (imported by `src/core/worker-generator.ts` for Node, npm, and standalone CLI binaries)
- *   2. `src/app/internal/assets/gateway.js`  (embedded via `//go:embed` into the Go native desktop app)
+ * Output: `src/core/generated/worker-bundle.ts`, imported by `src/core/worker-generator.ts`
+ * (used by the CLI, the SDK, the web UI server, and the desktop app).
  */
 
 import { mkdir, writeFile } from "node:fs/promises";
@@ -16,7 +15,6 @@ import { build } from "esbuild";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRY = join(ROOT, "src", "worker", "index.ts");
 const GENERATED_TS_OUT = join(ROOT, "src", "core", "generated", "worker-bundle.ts");
-const GO_EMBED_JS_OUT = join(ROOT, "src", "app", "internal", "assets", "gateway.js");
 
 export async function buildWorkerBundle() {
   const result = await build({
@@ -53,8 +51,6 @@ export async function buildWorkerBundle() {
   ].join("\n");
 
   await writeFile(GENERATED_TS_OUT, tsModule, "utf8");
-  await mkdir(dirname(GO_EMBED_JS_OUT), { recursive: true });
-  await writeFile(GO_EMBED_JS_OUT, normalizedJs, "utf8");
 
   return { jsSize: Buffer.byteLength(normalizedJs, "utf8") };
 }

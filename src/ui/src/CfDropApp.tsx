@@ -13,6 +13,7 @@ import type {
 import { DeviceLoginModal } from "./components/DeviceLoginModal.tsx";
 import { CloudUploadIcon } from "./components/Icons.tsx";
 import { TopBar } from "./components/TopBar.tsx";
+import { Banner, Spinner } from "./components/ui/index.ts";
 import { I18nProvider, useI18n } from "./context/I18nContext.tsx";
 import { ThemeProvider } from "./context/ThemeContext.tsx";
 import { ToastProvider, useToast } from "./context/ToastContext.tsx";
@@ -219,7 +220,7 @@ function CfDropShell({
 
   return (
     <div
-      className="cf-shell"
+      className="flex h-dvh w-full flex-col overflow-hidden overscroll-none bg-background"
       data-platform={runtimeInfo?.platform}
       data-os={runtimeInfo?.os}
     >
@@ -231,57 +232,56 @@ function CfDropShell({
         authBusy={authBusy}
         onStartOAuthPkce={() => void handleStartOAuthPkce()}
         onChangeLocale={(next) => void handleQuickLocaleChange(next)}
+        insetForWindowControls={runtimeInfo?.platform === "desktop" && runtimeInfo?.os === "darwin"}
       />
 
-      <div className="cf-scroll-area">
-        <main className="cf-main">
-        {tab === "upload" && (
-          <UploadView
-            adapter={adapter}
-            config={config}
-            workerDiscovery={workerDiscovery}
-            loadingWorkers={loadingWorkers}
-            onRefreshWorkers={() => void refreshWorkers()}
-            stagedFiles={stagedFiles}
-            onAddFiles={handleAddFiles}
-            onRemoveFile={(id) =>
-              setStagedFiles((prev) => prev.filter((item) => item.id !== id))
-            }
-            onClearFiles={() => setStagedFiles([])}
-            openWithNoticeCount={openWithNoticeCount}
-            onDismissOpenWithNotice={() => setOpenWithNoticeCount(0)}
-            onUploadCompleted={() => {
-              void refreshHistory();
-              void refreshWorkers();
-            }}
-            onStartOAuthPkce={() => void handleStartOAuthPkce()}
-            onStartDeviceFlow={() => void handleStartDeviceFlow()}
-            authBusy={authBusy}
-          />
-        )}
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none">
+        <main className="mx-auto w-full max-w-[1080px] px-5 pt-7 pb-12 md:px-8 md:pt-10 md:pb-14">
+          {tab === "upload" && (
+            <UploadView
+              adapter={adapter}
+              config={config}
+              workerDiscovery={workerDiscovery}
+              loadingWorkers={loadingWorkers}
+              onRefreshWorkers={() => void refreshWorkers()}
+              stagedFiles={stagedFiles}
+              onAddFiles={handleAddFiles}
+              onRemoveFile={(id) => setStagedFiles((prev) => prev.filter((item) => item.id !== id))}
+              onClearFiles={() => setStagedFiles([])}
+              openWithNoticeCount={openWithNoticeCount}
+              onDismissOpenWithNotice={() => setOpenWithNoticeCount(0)}
+              onUploadCompleted={() => {
+                void refreshHistory();
+                void refreshWorkers();
+              }}
+              onStartOAuthPkce={() => void handleStartOAuthPkce()}
+              onStartDeviceFlow={() => void handleStartDeviceFlow()}
+              authBusy={authBusy}
+            />
+          )}
 
-        {tab === "history" && (
-          <HistoryView
-            adapter={adapter}
-            config={config}
-            history={history}
-            onHistoryUpdated={refreshHistory}
-            onNavigateUpload={() => setTab("upload")}
-          />
-        )}
+          {tab === "history" && (
+            <HistoryView
+              adapter={adapter}
+              config={config}
+              history={history}
+              onHistoryUpdated={refreshHistory}
+              onNavigateUpload={() => setTab("upload")}
+            />
+          )}
 
-        {tab === "settings" && (
-          <SettingsView
-            adapter={adapter}
-            config={config}
-            accounts={accounts}
-            authBusy={authBusy}
-            onStartOAuthPkce={() => void handleStartOAuthPkce()}
-            onStartDeviceFlow={() => void handleStartDeviceFlow()}
-            onLogout={() => void handleLogout()}
-            onConfigChanged={(updated) => setConfig(updated)}
-          />
-        )}
+          {tab === "settings" && (
+            <SettingsView
+              adapter={adapter}
+              config={config}
+              accounts={accounts}
+              authBusy={authBusy}
+              onStartOAuthPkce={() => void handleStartOAuthPkce()}
+              onStartDeviceFlow={() => void handleStartDeviceFlow()}
+              onLogout={() => void handleLogout()}
+              onConfigChanged={(updated) => setConfig(updated)}
+            />
+          )}
         </main>
       </div>
 
@@ -301,9 +301,12 @@ function CfDropShell({
       />
 
       {windowDragging && (
-        <div className="cfdrop-overlay" aria-hidden="true">
-          <div className="cfdrop-overlay-box">
-            <span className="cfdropzone-halo">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-90 grid place-items-center bg-overlay p-6"
+        >
+          <div className="flex w-full max-w-[460px] flex-col items-center gap-3.5 rounded-[18px] border-2 border-dashed border-primary bg-surface px-7 py-11 text-center text-[17px] font-bold shadow-xl">
+            <span className="grid size-[52px] place-items-center rounded-full border border-brand-border bg-surface text-brand">
               <CloudUploadIcon size={26} />
             </span>
             <span>{t("upload.dropOverlay")}</span>
@@ -329,17 +332,19 @@ function CfDropRoot({
 
   if (bootError) {
     return (
-      <div className="cf-boot-error">
-        <div className="cf-banner cf-banner-danger">{bootError}</div>
+      <div className="mx-auto my-16 max-w-[520px] p-8">
+        <Banner tone="danger" role="alert">
+          {bootError}
+        </Banner>
       </div>
     );
   }
 
   if (!config) {
     return (
-      <div className="cf-center-screen">
-        <div className="cf-row">
-          <span className="cf-spinner" />
+      <div className="grid min-h-dvh place-items-center text-muted-foreground">
+        <div className="flex items-center gap-2">
+          <Spinner />
           <span>{t("common.loading")}</span>
         </div>
       </div>

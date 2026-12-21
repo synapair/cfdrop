@@ -68,9 +68,22 @@ jobs:
             dist/bin/cfdrop-*
             dist/bin/cfdrop_*
 
-  release-app-windows:
-    name: Build Native Desktop App (Windows)
-    runs-on: ubuntu-latest
+  release-app:
+    name: Build Desktop App (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            flags: --mac
+          - name: Windows
+            os: windows-latest
+            flags: --win
+          - name: Linux
+            os: ubuntu-latest
+            flags: --linux
 
     steps:
       - name: Checkout repository
@@ -82,109 +95,31 @@ jobs:
           node-version: "24"
           cache: npm
 
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.24"
-
       - name: Install dependencies
         run: npm ci
 
-      - name: Build Windows Native Apps (x64 & arm64)
+      - name: Build and package the desktop app with electron-builder
+        working-directory: src/app
+        shell: bash
         run: |
-          node src/app/scripts/build-app.mjs --target=windows-x64
-          node src/app/scripts/build-app.mjs --target=windows-arm64
+          npm run build
+          npx electron-builder ${{ matrix.flags }}
 
-      - name: Upload Windows App artifacts
+      - name: Upload desktop app artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: app-windows
+          name: app-${{ matrix.os }}
+          if-no-files-found: error
           path: |
-            src/app/dist/cfdrop-app-windows-x64.exe
-            src/app/dist/cfdrop-app-windows-arm64.exe
-
-  release-app-linux:
-    name: Build Native Desktop App (Linux)
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install GTK3 & WebKit2GTK headers
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.24"
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build Linux Native Apps (x64 & arm64)
-        run: |
-          node src/app/scripts/build-app.mjs --target=linux-x64
-          node src/app/scripts/build-app.mjs --target=linux-arm64
-
-      - name: Upload Linux App artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-linux
-          path: |
-            src/app/dist/cfdrop-app-linux-x64
-            src/app/dist/cfdrop-app-linux-arm64
-
-  release-app-macos:
-    name: Build Native Desktop App (macOS)
-    runs-on: macos-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.24"
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build & package macOS Native Apps (arm64 & x64)
-        run: |
-          node src/app/scripts/build-app.mjs --target=darwin-arm64 --bundle-app
-          (cd src/app/dist && zip -qry cfdrop-app-darwin-arm64.app.zip "CF Drop.app" && rm -rf "CF Drop.app")
-          node src/app/scripts/build-app.mjs --target=darwin-x64 --bundle-app
-          (cd src/app/dist && zip -qry cfdrop-app-darwin-x64.app.zip "CF Drop.app" && rm -rf "CF Drop.app")
-
-      - name: Upload macOS App artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-macos
-          path: |
-            src/app/dist/cfdrop-app-darwin-arm64
-            src/app/dist/cfdrop-app-darwin-x64
-            src/app/dist/cfdrop-app-darwin-arm64.app.zip
-            src/app/dist/cfdrop-app-darwin-x64.app.zip
+            src/app/release/cfdrop-app-*.zip
+            src/app/release/cfdrop-app-*.dmg
+            src/app/release/cfdrop-app-*.exe
+            src/app/release/cfdrop-app-*.AppImage
+            src/app/release/cfdrop-app-*.deb
 
   publish:
     name: Stamp Manifests & Publish Release
-    needs: [release-cli, release-app-windows, release-app-linux, release-app-macos]
+    needs: [release-cli, release-app]
     runs-on: ubuntu-latest
 
     steps:

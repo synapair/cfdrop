@@ -2,6 +2,25 @@
 
 All notable changes to **CF Drop** (`cfdrop`) are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **Desktop app rebuilt on Electron**: `src/app` is now an Electron app whose main process runs the same TypeScript core (`src/core`) as the CLI and the web UI, replacing the Go backend and the hand-written per-OS WebView bindings. The renderer is sandboxed and talks to the main process over a typed IPC contract (`src/app/electron/ipc-contract.ts`); no local HTTP port is opened. Releases now ship `.zip`/`.dmg` (macOS), an NSIS installer (Windows), and `.AppImage`/`.deb` (Linux), built with electron-builder. `npm run dev:app` starts the app with hot reload.
+- **UI rebuilt on Tailwind CSS v4**: the shared Desktop & Web UI (`src/ui/`) now uses Tailwind utility classes instead of six hand-written stylesheets. Design tokens live in a single `styles/index.css`, and reusable primitives are split into one file per component under `components/ui/` with a `cn()` class-merging helper.
+- **Minimal visual design**: flat white/navy surfaces, hairline borders, and the CF Drop orange accent across the app, the Worker share pages, and the OAuth callback page. The theme follows the OS setting and falls back to light.
+- **Global-ready UI**: keyboard hints show Cmd on Apple platforms and Ctrl elsewhere, layout uses logical (RTL-safe) spacing, and the font stack covers Latin, CJK, and Hangul.
+- **Language order**: English stays first and the other locales are listed alphabetically by code (`de`, `es`, `fr`, `ja`, `ko`, `zh`) in language menus and README links.
+- **Documentation**: the README and all six translations now share one structure. Install instructions were corrected (the npm package is `cfdrop-cli`; Scoop needs `scoop bucket add synapair ...`).
+
+### Added
+- **Right-click sharing in the desktop app**: "Share with CF Drop" uploads the selected files right away with the default settings, copies the links, and shows a notification and a small progress window; "Open in CF Drop" stages them in the app. On macOS these are Finder Quick Actions built as small Swift app extensions inside `CF Drop.app`; on Windows, Explorer context menu entries; on Linux, Nautilus/Nemo/Dolphin entries, all registered per user. Files selected together are uploaded as one batch.
+- **App icon**: generated from `src/app/packaging/app-icon.svg` with `npm run icons`; the macOS icon follows Apple's icon grid, so macOS 26 no longer shows it on a white backing plate.
+- `npm run format:ui` / `npm run format:ui:check` (Prettier + `prettier-plugin-tailwindcss`) for the UI package.
+- `SECURITY.md`, GitHub issue forms (bug report and feature request), and an updated pull request template.
+
+### Removed
+- The Go desktop backend (`src/app/cmd`, `src/app/internal`) and its duplicate Cloudflare, OAuth, and upload implementation. Go is no longer needed to build or test the project.
+
 ## [0.2.0] - 2026-12-18
 
 ### Changed & Simplified

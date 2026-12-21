@@ -2,7 +2,16 @@ import React from "react";
 import type { TrackerSummary } from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
 import { BarChartIcon } from "./Icons.tsx";
-import { Badge, Button, EmptyState, Modal } from "./Primitives.tsx";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Hint,
+  Label,
+  LoadingState,
+  Modal,
+  ModalActions,
+} from "./ui/index.ts";
 
 export function StatsModal({
   slug,
@@ -18,64 +27,69 @@ export function StatsModal({
   const { t, locale } = useI18n();
   if (!slug) return null;
 
-  const countries = stats
-    ? Object.entries(stats.countries).sort((a, b) => b[1] - a[1])
-    : [];
+  const countries = stats ? Object.entries(stats.countries).sort((a, b) => b[1] - a[1]) : [];
   const maxCountryCount = countries[0]?.[1] ?? 1;
 
   return (
     <Modal open={true} title={t("history.statsTitle", { slug })} onClose={onClose}>
       {loading ? (
-        <div className="cf-row cf-empty-state">
-          <span className="cf-spinner" />
-          <span>{t("common.loading")}</span>
-        </div>
+        <LoadingState label={t("common.loading")} />
       ) : !stats ? (
         <EmptyState icon={<BarChartIcon size={22} />} message={t("history.statsEmpty")} />
       ) : (
-        <div className="cf-stack">
-          <div className="cf-row-between">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="cf-hint">{t("history.statsTotalViews")}</div>
-              <div className="cf-stat-hero">{stats.totalViews}</div>
+              <Hint>{t("history.statsTotalViews")}</Hint>
+              <div className="text-[28px] font-extrabold tracking-[-0.03em] tabular-nums">
+                {stats.totalViews}
+              </div>
             </div>
-            <div className="cf-text-right">
-              <div className="cf-hint">{t("history.statsLastAccess")}</div>
-              <div className="cf-text-secondary">
+            <div className="text-end">
+              <Hint>{t("history.statsLastAccess")}</Hint>
+              <div className="text-muted-foreground">
                 {new Date(stats.lastAccessedAt).toLocaleString(locale)}
               </div>
             </div>
           </div>
 
           {countries.length > 0 && (
-            <div className="cf-stack-sm">
-              <span className="cf-label">{t("history.statsCountries")}</span>
+            <div className="flex flex-col gap-2">
+              <Label>{t("history.statsCountries")}</Label>
               {countries.slice(0, 8).map(([code, count]) => (
-                <div key={code} className="cf-bar-row">
+                <div
+                  key={code}
+                  className="grid grid-cols-[46px_1fr_48px] items-center gap-2.5 text-[12.5px]"
+                >
                   <Badge mono>{code}</Badge>
-                  <div className="cf-bar-track">
+                  <div className="h-2 overflow-hidden rounded-full bg-hover">
                     <div
-                      className="cf-bar-fill"
+                      className="h-full rounded-full bg-primary"
                       style={{ width: `${Math.max(6, (count / maxCountryCount) * 100)}%` }}
                     />
                   </div>
-                  <span className="cf-bar-count">{count}</span>
+                  <span className="text-end font-mono tabular-nums">{count}</span>
                 </div>
               ))}
             </div>
           )}
 
           {stats.recent.length > 0 && (
-            <div className="cf-stack-sm">
-              <span className="cf-label">{t("history.statsRecent")}</span>
-              <div className="cf-stack-sm cf-recent-list">
+            <div className="flex flex-col gap-2">
+              <Label>{t("history.statsRecent")}</Label>
+              <div className="flex max-h-[190px] flex-col gap-2 overflow-y-auto">
                 {stats.recent.slice(0, 10).map((ev, idx) => (
-                  <div key={`${ev.accessedAt}-${idx}`} className="cf-recent-row">
+                  <div
+                    key={`${ev.accessedAt}-${idx}`}
+                    className="flex items-center justify-between gap-3 rounded-[10px] bg-muted px-2.5 py-2 text-xs"
+                  >
                     <span>
                       <Badge mono>{ev.country}</Badge>{" "}
                       {new Date(ev.accessedAt).toLocaleString(locale)}
                     </span>
-                    <span className="cf-recent-meta">{ev.referer || ev.userAgent || "-"}</span>
+                    <span className="max-w-[210px] truncate text-faint-foreground">
+                      {ev.referer || ev.userAgent || "-"}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -84,11 +98,11 @@ export function StatsModal({
         </div>
       )}
 
-      <div className="cf-modal-actions">
+      <ModalActions>
         <Button variant="secondary" size="sm" onClick={onClose}>
           {t("common.close")}
         </Button>
-      </div>
+      </ModalActions>
     </Modal>
   );
 }

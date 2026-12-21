@@ -210,6 +210,28 @@ export const en = {
   "common.close": "Close",
   "common.loading": "Loading...",
   "common.error": "Something went wrong",
+
+  // Quick share (right-click) & OS integration
+  "share.windowTitle": "Share with CF Drop",
+  "share.statusQueued": "Waiting",
+  "share.statusUploading": "Uploading…",
+  "share.statusDone": "Done",
+  "share.statusFailed": "Failed",
+  "share.summaryUploading": "Uploading {count} file(s)…",
+  "share.summaryDone": "Link copied to clipboard",
+  "share.summaryDoneMulti": "{count} links copied to clipboard",
+  "share.summaryFailed": "{count} file(s) could not be uploaded",
+  "share.notSignedIn": "Sign in to CF Drop first, then try again.",
+  "share.openApp": "Open CF Drop",
+  "share.copyLink": "Copy link",
+  "share.copyAll": "Copy all links",
+  "share.notifyDoneTitle": "Link copied",
+  "share.notifyDoneBody": "{fileName} is live. The link is on your clipboard.",
+  "share.notifyDoneMultiBody": "{count} files are live. The links are on your clipboard.",
+  "share.notifyFailedTitle": "Upload failed",
+  "share.notifyFailedBody": "{count} file(s) could not be uploaded. Open CF Drop for details.",
+  "integration.share": "Share with CF Drop",
+  "integration.open": "Open in CF Drop",
 } as const;
 
 export type AppMessageKey = keyof typeof en;

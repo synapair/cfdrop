@@ -15,7 +15,16 @@ import type {
 } from "../../../shared/index.ts";
 import { Dropzone } from "../components/Dropzone.tsx";
 import { CloseIcon, CloudUploadIcon, GlobeIcon } from "../components/Icons.tsx";
-import { Badge, Button, Card, Kbd } from "../components/Primitives.tsx";
+import {
+  Badge,
+  Banner,
+  BannerText,
+  Button,
+  Card,
+  Kbd,
+  PageHeader,
+} from "../components/ui/index.ts";
+import { shortcutLabel } from "../lib/platform.ts";
 import { ProgressStepper } from "../components/ProgressStepper.tsx";
 import {
   UploadOptionsForm,
@@ -211,27 +220,27 @@ export function UploadView({
   }, [uploading, config.hasCredentials, stagedFiles.length]);
 
   return (
-    <div className="cf-stack">
-      <div className="cf-page-header">
-        <div className="cf-page-heading">
-          <h1 className="cf-page-title">{t("upload.title")}</h1>
-          <p className="cf-page-subtitle">{t("upload.subtitle")}</p>
-        </div>
-        {config.hasCredentials && (
-          <Badge mono tone="neutral">
-            <GlobeIcon size={12} />
-            <span>{activeEndpointHost}</span>
-          </Badge>
-        )}
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={t("upload.title")}
+        subtitle={t("upload.subtitle")}
+        actions={
+          config.hasCredentials ? (
+            <Badge mono tone="neutral">
+              <GlobeIcon size={12} />
+              <span>{activeEndpointHost}</span>
+            </Badge>
+          ) : undefined
+        }
+      />
 
       {!config.hasCredentials && (
-        <div className="cf-banner cf-banner-warning">
-          <div>
-            <div className="cf-banner-title">{t("auth.connectPromptTitle")}</div>
-            <div className="cf-banner-desc">{t("auth.connectPromptDesc")}</div>
-          </div>
-          <div className="cf-row">
+        <Banner tone="warning">
+          <BannerText
+            title={t("auth.connectPromptTitle")}
+            description={t("auth.connectPromptDesc")}
+          />
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" size="sm" loading={authBusy} onClick={onStartOAuthPkce}>
               {t("auth.signInOAuth")}
             </Button>
@@ -239,12 +248,12 @@ export function UploadView({
               {t("auth.signInDevice")}
             </Button>
           </div>
-        </div>
+        </Banner>
       )}
 
       {openWithNoticeCount > 0 && stagedFiles.length > 0 && (
-        <div className="cf-banner cf-banner-accent">
-          <div className="cf-row">
+        <Banner tone="accent">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge tone="accent">{t("openWith.badge")}</Badge>
             <span>
               {openWithNoticeCount === 1
@@ -260,12 +269,16 @@ export function UploadView({
           >
             <CloseIcon size={14} />
           </Button>
-        </div>
+        </Banner>
       )}
 
-      <form ref={formRef} onSubmit={handleSubmit} className="cf-upload-grid">
-        {/* Left Column: File Dropzone, Progress & Results */}
-        <div className="cf-stack">
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.96fr)]"
+      >
+        {/* Start column: file dropzone, progress, and results */}
+        <div className="flex flex-col gap-4">
           <Card>
             <Dropzone
               files={stagedFiles}
@@ -287,9 +300,9 @@ export function UploadView({
           </Card>
 
           {errorMsg && (
-            <div className="cf-banner cf-banner-danger" role="alert">
+            <Banner tone="danger" role="alert">
               <span>{errorMsg}</span>
-            </div>
+            </Banner>
           )}
 
           {uploading && progressEvents.length > 0 && <ProgressStepper events={progressEvents} />}
@@ -306,9 +319,9 @@ export function UploadView({
           />
         </div>
 
-        {/* Right Column: Grouped Delivery Options + Primary CTA */}
+        {/* End column: grouped delivery options and the primary action */}
         <Card>
-          <div className="cf-stack">
+          <div className="flex flex-col gap-5">
             <UploadOptionsForm
               state={form}
               onChange={patchForm}
@@ -333,7 +346,7 @@ export function UploadView({
                     ? t("upload.submitMulti", { count: stagedFiles.length })
                     : t("upload.submitSingle")}
               </span>
-              {!uploading && <Kbd>⌘↵</Kbd>}
+              {!uploading && <Kbd>{shortcutLabel("\u21b5", "Enter")}</Kbd>}
             </Button>
           </div>
         </Card>

@@ -11,9 +11,36 @@ When `.github/workflows/release.yml` runs on a `v*` tag, it builds and publishes
 | **CLI Archives** | `cfdrop-cli-{darwin-arm64,darwin-x64,linux-x64,linux-arm64}.tar.gz`, `cfdrop-cli-windows-x64.zip` | Homebrew Formula, Scoop, WinGet, Arch Linux AUR |
 | **Standalone CLI Binaries** | `cfdrop-{darwin-arm64,darwin-x64,linux-x64,linux-arm64}`, `cfdrop-windows-x64.exe` | Direct `curl` / GitHub Releases downloads |
 | **Linux System Packages** | `cfdrop_<ver>_linux_{amd64,arm64}.{deb,rpm,apk}` | Debian/Ubuntu (`apt`/`dpkg`), Fedora/RHEL (`dnf`/`rpm`), Alpine (`apk`) |
-| **macOS Native App Bundles** | `cfdrop-app-darwin-{arm64,x64}.app.zip` (contains `CF Drop.app`) | Homebrew Cask (`brew install --cask`), macOS direct download |
-| **Desktop App Executables** | `cfdrop-app-{darwin-arm64,darwin-x64,linux-x64,linux-arm64}`, `cfdrop-app-windows-{x64,arm64}.exe` | Direct desktop downloads on Linux / Windows / macOS |
+| **Desktop App (macOS)** | `cfdrop-app-darwin-{arm64,x64}.app.zip` (contains `CF Drop.app`), `cfdrop-app-darwin-{arm64,x64}.dmg` | Homebrew Cask (`brew install --cask`), direct download |
+| **Desktop App (Windows)** | `cfdrop-app-windows-{x64,arm64}-setup.exe` (NSIS installer; the app adds its Explorer menu entries on first launch and the uninstaller removes them) | Direct download |
+| **Desktop App (Linux)** | `cfdrop-app-linux-{x64,arm64}.{AppImage,deb}` | Direct download, `apt install ./cfdrop-app-linux-x64.deb` |
 | **Checksums & Manifests** | `SHA256SUMS.txt`, `cfdrop-package-manifests.tar.gz` | Checksum verification & automated tap/bucket sync |
+
+---
+
+## Desktop App (Electron)
+
+The desktop app in `src/app` is packaged with [electron-builder](https://www.electron.build/) using
+[`src/app/electron-builder.yml`](../src/app/electron-builder.yml). The release workflow runs it on
+macOS, Windows, and Linux runners. To build locally for the current OS:
+
+```bash
+npm run package:app          # installers and archives in src/app/release/
+npm run package:app -- --dir # unpacked app only, faster for testing
+```
+
+The macOS build is ad-hoc signed, which lets it run on Apple Silicon but still triggers a
+Gatekeeper warning for downloaded copies. To ship a Developer ID-signed and notarized build,
+follow the comments in `electron-builder.yml` and add the signing secrets to the release workflow.
+
+On macOS, `npm run build` (in `src/app`) also compiles the Finder Quick Action extensions in
+`src/app/native/macos` with `swiftc`, so the Xcode Command Line Tools are needed
+(`xcode-select --install`; GitHub's macOS runners have them). They are signed ad hoc with the
+App Sandbox entitlement and embedded in `CF Drop.app/Contents/PlugIns`.
+
+When packaging on a Mac from a folder that `codesign` cannot write extended attributes to (for
+example a network or VM share), point the output to a local folder:
+`npm run package:app -- --mac dir -c.directories.output=$HOME/Desktop/cfdrop-build`.
 
 ---
 
@@ -27,7 +54,7 @@ node scripts/update-package-manifests.mjs \
   --checksums=artifacts/SHA256SUMS.txt
 ```
 
-Then run `npm run verify` to confirm 100% version parity across `package.json`, TypeScript constants, Go native app constants, macOS `Info.plist`, and every package manifest.
+Then run `npm run verify` to confirm version parity across every `package.json`, the TypeScript constants, and every package manifest.
 
 ---
 

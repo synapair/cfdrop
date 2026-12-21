@@ -4,7 +4,8 @@ import type { StagedUploadFile } from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
 import { FileVisual } from "./FileVisual.tsx";
 import { CloudUploadIcon, TrashIcon } from "./Icons.tsx";
-import { Badge, Button, Kbd } from "./Primitives.tsx";
+import { shortcutLabel } from "../lib/platform.ts";
+import { Badge, Button, Kbd, Label, buttonClasses } from "./ui/index.ts";
 
 export function browserFilesToStaged(fileList: FileList | File[]): StagedUploadFile[] {
   const arr = Array.from(fileList);
@@ -79,10 +80,14 @@ export function Dropzone({
   const totalSize = files.reduce((sum, f) => sum + f.size, 0);
 
   return (
-    <div className="cf-stack">
+    <div className="flex flex-col gap-4">
       <div
-        className="cfdropzone"
         data-dragging={dragging}
+        className={
+          "group/drop relative rounded-2xl border-[1.5px] border-dashed border-border-strong bg-muted px-6 pt-11 pb-9 text-center transition-colors " +
+          "hover:border-brand hover:bg-brand-soft data-[dragging=true]:border-brand data-[dragging=true]:bg-brand-soft " +
+          "focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand-soft focus-visible:outline-none"
+        }
         role="button"
         tabIndex={disabled ? -1 : 0}
         onClick={() => void handleBrowseClick()}
@@ -112,43 +117,54 @@ export function Dropzone({
             ev.target.value = "";
           }}
         />
-        <div className="cfdropzone-halo">
+        <div className="mx-auto mb-4 grid size-[52px] place-items-center rounded-full border border-border bg-surface text-brand transition-colors group-hover/drop:border-brand-border group-data-[dragging=true]/drop:border-brand-border">
           <CloudUploadIcon size={26} />
         </div>
-        <div className="cfdropzone-title">{t("upload.dropTitle")}</div>
-        <p className="cfdropzone-sub">{t("upload.dropHint")}</p>
-        <div className="cfdropzone-actions" aria-hidden="true">
-          <span className="cf-btn cf-btn-secondary cf-btn-sm">
+        <div className="text-[17px] font-bold tracking-tight">{t("upload.dropTitle")}</div>
+        <p className="mx-auto mt-1.5 max-w-[420px] text-[13.5px] text-muted-foreground">
+          {t("upload.dropHint")}
+        </p>
+        <div
+          className="mt-5 inline-flex flex-wrap items-center justify-center gap-2"
+          aria-hidden="true"
+        >
+          <span className={buttonClasses({ variant: "secondary", size: "sm" })}>
             <span>{t("upload.pickFiles")}</span>
-            <Kbd subtle>⌘O</Kbd>
+            <Kbd subtle>{shortcutLabel("O")}</Kbd>
           </span>
         </div>
       </div>
 
       {files.length > 0 && (
-        <div className="cf-stack-sm">
-          <div className="cf-row-between">
-            <div className="cf-row">
-              <span className="cf-label">{t("upload.stagedCount", { count: files.length })}</span>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Label>{t("upload.stagedCount", { count: files.length })}</Label>
               <Badge mono>{formatFileSize(totalSize)}</Badge>
             </div>
             <Button variant="ghost" size="sm" onClick={onClear} disabled={disabled}>
               {t("upload.clearQueue")}
             </Button>
           </div>
-          <div className="cf-file-list">
+          <div className="flex flex-col gap-2">
             {files.map((item) => (
-              <div key={item.id} className="cf-file-item">
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 transition-colors hover:border-input"
+              >
                 <FileVisual
                   fileName={item.fileName}
                   contentType={item.contentType}
                   browserFile={item.browserFile}
                 />
-                <div className="cf-file-meta">
-                  <div className="cf-file-name" title={item.localPath || item.fileName}>
+                <div className="min-w-0 flex-1">
+                  <div
+                    className="truncate text-[13.5px] font-semibold"
+                    title={item.localPath || item.fileName}
+                  >
                     {item.fileName}
                   </div>
-                  <div className="cf-file-sub">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     <span>{formatFileSize(item.size)}</span>
                     <span>·</span>
                     <Badge mono>{item.contentType.split(";")[0]}</Badge>

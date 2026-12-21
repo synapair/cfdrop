@@ -66,7 +66,6 @@
           default = pkgs.mkShell {
             packages = [
               pkgs.nodejs_22
-              pkgs.go
             ];
           };
         });

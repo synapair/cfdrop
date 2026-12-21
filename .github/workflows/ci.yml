@@ -24,16 +24,6 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
 
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.24"
-
-      - name: Install Linux WebView headers
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
-
       - name: Install dependencies
         run: npm ci
 
@@ -46,16 +36,14 @@ jobs:
       - name: Run Node.js test suite
         run: npm test
 
-      - name: Build Worker, CLI, Web UI, and Native App UI
+      - name: Run desktop app tests
+        run: npm run test:app
+
+      - name: Build Worker, CLI, Web UI, and desktop app bundles
         run: |
           npm run build
           npm run build:web
-          npm run build:ui --workspace=@cfdrop/app
-
-      - name: Run Native App Go tests (portable + Linux cgo)
-        run: |
-          npm run test:app
-          (cd src/app && go test ./...)
+          npm run build:app
 
       - name: Verify compiled CLI & npm tarball
         run: |

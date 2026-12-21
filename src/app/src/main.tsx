@@ -2,9 +2,9 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import "@cfdrop/ui/styles.css";
 import { CfDropApp } from "@cfdrop/ui";
-import { createNativeAdapter } from "./native-adapter.ts";
+import { createDesktopAdapter } from "./desktop-adapter.ts";
 
-const adapter = createNativeAdapter();
+const adapter = createDesktopAdapter();
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

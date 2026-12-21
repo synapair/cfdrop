@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useI18n } from "../context/I18nContext.tsx";
 import { CheckIcon, CopyIcon } from "./Icons.tsx";
-import { Button } from "./Primitives.tsx";
-import type { ButtonSize, ButtonVariant } from "./Primitives.tsx";
+import { Button } from "./ui/index.ts";
+import type { ButtonSize, ButtonVariant } from "./ui/index.ts";
 
 export function CopyButton({
   text,
@@ -49,6 +49,11 @@ export function CopyButton({
       variant={variant}
       size={iconOnly ? "icon" : size}
       data-copied={copied}
+      className={
+        copied
+          ? "border-success-border bg-success-soft text-success hover:border-success-border hover:bg-success-soft hover:text-success"
+          : undefined
+      }
       onClick={() => void handleClick()}
       aria-label={label}
       title={label}

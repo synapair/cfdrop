@@ -1,88 +1,209 @@
 <div align="center">
 
+<img src="../../src/app/packaging/app-icon.svg" width="84" height="84" alt="Logotipo de CF Drop" />
+
 # CF Drop
 
-**Alojamiento y compartición de archivos estáticos BYOA (Bring Your Own Account) con Cloudflare Workers + R2 + Workers KV**
+**Comparte archivos desde tu propia cuenta de Cloudflare en segundos.**
 
-Sin servidores externos · Sin dependencias en tiempo de ejecución · TUI interactiva & CLI · App nativa ligera & Web UI
+CF Drop sube archivos a Cloudflare Workers, R2 y Workers KV en **tu** cuenta y te da un enlace público.<br />
+Sin servidores de terceros ni cuentas adicionales. Disponible como CLI, TUI interactiva, aplicación de escritorio e interfaz web local.
 
-[English](../../README.md) | [日本語](./README.ja.md) | [简体中文](./README.zh.md) | [한국어](./README.ko.md) | **Español** | [Français](./README.fr.md) | [Deutsch](./README.de.md)
+[![npm](https://img.shields.io/npm/v/cfdrop-cli?color=f47d20&label=npm)](https://www.npmjs.com/package/cfdrop-cli)
+[![CI](https://github.com/synapair/cfdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/synapair/cfdrop/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/synapair/cfdrop?color=f47d20)](https://github.com/synapair/cfdrop/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.18-339933.svg)](https://nodejs.org/)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-orange.svg)](../../LICENSE)
-[![Node.js >= 22.18](https://img.shields.io/badge/Node.js-%3E%3D22.18-339933.svg)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6.svg)](https://www.typescriptlang.org/)
+[English](../../README.md) · [Deutsch](./README.de.md) · **Español** · [Français](./README.fr.md) · [日本語](./README.ja.md) · [한국어](./README.ko.md) · [简体中文](./README.zh.md)
 
 </div>
 
----
-
-## ¿Por qué CF Drop?
-
-**CF Drop** (comando y paquete: `cfdrop`) te permite subir archivos estáticos locales directamente a **tu propia cuenta de Cloudflare** y compartirlos al instante mediante una URL pública, sin confiar tus archivos, tokens de API ni sesiones OAuth a servicios de terceros.
-
-- **100% BYOA y almacenamiento sin fricción**: Aprovisiona automáticamente Workers KV (`cfdrop`), R2 (`cfdrop`) y despliega el Worker (`cfdrop`) vía la API REST de Cloudflare. **Incluso si R2 aún no está habilitado**, `cfdrop` utiliza automáticamente **Workers KV** (hasta 25 MB) y cambia a R2 en cuanto se habilita.
-- **OAuth 2.0 integrado**: Inicia sesión con `cfdrop login` (navegador + PKCE) o `cfdrop login --device` (para SSH / VMs / contenedores) con renovación automática de tokens y detección de Account ID, o usa un API Token estático para CI/CD.
-- **TUI interactiva + CLI rápida**: Ejecuta `cfdrop` sin argumentos para abrir el panel interactivo, subir archivos con asistente, listar archivos, ver estadísticas por país y gestionar tu Worker.
-- **App nativa ligera y Web UI**: Aplicaciones nativas (~7–8 MB, Go + WebView del sistema) para macOS (`CF Drop.app`), Linux y Windows, además de una Web UI local (`npm run web`).
-- **Funciones Edge**: Expiración (`1h`, `24h`, `7d`, ISO-8601), protección por contraseña con **PBKDF2-SHA256** + cookies `HttpOnly` firmadas con HMAC-SHA256 (`cfdrop_auth`), `If-None-Match` (`304 Not Modified`), descarga con `?dl=1`, control de caché y registro de accesos no bloqueante (`ctx.waitUntil`).
-- **Soporte en 7 idiomas (i18n)**: Inglés por defecto (`en`), más **japonés (`ja`), chino simplificado (`zh`), coreano (`ko`), español (`es`), francés (`fr`) y alemán (`de`)**.
+> Esta es una traducción. La versión de referencia es el [README en inglés](../../README.md).
 
 ---
+
+## Características
+
+- **Tu propia cuenta (BYOA).** CF Drop crea un Worker, un bucket de R2 y un namespace de KV (todos llamados `cfdrop` por defecto) en tu cuenta de Cloudflare mediante su API. Tus archivos y credenciales nunca pasan por servidores ajenos.
+- **Funciona sin R2.** Si R2 aún no está activado (por ejemplo, en una cuenta gratuita sin método de pago), los archivos de hasta 25 MB se guardan en Workers KV. En cuanto activas R2, las subidas pasan a R2 automáticamente.
+- **OAuth de Cloudflare integrado.** Inicia sesión en el navegador (PKCE) o con un código de dispositivo para sesiones SSH, máquinas virtuales y contenedores. Los tokens se renuevan solos. Para CI también sirve un token de API con permisos limitados.
+- **Control de enlaces.** Caducidad (`1h`, `24h`, `7d` o una fecha ISO 8601), protección con contraseña (PBKDF2-SHA256 con sal y cookies `HttpOnly` firmadas), ajustes de `Cache-Control`, `ETag` / `304 Not Modified` y descarga forzada con `?dl=1`.
+- **Seguimiento de accesos opcional.** Cuenta visitas y países de origen en KV sin ralentizar las respuestas (`ctx.waitUntil`).
+- **Cuatro formas de uso.** Una CLI para scripts, una TUI interactiva, una app de escritorio para macOS, Windows y Linux y una interfaz web local. Todas comparten la configuración y el historial de subidas.
+- **Siete idiomas.** Inglés (predeterminado), alemán, español, francés, japonés, coreano y chino simplificado, en la CLI, las apps y las páginas que ven tus visitantes.
+
+## Instalación
+
+| Método | Comando |
+| :--- | :--- |
+| npm (Node.js 22.18 o posterior) | `npm install -g cfdrop-cli` |
+| Ejecutar sin instalar | `npx cfdrop-cli` |
+| CLI con Homebrew (macOS, Linux) | `brew install synapair/tap/cfdrop` |
+| App de escritorio con Homebrew (macOS) | `brew install --cask synapair/tap/cfdrop` |
+| Scoop (Windows) | `scoop bucket add synapair https://github.com/synapair/scoop-bucket`<br />`scoop install synapair/cfdrop` |
+| Nix | `nix run github:synapair/cfdrop` |
+
+El paquete de npm se llama `cfdrop-cli` e instala el comando `cfdrop`.
+
+Cada [versión en GitHub](https://github.com/synapair/cfdrop/releases) incluye binarios para macOS, Linux y Windows, la app de escritorio y paquetes Linux `.deb` / `.rpm` / `.apk`, junto con `SHA256SUMS.txt`.
 
 ## Inicio rápido
 
-### Gestores de paquetes
-
 ```bash
-npx cfdrop
-npm install -g cfdrop
-brew install synapair/tap/cfdrop
-brew install --cask synapair/tap/cfdrop
-scoop install cfdrop
-winget install synapair.cfdrop
-yay -S cfdrop-bin
-nix run github:synapair/cfdrop
+cfdrop login              # inicia sesión en Cloudflare desde el navegador
+cfdrop ./report.pdf       # sube un archivo; la URL pública se muestra y se copia
 ```
 
-### Binarios precompilados y código fuente
+La primera subida crea automáticamente el Worker, el namespace de KV y el bucket de R2 (si R2 está activado).
 
-Descarga los binarios CLI y de escritorio desde [**GitHub Releases**](https://github.com/synapair/cfdrop/releases) o ejecuta desde el código fuente:
+Ejecuta `cfdrop` sin argumentos para abrir el panel interactivo. Desde ahí puedes iniciar sesión, cambiar la configuración y el idioma, subir archivos, explorar los archivos alojados y ver estadísticas de acceso.
+
+## Autenticación
+
+### OAuth de Cloudflare (recomendado)
+
+```bash
+cfdrop login              # inicio de sesión en el navegador (PKCE, callback en http://127.0.0.1:8976)
+cfdrop login --device     # código de dispositivo, para SSH, máquinas virtuales y contenedores
+cfdrop whoami             # muestra la sesión actual
+cfdrop logout             # revoca los tokens y cierra la sesión
+```
+
+CF Drop usa un cliente OAuth público con estos permisos: `workers-scripts.edit`, `workers-scripts.admin`, `workers-kv-storage.write`, `workers-r2-bucket-item.write`, `workers-r2.write`, `account-settings.read`, `user-details.read` y `offline_access`.
+
+Los tokens se guardan solo en `~/.config/cfdrop/oauth-tokens.json` (modo `0600`), nunca en archivos del proyecto. Para usar tu propio cliente OAuth, pasa `--client-id <id>` o define `CF_OAUTH_CLIENT_ID`.
+
+### Token de API (CI y automatización)
+
+Crea un token personalizado en **panel de Cloudflare → My Profile → API Tokens** con estos permisos de cuenta:
+
+| Permiso | Acceso |
+| :--- | :--- |
+| Workers Scripts | Edit |
+| Workers KV Storage | Edit |
+| Workers R2 Storage | Edit |
+
+Y después define:
+
+```bash
+export CFDROP_ACCOUNT_ID="your-account-id"
+export CFDROP_API_TOKEN="your-api-token"
+```
+
+## Uso de la CLI
+
+```bash
+# Subir
+cfdrop upload ./proposal.pdf \
+  --slug q4/proposal.pdf \
+  --cache 7d \
+  --expires 24h \
+  --password "secret-passphrase" \
+  --track
+
+# Gestionar archivos alojados
+cfdrop list [--json]
+cfdrop stats q4/proposal.pdf [--json]
+cfdrop delete q4/proposal.pdf
+
+# Worker
+cfdrop deploy [--worker <name>] [--rotate-secret]
+cfdrop deploy --emit-worker ./cfdrop-worker.js
+
+# Configuración
+cfdrop setup
+cfdrop config [show | init --global]
+```
+
+Ejecuta `cfdrop --help` para ver todos los comandos y opciones.
+
+## App de escritorio e interfaz web
+
+La app de escritorio está hecha con Electron y usa el mismo núcleo en TypeScript que la CLI, así que ambas se comportan siempre igual.
+
+| Plataforma | Detalles |
+| :--- | :--- |
+| macOS (arm64, x64) | `CF Drop.app` (`.zip` o `.dmg`). Acciones rápidas de Finder, arrastrar y soltar en la ventana o el Dock, y "Abrir con". |
+| Windows (x64, arm64) | Instalador (`-setup.exe`). Entradas en el menú contextual del Explorador. |
+| Linux (x64, arm64) | `.AppImage` o `.deb`. Entradas de menú para Nautilus (GNOME), Nemo (Cinnamon) y Dolphin (KDE). |
+
+### Compartir desde el menú contextual
+
+Tras el primer inicio, CF Drop añade dos entradas al menú contextual de tu gestor de archivos:
+
+- **Compartir con CF Drop** sube los archivos seleccionados al instante con tu configuración predeterminada, copia los enlaces al portapapeles y muestra una notificación. Una pequeña ventana muestra el progreso y los enlaces.
+- **Abrir en CF Drop** abre los archivos en la app para que antes puedas fijar una caducidad, una contraseña o una URL personalizada.
+
+Dónde encontrarlas: en macOS, Finder > clic derecho > **Acciones rápidas**; en Windows, Explorador > clic derecho (en Windows 11, en **Mostrar más opciones**); en Linux, Nautilus > clic derecho > **Scripts**, o directamente en los menús de Nemo y Dolphin. Las entradas siguen el idioma de la app (en macOS, el del sistema).
+
+### Ejecutar desde el código fuente
+
+```bash
+npm run app        # compila e inicia la app de escritorio
+npm run dev:app    # app de escritorio con recarga en vivo
+npm run web        # inicia la interfaz web local en http://127.0.0.1:4173
+```
+
+## Configuración
+
+Los ajustes se resuelven en este orden (de mayor a menor prioridad):
+
+1. Opciones de la CLI como `--worker`, `--storage`, `--lang` y `--client-id`
+2. Variables de entorno como `CFDROP_ACCOUNT_ID`, `CFDROP_API_TOKEN`, `CFDROP_WORKER_NAME`, `CFDROP_R2_BUCKET`, `CFDROP_CUSTOM_DOMAIN` y `CFDROP_LANG`
+3. Configuración del proyecto: `.cfdroprc.json` o `cfdrop.config.json` (consulta [`examples/cfdrop.config.json`](../../examples/cfdrop.config.json))
+4. Configuración global: `~/.config/cfdrop/config.json`
+5. Valores predeterminados: Worker, bucket de R2 y namespace de KV llamados `cfdrop`; título del sitio `CF Drop`
+
+## SDK programático
+
+```ts
+import { loadConfig, uploadFile } from "cfdrop-cli";
+
+const config = await loadConfig();
+const result = await uploadFile(config, {
+  fileName: "hello.txt",
+  content: new TextEncoder().encode("Hello from CF Drop!"),
+  expires: "7d",
+});
+
+console.log(result.publicUrl);
+```
+
+Encontrarás un ejemplo completo en [`examples/sdk-usage.ts`](../../examples/sdk-usage.ts).
+
+## Idiomas
+
+El idioma predeterminado es el inglés. Locales admitidos: `en`, `de`, `es`, `fr`, `ja`, `ko`, `zh` (chino simplificado).
+
+- Cambia el idioma en el panel, la app de escritorio o la interfaz web sin reiniciar.
+- Para un solo comando: `--lang <código>` o `CFDROP_LANG=<código>`.
+- Las páginas que ven los visitantes (contraseña, caducado, no encontrado) siguen el idioma del navegador (`Accept-Language`).
+
+Para añadir un idioma, consulta [`CONTRIBUTING.md`](../../CONTRIBUTING.md#adding-a-new-language-i18n).
+
+## Desarrollo
 
 ```bash
 git clone https://github.com/synapair/cfdrop.git
 cd cfdrop
 npm install
-npm start
+
+npm start             # ejecuta la CLI desde el código fuente
+npm run dev:web       # interfaz web con recarga en vivo
+npm run check         # auditoría del repositorio, comprobación de tipos y pruebas
+npm run build:all     # bundle del Worker, CLI/SDK, interfaz web y app de escritorio
 ```
 
----
+La estructura del proyecto, el esquema de almacenamiento y el modelo de seguridad están en [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md). El empaquetado de versiones está en [`docs/PACKAGING.md`](../PACKAGING.md).
 
-## Autenticación y referencia CLI
+## Contribuir
 
-```bash
-cfdrop login [--device]                 # Iniciar sesión con OAuth 2.0
-cfdrop logout / cfdrop whoami           # Cerrar sesión / Ver sesión actual
-cfdrop upload ./report.pdf              # Subir archivo
-cfdrop upload ./proposal.pdf --slug q4/proposal.pdf --cache 7d --expires 24h --password "secret" --track
-cfdrop list [--json]                    # Listar archivos alojados
-cfdrop stats <slug> [--json]            # Estadísticas de acceso
-cfdrop delete <slug>                    # Eliminar archivo
-cfdrop deploy [--rotate-secret]         # Desplegar Worker
-```
+Los informes de errores, las ideas y los pull requests son bienvenidos. Lee [`CONTRIBUTING.md`](../../CONTRIBUTING.md) antes de abrir un pull request.
 
-Variables de entorno: `CFDROP_ACCOUNT_ID` (o `CF_ACCOUNT_ID`), `CFDROP_API_TOKEN` (o `CF_API_TOKEN`), `CFDROP_LANG`. Precedencia: flags CLI > variables de entorno > `.cfdroprc.json` / `cfdrop.config.json` > `~/.config/cfdrop/config.json` > valores por defecto (`cfdrop`).
+## Seguridad
 
----
-
-## Desarrollo y compilación
-
-```bash
-npm run check          # Verificación del repositorio + TypeScript + pruebas Node y Go
-npm run build:all      # Compilar Worker, CLI, Web y App nativa
-npm run build:bin      # Compilar binarios CLI independientes -> dist/bin/
-```
-
-Consulta [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) y [`docs/PACKAGING.md`](../PACKAGING.md) para más detalles.
+No informes de vulnerabilidades en issues públicos. Consulta [`SECURITY.md`](../../SECURITY.md) para saber cómo hacerlo de forma privada.
 
 ## Licencia
 

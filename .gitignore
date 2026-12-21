@@ -3,8 +3,8 @@ node_modules/
 
 # Build & binary outputs
 dist/
-src/app/dist/
-src/app/internal/assets/dist/
+src/app/out/
+src/app/release/
 src/web/dist/
 coverage/
 *.tsbuildinfo

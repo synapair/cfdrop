@@ -1,88 +1,209 @@
 <div align="center">
 
+<img src="../../src/app/packaging/app-icon.svg" width="84" height="84" alt="CF Drop 标志" />
+
 # CF Drop
 
-**基于 Cloudflare Workers + R2 + Workers KV 的 BYOA（自带账号）静态文件托管与分享工具**
+**几秒钟内，从你自己的 Cloudflare 账户分享文件。**
 
-无需外部服务器 · 零运行时依赖 · 交互式 TUI 与可脚本化 CLI · 轻量原生应用 & Web UI
+CF Drop 将文件上传到**你自己**账户中的 Cloudflare Workers、R2 和 Workers KV，并生成公开链接。<br />
+无需第三方服务器，也无需额外账户。提供 CLI、交互式 TUI、桌面应用和本地 Web 界面。
 
-[English](../../README.md) | [日本語](./README.ja.md) | **简体中文** | [한국어](./README.ko.md) | [Español](./README.es.md) | [Français](./README.fr.md) | [Deutsch](./README.de.md)
+[![npm](https://img.shields.io/npm/v/cfdrop-cli?color=f47d20&label=npm)](https://www.npmjs.com/package/cfdrop-cli)
+[![CI](https://github.com/synapair/cfdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/synapair/cfdrop/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/synapair/cfdrop?color=f47d20)](https://github.com/synapair/cfdrop/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.18-339933.svg)](https://nodejs.org/)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-orange.svg)](../../LICENSE)
-[![Node.js >= 22.18](https://img.shields.io/badge/Node.js-%3E%3D22.18-339933.svg)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6.svg)](https://www.typescriptlang.org/)
+[English](../../README.md) · [Deutsch](./README.de.md) · [Español](./README.es.md) · [Français](./README.fr.md) · [日本語](./README.ja.md) · [한국어](./README.ko.md) · **简体中文**
 
 </div>
 
----
-
-## 为什么选择 CF Drop？
-
-**CF Drop**（命令行与软件包名：`cfdrop`）让您直接将本地静态文件上传到 **您自己的 Cloudflare 账号** 中，并立即通过公开 URL 进行分享——无需将文件、API 令牌或 OAuth 会话托付给任何第三方托管服务。
-
-- **100% BYOA & 零摩擦存储**：通过 Cloudflare REST API 自动创建 Workers KV（默认 `cfdrop`）、R2 存储桶（默认 `cfdrop`）并部署边缘 Worker（默认 `cfdrop`）。**即使尚未开通 R2**，`cfdrop` 也会自动回退到 **Workers KV 存储**（支持最大 25 MB 文件），开通 R2 后自动切换。
-- **内置 Cloudflare OAuth 2.0**：支持 `cfdrop login`（浏览器 + PKCE）和 `cfdrop login --device`（适用于 SSH / OrbStack VM / 容器），支持静默刷新令牌与自动获取 Account ID；也可使用静态 API Token。
-- **交互式 TUI + 高速 CLI**：不带参数运行 `cfdrop` 即可进入交互面板，支持向导式上传（自动清理终端拖放路径）、文件列表管理、按国家统计柱状图及 Worker 部署。
-- **轻量原生桌面应用 & Web UI**：提供适用于 macOS（`CF Drop.app`）/ Linux / Windows 的轻量原生桌面应用（约 7–8 MB，Go + 系统 WebView），以及本地 Web UI（`npm run web`）。
-- **丰富的边缘分发功能**：有效期控制（`1h`, `24h`, `7d` 或 ISO-8601）、客户端加盐 **PBKDF2-SHA256** 密码保护 + HMAC-SHA256 签名 `HttpOnly` Cookie（`cfdrop_auth`）、`If-None-Match`（`304 Not Modified`）、`?dl=1` 强制下载、自定义 `Cache-Control` 缓存策略及非阻塞访问统计（`ctx.waitUntil`）。
-- **7 种语言支持 (i18n)**：默认英语 (`en`)，同时支持 **日语 (`ja`)、简体中文 (`zh`)、韩语 (`ko`)、西班牙语 (`es`)、法语 (`fr`)、德语 (`de`)**。
+> 本文档为翻译版本，内容以[英文 README](../../README.md) 为准。
 
 ---
+
+## 功能
+
+- **使用自己的账户（BYOA）。** CF Drop 通过 Cloudflare API 在你的账户中创建 Worker、R2 存储桶和 KV 命名空间（默认名称均为 `cfdrop`）。文件和凭据不会经过任何他人的服务器。
+- **没有 R2 也能用。** 如果尚未启用 R2（例如未绑定付款方式的免费账户），25 MB 以内的文件会存放在 Workers KV 中。启用 R2 后，上传会自动切换到 R2。
+- **内置 Cloudflare OAuth。** 支持浏览器登录（PKCE），以及适用于 SSH 会话、虚拟机和容器的设备码登录。令牌会自动刷新。在 CI 中也可以使用权限受限的 API 令牌。
+- **链接控制。** 过期时间（`1h`、`24h`、`7d` 或 ISO 8601 日期）、密码保护（加盐 PBKDF2-SHA256 与签名的 `HttpOnly` Cookie）、`Cache-Control` 预设、`ETag` / `304 Not Modified`，以及通过 `?dl=1` 强制下载。
+- **可选的访问统计。** 在 KV 中记录浏览次数和访问者所在国家/地区，不会拖慢响应（`ctx.waitUntil`）。
+- **四种使用方式。** 可脚本化的 CLI、交互式 TUI、支持 macOS、Windows 和 Linux 的桌面应用和本地 Web 界面。它们共享配置和上传记录。
+- **七种语言。** 英语（默认）、德语、西班牙语、法语、日语、韩语和简体中文，覆盖 CLI、应用以及访问者看到的页面。
+
+## 安装
+
+| 方式 | 命令 |
+| :--- | :--- |
+| npm（Node.js 22.18 或更高版本） | `npm install -g cfdrop-cli` |
+| 免安装直接运行 | `npx cfdrop-cli` |
+| Homebrew 安装 CLI（macOS、Linux） | `brew install synapair/tap/cfdrop` |
+| Homebrew 安装桌面应用（macOS） | `brew install --cask synapair/tap/cfdrop` |
+| Scoop（Windows） | `scoop bucket add synapair https://github.com/synapair/scoop-bucket`<br />`scoop install synapair/cfdrop` |
+| Nix | `nix run github:synapair/cfdrop` |
+
+npm 包名为 `cfdrop-cli`，安装后提供 `cfdrop` 命令。
+
+每个 [GitHub Release](https://github.com/synapair/cfdrop/releases) 都附带 macOS、Linux 和 Windows 的预编译二进制文件、桌面应用，以及 Linux `.deb` / `.rpm` / `.apk` 软件包和 `SHA256SUMS.txt`。
 
 ## 快速开始
 
-### 通过包管理器安装
-
 ```bash
-npx cfdrop
-npm install -g cfdrop
-brew install synapair/tap/cfdrop
-brew install --cask synapair/tap/cfdrop
-scoop install cfdrop
-winget install synapair.cfdrop
-yay -S cfdrop-bin
-nix run github:synapair/cfdrop
+cfdrop login              # 在浏览器中登录 Cloudflare
+cfdrop ./report.pdf       # 上传文件；公开 URL 会被打印并复制
 ```
 
-### 预编译二进制与源码运行
+首次上传时会自动创建 Worker、KV 命名空间和 R2 存储桶（如果已启用 R2）。
 
-可从 [**GitHub Releases**](https://github.com/synapair/cfdrop/releases) 下载独立 CLI 与原生桌面应用，或从源码启动：
+不带参数运行 `cfdrop` 会打开交互式仪表板。你可以在其中登录、修改设置和语言、上传文件、浏览已托管的文件以及查看访问统计。
+
+## 身份验证
+
+### Cloudflare OAuth（推荐）
+
+```bash
+cfdrop login              # 浏览器登录（PKCE，回调地址 http://127.0.0.1:8976）
+cfdrop login --device     # 设备码登录，适用于 SSH、虚拟机和容器
+cfdrop whoami             # 显示当前会话
+cfdrop logout             # 吊销令牌并退出登录
+```
+
+CF Drop 使用公开的 OAuth 客户端，并请求以下权限：`workers-scripts.edit`、`workers-scripts.admin`、`workers-kv-storage.write`、`workers-r2-bucket-item.write`、`workers-r2.write`、`account-settings.read`、`user-details.read` 和 `offline_access`。
+
+令牌只保存在 `~/.config/cfdrop/oauth-tokens.json`（权限 `0600`）中，绝不会写入项目文件。如需使用自己的 OAuth 客户端，请传入 `--client-id <id>` 或设置 `CF_OAUTH_CLIENT_ID`。
+
+### API 令牌（CI 与自动化）
+
+在 **Cloudflare 控制台 → My Profile → API Tokens** 中创建自定义令牌，并授予以下账户权限：
+
+| 权限 | 访问级别 |
+| :--- | :--- |
+| Workers Scripts | Edit |
+| Workers KV Storage | Edit |
+| Workers R2 Storage | Edit |
+
+然后设置：
+
+```bash
+export CFDROP_ACCOUNT_ID="your-account-id"
+export CFDROP_API_TOKEN="your-api-token"
+```
+
+## CLI 用法
+
+```bash
+# 上传
+cfdrop upload ./proposal.pdf \
+  --slug q4/proposal.pdf \
+  --cache 7d \
+  --expires 24h \
+  --password "secret-passphrase" \
+  --track
+
+# 管理已托管的文件
+cfdrop list [--json]
+cfdrop stats q4/proposal.pdf [--json]
+cfdrop delete q4/proposal.pdf
+
+# Worker
+cfdrop deploy [--worker <name>] [--rotate-secret]
+cfdrop deploy --emit-worker ./cfdrop-worker.js
+
+# 设置
+cfdrop setup
+cfdrop config [show | init --global]
+```
+
+运行 `cfdrop --help` 查看所有命令和选项。
+
+## 桌面应用与 Web 界面
+
+桌面应用基于 Electron 构建，与 CLI 使用同一个 TypeScript 核心，因此两者的行为始终一致。
+
+| 平台 | 说明 |
+| :--- | :--- |
+| macOS（arm64、x64） | `CF Drop.app`（`.zip` 或 `.dmg`）。支持 Finder 快速操作、拖放到窗口或程序坞，以及“打开方式”。 |
+| Windows（x64、arm64） | 安装程序（`-setup.exe`）。支持资源管理器右键菜单。 |
+| Linux（x64、arm64） | `.AppImage` 或 `.deb`。支持 Nautilus（GNOME）、Nemo（Cinnamon）和 Dolphin（KDE）的右键菜单。 |
+
+### 通过右键菜单分享
+
+首次启动后，CF Drop 会在文件管理器的右键菜单中添加两个项目：
+
+- **使用 CF Drop 分享**：使用默认设置立即上传所选文件，将链接复制到剪贴板并显示通知。一个小窗口会显示进度和链接。
+- **在 CF Drop 中打开**：在应用中打开文件，以便先设置过期时间、密码或自定义 URL。
+
+位置：macOS 在 Finder 中右键 >“**快速操作**”；Windows 在资源管理器中右键（Windows 11 位于“**显示更多选项**”中）；Linux 在 Nautilus 中右键 >“**脚本**”，在 Nemo 和 Dolphin 中直接显示在右键菜单里。项目名称会跟随应用语言（macOS 上跟随系统语言）。
+
+### 从源码运行
+
+```bash
+npm run app        # 构建并启动桌面应用
+npm run dev:app    # 带热重载的桌面应用
+npm run web        # 在 http://127.0.0.1:4173 启动本地 Web 界面
+```
+
+## 配置
+
+配置按以下顺序生效（越靠前优先级越高）：
+
+1. CLI 选项，例如 `--worker`、`--storage`、`--lang` 和 `--client-id`
+2. 环境变量，例如 `CFDROP_ACCOUNT_ID`、`CFDROP_API_TOKEN`、`CFDROP_WORKER_NAME`、`CFDROP_R2_BUCKET`、`CFDROP_CUSTOM_DOMAIN` 和 `CFDROP_LANG`
+3. 项目配置：`.cfdroprc.json` 或 `cfdrop.config.json`（参见 [`examples/cfdrop.config.json`](../../examples/cfdrop.config.json)）
+4. 全局配置：`~/.config/cfdrop/config.json`
+5. 默认值：Worker、R2 存储桶和 KV 命名空间均命名为 `cfdrop`，站点标题为 `CF Drop`
+
+## 编程 SDK
+
+```ts
+import { loadConfig, uploadFile } from "cfdrop-cli";
+
+const config = await loadConfig();
+const result = await uploadFile(config, {
+  fileName: "hello.txt",
+  content: new TextEncoder().encode("Hello from CF Drop!"),
+  expires: "7d",
+});
+
+console.log(result.publicUrl);
+```
+
+完整示例见 [`examples/sdk-usage.ts`](../../examples/sdk-usage.ts)。
+
+## 语言
+
+默认语言为英语。支持的语言区域：`en`、`de`、`es`、`fr`、`ja`、`ko`、`zh`（简体中文）。
+
+- 在仪表板、桌面应用或 Web 界面中可直接切换语言，无需重启。
+- 仅对单条命令生效：`--lang <代码>` 或 `CFDROP_LANG=<代码>`。
+- 访问者看到的页面（密码、已过期、未找到）会跟随访问者的浏览器语言（`Accept-Language`）。
+
+如需添加语言，请参阅 [`CONTRIBUTING.md`](../../CONTRIBUTING.md#adding-a-new-language-i18n)。
+
+## 开发
 
 ```bash
 git clone https://github.com/synapair/cfdrop.git
 cd cfdrop
 npm install
-npm start
+
+npm start             # 从源码运行 CLI
+npm run dev:web       # 带热重载的 Web 界面
+npm run check         # 仓库审计、类型检查与测试
+npm run build:all     # 构建 Worker 包、CLI/SDK、Web 界面和桌面应用
 ```
 
----
+项目结构、存储结构和安全模型见 [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)，发布打包说明见 [`docs/PACKAGING.md`](../PACKAGING.md)。
 
-## 身份认证与 CLI 用法
+## 参与贡献
 
-```bash
-cfdrop login [--device]                 # OAuth 2.0 登录
-cfdrop logout / cfdrop whoami           # 退出登录 / 查看当前会话
-cfdrop upload ./report.pdf              # 上传文件
-cfdrop upload ./proposal.pdf --slug q4/proposal.pdf --cache 7d --expires 24h --password "secret" --track
-cfdrop list [--json]                    # 列出已上传文件
-cfdrop stats <slug> [--json]            # 查看访问统计
-cfdrop delete <slug>                    # 删除文件
-cfdrop deploy [--rotate-secret]         # 部署 Worker
-```
+欢迎提交问题报告、想法和拉取请求。提交拉取请求前，请先阅读 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)。
 
-环境变量：`CFDROP_ACCOUNT_ID`（或 `CF_ACCOUNT_ID`）、`CFDROP_API_TOKEN`（或 `CF_API_TOKEN`）、`CFDROP_LANG`。优先级：CLI 参数 > 环境变量 > `.cfdroprc.json` / `cfdrop.config.json` > `~/.config/cfdrop/config.json` > 默认值（`cfdrop`）。
+## 安全
 
----
-
-## 开发与构建
-
-```bash
-npm run check          # 仓库规范校验 + TypeScript 类型检查 + Node & Go 测试
-npm run build:all      # 构建 Worker、CLI、Web 与原生应用
-npm run build:bin      # 构建跨平台独立 CLI 二进制至 dist/bin/
-```
-
-架构说明详见 [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)，包管理器发布说明详见 [`docs/PACKAGING.md`](../PACKAGING.md)。
+请不要在公开 Issue 中报告安全漏洞。私下报告的方式请见 [`SECURITY.md`](../../SECURITY.md)。
 
 ## 许可证
 

@@ -1,6 +1,6 @@
 /**
  * Shared transport / platform adapter contract implemented by:
- * - Native Desktop App (`src/app` via authenticated `127.0.0.1` Go bridge + SSE)
+ * - Desktop App (`src/app`, Electron IPC through a sandboxed preload bridge)
  * - Web App (`src/web` via same-origin `/api/*` BYOA bridge -> `src/core`)
  *
  * `@cfdrop/ui` programs strictly against this interface so Desktop and Web

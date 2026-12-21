@@ -1,9 +1,8 @@
 /**
- * Shared HTTP + NDJSON adapter client used by both the Web App (`src/web`)
- * and the Native Desktop App (`src/app`).
+ * Shared HTTP + NDJSON adapter client used by the Web App (`src/web`).
  *
- * Each target supplies its own auth headers (e.g. `X-cfdrop-Token`),
- * PKCE login handler, and platform-specific methods (clipboard, external URLs, file picker).
+ * Each target supplies its own optional auth headers, PKCE login handler,
+ * and platform-specific methods (clipboard, external URLs, file picker).
  */
 
 import type {

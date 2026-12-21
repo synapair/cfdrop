@@ -1,166 +1,209 @@
 <div align="center">
 
+<img src="../../src/app/packaging/app-icon.svg" width="84" height="84" alt="CF Drop ロゴ" />
+
 # CF Drop
 
-**BYOA (Bring Your Own Account) Cloudflare Workers + R2 + Workers KV による静的ファイルホスティング＆共有ツール**
+**自分の Cloudflare アカウントから、数秒でファイルを共有。**
 
-外部サーバー不要 · ランタイム依存なし · 対話型 TUI ＆ スクリプト向け CLI · 軽量ネイティブアプリ & Web UI
+CF Drop は、**あなた自身の**アカウントの Cloudflare Workers・R2・Workers KV にファイルをアップロードし、公開リンクを発行します。<br />
+第三者のサーバーも追加のアカウントも不要です。CLI、対話型 TUI、デスクトップアプリ、ローカル Web UI で使えます。
 
-[English](../../README.md) | **日本語** | [简体中文](./README.zh.md) | [한국어](./README.ko.md) | [Español](./README.es.md) | [Français](./README.fr.md) | [Deutsch](./README.de.md)
+[![npm](https://img.shields.io/npm/v/cfdrop-cli?color=f47d20&label=npm)](https://www.npmjs.com/package/cfdrop-cli)
+[![CI](https://github.com/synapair/cfdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/synapair/cfdrop/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/synapair/cfdrop?color=f47d20)](https://github.com/synapair/cfdrop/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.18-339933.svg)](https://nodejs.org/)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-orange.svg)](../../LICENSE)
-[![Node.js >= 22.18](https://img.shields.io/badge/Node.js-%3E%3D22.18-339933.svg)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6.svg)](https://www.typescriptlang.org/)
+[English](../../README.md) · [Deutsch](./README.de.md) · [Español](./README.es.md) · [Français](./README.fr.md) · **日本語** · [한국어](./README.ko.md) · [简体中文](./README.zh.md)
 
 </div>
 
----
-
-## CF Drop とは
-
-**CF Drop**（コマンド・パッケージ名: `cfdrop`）は、ローカルの静的ファイルを **自分自身の Cloudflare アカウント** に直接アップロードし、公開 URL で即座に共有できるツールです。ファイル本体・API トークン・OAuth セッションを第三者のホスティングサービスに預ける必要はありません。
-
-- **100% BYOA & ゼロ設定ストレージ**: Cloudflare REST API 経由で Workers KV（既定: `cfdrop`）・R2 バケット（既定: `cfdrop`）を自動作成し、配信 Worker（既定: `cfdrop`）を直接デプロイします。**R2 をまだ有効化していない場合でも**、最大 25 MB までのファイルを **Workers KV ストレージへ自動フォールバック** し、R2 有効化後は自動で R2 に切り替わります。
-- **Cloudflare OAuth 2.0 内蔵**: `cfdrop login`（ブラウザ + PKCE）または `cfdrop login --device`（SSH / OrbStack VM / コンテナ向け）でログインでき、トークンの自動リフレッシュと Account ID の自動取得に対応。CI/CD 向けの静的 API トークンも利用できます。
-- **洗練された対話型 TUI + 高速 CLI**: 引数なしで `cfdrop` を起動すると、設定変更・ウィザード形式のファイルアップロード（ターミナルへのドラッグ＆ドロップパスの自動整形付き）・ファイル一覧管理・国別棒グラフアクセス解析・Worker デプロイが行えます。
-- **軽量ネイティブアプリ & Web UI**: macOS（`CF Drop.app`）/ Linux / Windows 向けの単体ネイティブ実行ファイル（約 7〜8 MB、Go + OS 標準 WebView）と、ローカル Web UI（`npm run web`）を利用できます。
-- **充実したエッジ配信機能**:
-  - **有効期限**: `1h`、`24h`、`7d` または ISO-8601 日時で期限を設定し、期限切れ後は専用の案内ページを表示。
-  - **パスワード保護**: クライアント側でのソルト付き **PBKDF2-SHA256** ハッシュ化、スラッグ＋パスワード指紋に紐づく HMAC-SHA256 署名付き `HttpOnly` Cookie（`cfdrop_auth`）、`Cache-Control: private, no-store` の強制。
-  - **キャッシュ制御 & 条件付き取得**: プリセット（`no-store`, `1h`, `1d`, `7d`, `30d`）、秒数指定、`If-None-Match` による `304 Not Modified`、`?dl=1` による強制ダウンロードに対応。
-  - **軽量アクセス解析**: `ctx.waitUntil` によるノンブロッキングなアクセスログ記録（日時・国/地域・User-Agent・Referer）と国別集計。
-- **7言語対応 (i18n)**: 英語（デフォルト `en`）に加え、**日本語 (`ja`)、簡体字中国語 (`zh`)、韓国語 (`ko`)、スペイン語 (`es`)、フランス語 (`fr`)、ドイツ語 (`de`)** に CLI・ネイティブアプリ・Web UI・Worker エッジ HTML ページ（`Accept-Language`）のすべてが対応しています。
+> これは翻訳版です。正式な内容は[英語版 README](../../README.md) を参照してください。
 
 ---
 
-## インストール / クイックスタート
+## 特長
 
-### パッケージマネージャーから導入
+- **自分のアカウントで完結（BYOA）。** Cloudflare API を使って、Worker・R2 バケット・KV 名前空間（いずれも既定名は `cfdrop`）をあなたのアカウントに作成します。ファイルや認証情報が他人のサーバーを経由することはありません。
+- **R2 なしでも動作。** R2 が未有効（支払い方法を登録していない無料アカウントなど）の場合、25 MB までのファイルは Workers KV に保存されます。R2 を有効にすると、自動的に R2 へ切り替わります。
+- **Cloudflare OAuth に対応。** ブラウザ（PKCE）でのサインインに加え、SSH・VM・コンテナ向けのデバイスコード方式にも対応。トークンは自動で更新されます。CI では権限を絞った API トークンも使えます。
+- **リンクの細かな制御。** 有効期限（`1h`・`24h`・`7d`・ISO 8601 日時）、パスワード保護（ソルト付き PBKDF2-SHA256 と署名付き `HttpOnly` Cookie）、`Cache-Control` のプリセット、`ETag` / `304 Not Modified`、`?dl=1` による強制ダウンロード。
+- **アクセス解析（任意）。** 閲覧数とアクセス元の国を KV に記録します。応答は遅くなりません（`ctx.waitUntil`）。
+- **4 つの使い方。** スクリプトから使える CLI、対話型 TUI、macOS・Windows・Linux 対応のデスクトップアプリ、ローカル Web UI。設定とアップロード履歴は共通です。
+- **7 言語対応。** 英語（既定）・ドイツ語・スペイン語・フランス語・日本語・韓国語・簡体字中国語。CLI、アプリ、閲覧者向けページのすべてに対応しています。
+
+## インストール
+
+| 方法 | コマンド |
+| :--- | :--- |
+| npm（Node.js 22.18 以上） | `npm install -g cfdrop-cli` |
+| インストールせずに実行 | `npx cfdrop-cli` |
+| Homebrew で CLI（macOS・Linux） | `brew install synapair/tap/cfdrop` |
+| Homebrew でデスクトップアプリ（macOS） | `brew install --cask synapair/tap/cfdrop` |
+| Scoop（Windows） | `scoop bucket add synapair https://github.com/synapair/scoop-bucket`<br />`scoop install synapair/cfdrop` |
+| Nix | `nix run github:synapair/cfdrop` |
+
+npm のパッケージ名は `cfdrop-cli` で、`cfdrop` コマンドがインストールされます。
+
+macOS・Linux・Windows 用のビルド済みバイナリ、デスクトップアプリ、Linux 用 `.deb` / `.rpm` / `.apk` パッケージは、各 [GitHub リリース](https://github.com/synapair/cfdrop/releases)に `SHA256SUMS.txt` とともに添付されています。
+
+## クイックスタート
 
 ```bash
-# npm / npx (Node.js >= 22.18)
-npx cfdrop
-npm install -g cfdrop
-
-# Homebrew (macOS / Linux)
-brew install synapair/tap/cfdrop
-brew install --cask synapair/tap/cfdrop   # macOS CF Drop.app
-
-# Scoop / WinGet (Windows)
-scoop install cfdrop
-winget install synapair.cfdrop
-
-# Arch Linux (AUR) / Nix
-yay -S cfdrop-bin
-nix run github:synapair/cfdrop
+cfdrop login              # ブラウザで Cloudflare にサインイン
+cfdrop ./report.pdf       # ファイルをアップロード（公開 URL が表示され、コピーされます）
 ```
 
-### ビルド済みバイナリ（GitHub Releases）
+初回のアップロード時に、Worker・KV 名前空間・R2 バケット（R2 が有効な場合）が自動で作成されます。
 
-macOS / Linux / Windows 向けの単体 CLI バイナリおよび軽量ネイティブデスクトップアプリは [**GitHub Releases**](https://github.com/synapair/cfdrop/releases) からダウンロードできます。
+引数なしで `cfdrop` を実行すると、対話型ダッシュボードが開きます。サインイン、設定や言語の変更、アップロード、公開中ファイルの一覧、アクセス統計の確認ができます。
 
-### ソースコードから実行 (Node.js >= 22.18)
+## 認証
+
+### Cloudflare OAuth（推奨）
+
+```bash
+cfdrop login              # ブラウザでサインイン（PKCE、コールバック先 http://127.0.0.1:8976）
+cfdrop login --device     # デバイスコード方式（SSH・VM・コンテナ向け）
+cfdrop whoami             # 現在のセッションを表示
+cfdrop logout             # トークンを取り消してサインアウト
+```
+
+CF Drop は公開 OAuth クライアントを使い、次の権限を要求します: `workers-scripts.edit`、`workers-scripts.admin`、`workers-kv-storage.write`、`workers-r2-bucket-item.write`、`workers-r2.write`、`account-settings.read`、`user-details.read`、`offline_access`。
+
+トークンは `~/.config/cfdrop/oauth-tokens.json`（パーミッション `0600`）にのみ保存され、プロジェクトのファイルには書き込まれません。独自の OAuth クライアントを使う場合は、`--client-id <id>` を渡すか `CF_OAUTH_CLIENT_ID` を設定してください。
+
+### API トークン（CI・自動化向け）
+
+**Cloudflare ダッシュボード → My Profile → API Tokens** で、次のアカウント権限を持つカスタムトークンを作成します。
+
+| 権限 | アクセス |
+| :--- | :--- |
+| Workers Scripts | Edit |
+| Workers KV Storage | Edit |
+| Workers R2 Storage | Edit |
+
+そのうえで、次を設定します。
+
+```bash
+export CFDROP_ACCOUNT_ID="your-account-id"
+export CFDROP_API_TOKEN="your-api-token"
+```
+
+## CLI の使い方
+
+```bash
+# アップロード
+cfdrop upload ./proposal.pdf \
+  --slug q4/proposal.pdf \
+  --cache 7d \
+  --expires 24h \
+  --password "secret-passphrase" \
+  --track
+
+# 公開中のファイルを管理
+cfdrop list [--json]
+cfdrop stats q4/proposal.pdf [--json]
+cfdrop delete q4/proposal.pdf
+
+# Worker
+cfdrop deploy [--worker <name>] [--rotate-secret]
+cfdrop deploy --emit-worker ./cfdrop-worker.js
+
+# セットアップ
+cfdrop setup
+cfdrop config [show | init --global]
+```
+
+すべてのコマンドとオプションは `cfdrop --help` で確認できます。
+
+## デスクトップアプリと Web UI
+
+デスクトップアプリは Electron で作られており、CLI と同じ TypeScript のコアを使うため、動作は常に CLI と同じです。
+
+| プラットフォーム | 内容 |
+| :--- | :--- |
+| macOS（arm64・x64） | `CF Drop.app`（`.zip` または `.dmg`）。Finder のクイックアクション、ウィンドウや Dock へのドラッグ＆ドロップ、「このアプリケーションで開く」に対応。 |
+| Windows（x64・arm64） | インストーラー（`-setup.exe`）。エクスプローラーの右クリックメニューに対応。 |
+| Linux（x64・arm64） | `.AppImage` または `.deb`。Nautilus（GNOME）・Nemo（Cinnamon）・Dolphin（KDE）の右クリックメニューに対応。 |
+
+### 右クリックから共有
+
+初回起動後、ファイルマネージャーの右クリックメニューに 2 つの項目が追加されます。
+
+- **CF Drop で共有**：選んだファイルを既定の設定ですぐにアップロードし、リンクをクリップボードにコピーして通知します。小さなウィンドウに進捗とリンクが表示されます。
+- **CF Drop で開く**：ファイルをアプリで開きます。有効期限・パスワード・独自 URL を設定してからアップロードしたいときに使います。
+
+場所：macOS は Finder で右クリック →「**クイックアクション**」、Windows はエクスプローラーで右クリック（Windows 11 では「**その他のオプションを確認**」の中）、Linux は Nautilus の右クリック →「**スクリプト**」、Nemo と Dolphin では右クリックメニューに直接表示されます。項目名はアプリの言語に合わせて変わります（macOS ではシステムの言語）。
+
+### ソースから実行
+
+```bash
+npm run app        # デスクトップアプリをビルドして起動
+npm run dev:app    # ホットリロード付きでデスクトップアプリを起動
+npm run web        # ローカル Web UI を http://127.0.0.1:4173 で起動
+```
+
+## 設定
+
+設定は次の順に優先されます（上ほど優先）。
+
+1. `--worker`・`--storage`・`--lang`・`--client-id` などの CLI オプション
+2. `CFDROP_ACCOUNT_ID`・`CFDROP_API_TOKEN`・`CFDROP_WORKER_NAME`・`CFDROP_R2_BUCKET`・`CFDROP_CUSTOM_DOMAIN`・`CFDROP_LANG` などの環境変数
+3. プロジェクト設定: `.cfdroprc.json` または `cfdrop.config.json`（[`examples/cfdrop.config.json`](../../examples/cfdrop.config.json) を参照）
+4. グローバル設定: `~/.config/cfdrop/config.json`
+5. 既定値: Worker・R2 バケット・KV 名前空間の名前は `cfdrop`、サイトタイトルは `CF Drop`
+
+## プログラムから使う（SDK）
+
+```ts
+import { loadConfig, uploadFile } from "cfdrop-cli";
+
+const config = await loadConfig();
+const result = await uploadFile(config, {
+  fileName: "hello.txt",
+  content: new TextEncoder().encode("Hello from CF Drop!"),
+  expires: "7d",
+});
+
+console.log(result.publicUrl);
+```
+
+完全な例は [`examples/sdk-usage.ts`](../../examples/sdk-usage.ts) にあります。
+
+## 対応言語
+
+既定は英語です。対応ロケール: `en`、`de`、`es`、`fr`、`ja`、`ko`、`zh`（簡体字中国語）。
+
+- ダッシュボード、デスクトップアプリ、Web UI では再起動せずに言語を切り替えられます。
+- コマンド単位で変えるには `--lang <コード>` または `CFDROP_LANG=<コード>` を使います。
+- 閲覧者向けのページ（パスワード入力・期限切れ・見つかりません）は、閲覧者のブラウザの言語（`Accept-Language`）に合わせて表示されます。
+
+言語を追加する方法は [`CONTRIBUTING.md`](../../CONTRIBUTING.md#adding-a-new-language-i18n) を参照してください。
+
+## 開発
 
 ```bash
 git clone https://github.com/synapair/cfdrop.git
 cd cfdrop
 npm install
-npm start
+
+npm start             # ソースから CLI を実行
+npm run dev:web       # ライブリロード付きの Web UI
+npm run check         # リポジトリ監査・型チェック・テスト
+npm run build:all     # Worker バンドル、CLI/SDK、Web UI、デスクトップアプリをビルド
 ```
 
-> 引数なしで `cfdrop` を起動すると、OAuth ログイン・リソース設定・接続テスト・表示言語の切り替え・ファイルアップロードをそのまま行える対話ダッシュボードが開きます。
+プロジェクト構成、ストレージのスキーマ、セキュリティモデルは [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) に、リリース用パッケージの作り方は [`docs/PACKAGING.md`](../PACKAGING.md) にまとめています。
 
----
+## コントリビュート
 
-## 認証設定
+バグ報告、アイデア、プルリクエストを歓迎します。プルリクエストを作る前に [`CONTRIBUTING.md`](../../CONTRIBUTING.md) をお読みください。
 
-### 1. Cloudflare OAuth 2.0（推奨）
+## セキュリティ
 
-```bash
-cfdrop login          # ブラウザ + PKCE 認証
-cfdrop login --device # SSH / Linux VM / Docker 向けデバイス認証
-cfdrop whoami         # 現在の認証情報を確認
-cfdrop logout         # トークンを失効・削除
-```
-
-- トークンは `~/.config/cfdrop/oauth-tokens.json`（`chmod 0600`）のみに保存され、プロジェクト設定ファイルには保存されません。
-- 有効期限が近づいたアクセストークンは、API リクエスト前に自動でリフレッシュされます。
-
-### 2. 静的 Cloudflare API トークン（CI/CD・自動化向け）
-
-**Cloudflare Dashboard → My Profile → API Tokens** から以下の権限を持つカスタムトークンを作成してください:
-
-| Scope | Resource | Permission |
-| :--- | :--- | :--- |
-| Account | **Workers Scripts** | **Edit** |
-| Account | **Workers KV Storage** | **Edit** |
-| Account | **Workers R2 Storage** | **Edit** |
-
-```bash
-export CFDROP_ACCOUNT_ID="your_cloudflare_account_id"
-export CFDROP_API_TOKEN="your_cloudflare_api_token"
-```
-
-設定の優先順位（上から優先）:
-1. CLI フラグ（`--worker`, `--lang`, `--client-id`）
-2. 環境変数（`CFDROP_ACCOUNT_ID` / `CF_ACCOUNT_ID`, `CFDROP_API_TOKEN` / `CF_API_TOKEN`, `CFDROP_WORKER_NAME`, `CFDROP_R2_BUCKET`, `CFDROP_KV_NAMESPACE_ID`, `CFDROP_CUSTOM_DOMAIN`, `CFDROP_LANG`, `CF_OAUTH_*`）
-3. プロジェクト設定（`.cfdroprc.json` または `cfdrop.config.json`）
-4. グローバル設定（`~/.config/cfdrop/config.json`）
-5. デフォルト値（Worker / R2 / KV: `cfdrop`、表示名: `CF Drop`）
-
----
-
-## CLI コマンド一覧
-
-```bash
-cfdrop                                  # 対話型ダッシュボード
-cfdrop login [--device]                 # OAuth ログイン
-cfdrop logout / cfdrop whoami           # ログアウト / 認証確認
-cfdrop setup                            # 対話セットアップ
-cfdrop config [show | init --global]    # 設定表示・初期化
-cfdrop upload ./report.pdf              # ファイルアップロード
-cfdrop ./image.png                      # 短縮記法
-cfdrop list [--json]                    # 公開ファイル一覧
-cfdrop stats <slug> [--json]            # アクセス統計・国別グラフ
-cfdrop delete <slug>                    # ファイル削除
-cfdrop deploy [--rotate-secret]         # Worker デプロイ
-```
-
----
-
-## プロジェクト構成
-
-```text
-cfdrop/
-├── .github/workflows/          # CI & マルチプラットフォーム・パッケージリリース自動化
-├── assets/                     # プロジェクトロゴ・アセット
-├── docs/                       # アーキテクチャ設計書・パッケージ配布手順・多言語 README
-│   └── i18n/                   # ローカライズ版 README (ja / zh / ko / es / fr / de)
-├── examples/                   # 設定サンプル & Core SDK 利用例
-├── packaging/                  # Homebrew / Scoop / WinGet / AUR / nFPM パッケージ定義
-├── scripts/                    # Worker バンドル・バイナリビルド・リポジトリ検証スクリプト
-├── src/
-│   ├── cli/                    # 対話型 TUI / CLI コマンド / 7言語カタログ
-│   ├── app/                    # 軽量ネイティブデスクトップアプリ (Go + OS WebView)
-│   ├── web/                    # ローカル Web UI & Node API サーバー
-│   ├── ui/                     # 共通モジュラー React UI & デザインシステム
-│   ├── core/                   # Cloudflare API / OAuth / デプロイ / アップローダー
-│   ├── shared/                 # 共通定数・型・暗号化・MIME・パーサー・i18n
-│   └── worker/                 # モジュール分割された Cloudflare Edge Worker
-└── tests/                      # ユニットテスト & E2E テスト (`node --test`)
-```
-
-アーキテクチャや KV/R2 スキーマの詳細については [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)、各種パッケージマネージャーへの公開手順は [`docs/PACKAGING.md`](../PACKAGING.md) をご覧ください。
-
----
-
-## 開発・ビルド
-
-```bash
-npm run check          # リポジトリ衛生検証 + 全 TypeScript 型チェック + Node & Go テスト
-npm run build:all      # Worker / CLI / Web / ネイティブアプリをすべてビルド
-npm run build:bin      # スタンドアロン CLI バイナリを dist/bin/ にビルド
-```
+脆弱性は公開の Issue に書かないでください。非公開で報告する方法は [`SECURITY.md`](../../SECURITY.md) にあります。
 
 ## ライセンス
 

@@ -1,0 +1,90 @@
+name: Bug report
+description: Report something that does not work as expected.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug.
+        **Please remove Account IDs, API tokens, OAuth tokens, and private URLs** from anything you paste.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The command you ran, or the screens you clicked through.
+      placeholder: |
+        1. Run `cfdrop upload ./file.pdf --expires 24h`
+        2. Open the printed URL
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output or logs
+      description: Paste any error messages. This is shown as code, so no backticks are needed.
+      render: shell
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - CLI / interactive TUI
+        - Desktop app
+        - Web UI
+        - Shared links / Edge Worker
+        - SDK
+        - Installation / packaging
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: CF Drop version
+      description: Output of `cfdrop --version`
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation method
+      options:
+        - npm / npx
+        - Homebrew
+        - Scoop
+        - Nix
+        - GitHub release binary or package
+        - From source
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and architecture
+      placeholder: "macOS 15 arm64, Ubuntu 24.04 x64, Windows 11 x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: auth
+    attributes:
+      label: Sign-in method
+      options:
+        - OAuth (browser)
+        - OAuth (device code)
+        - API token
+        - Not signed in

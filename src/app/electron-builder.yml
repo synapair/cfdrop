@@ -1,0 +1,89 @@
+# Packaging for the CF Drop desktop app. Run `npm run package` (current OS) or see docs/PACKAGING.md.
+# Reference: https://www.electron.build/configuration
+appId: dev.cfdrop.app
+productName: CF Drop
+copyright: Copyright (c) CF Drop contributors
+
+directories:
+  buildResources: build
+  output: release
+
+# Everything is pre-bundled into out/ by Vite and esbuild, so no node_modules are shipped.
+files:
+  - out/**/*
+  - "!out/**/*.map"
+  - "!out/mac-extensions/**"
+  - package.json
+
+asar: true
+publish: null
+
+mac:
+  category: public.app-category.utilities
+  icon: build/icon.icns
+  # Ad-hoc signature so Apple Silicon runs the app. To ship a Developer ID-signed, notarized
+  # build, remove `identity`, set `hardenedRuntime: true`, and provide CSC_LINK / CSC_KEY_PASSWORD
+  # (plus notarization credentials) in CI.
+  identity: "-"
+  hardenedRuntime: false
+  target:
+    - target: zip
+      arch: [arm64, x64]
+    - target: dmg
+      arch: [arm64, x64]
+  artifactName: cfdrop-app-darwin-${arch}.app.${ext}
+  # Finder Quick Actions ("Share with CF Drop", "Open in CF Drop"), built by
+  # scripts/build-mac-extensions.mjs. They are already signed with the App Sandbox entitlement
+  # that extensions need, so the app's own signing must leave them alone.
+  extraFiles:
+    - from: out/mac-extensions
+      to: PlugIns
+      filter: ["**/*"]
+  signIgnore:
+    - "/Contents/PlugIns/[^/]+\\.appex/"
+  # Lets Finder offer CF Drop in "Open With" for any file, and accept files dropped on the Dock icon.
+  extendInfo:
+    CFBundleDocumentTypes:
+      - CFBundleTypeName: All Files
+        CFBundleTypeRole: Viewer
+        LSHandlerRank: Alternate
+        LSItemContentTypes: [public.data, public.item]
+
+dmg:
+  artifactName: cfdrop-app-darwin-${arch}.${ext}
+
+win:
+  icon: build/icon.ico
+  executableName: cfdrop-app
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+  artifactName: cfdrop-app-windows-${arch}-setup.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  # The app adds its Explorer menu entries itself; the uninstaller removes them.
+  include: build/installer.nsh
+
+linux:
+  icon: build/icon.png
+  # Not "cfdrop", so it never collides with the CLI installed by the .deb/.rpm CLI packages.
+  executableName: cfdrop-app
+  category: Utility
+  maintainer: CF Drop contributors
+  synopsis: Share files from your own Cloudflare account
+  target:
+    - target: AppImage
+      arch: [x64, arm64]
+    - target: deb
+      arch: [x64, arm64]
+  artifactName: cfdrop-app-linux-${arch}.${ext}
+  desktop:
+    entry:
+      Name: CF Drop
+      GenericName: File Sharing
+      Comment: Share files from your own Cloudflare account
+      MimeType: application/octet-stream;
+      StartupWMClass: CF Drop

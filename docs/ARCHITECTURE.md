@@ -13,9 +13,9 @@ All canonical defaults live in a single source of truth: [`src/shared/constants.
 
 ```mermaid
 flowchart LR
-  subgraph Local["User Machine (CLI / Binary / Native App / Web UI)"]
+  subgraph Local["User Machine (CLI / Binary / Desktop App / Web UI)"]
     UI["CLI / TUI (src/cli)\n& Shared React UI (src/ui)"]
-    SDK["Core SDK (src/core)\n& Go Backend (src/app/internal)"]
+    SDK["Core SDK (src/core)\nrun by the CLI, the desktop app main process,\nand the web UI server"]
     Store["Local Config, History & OAuth Store\n(~/.config/cfdrop, chmod 0600)"]
     UI --> SDK
     SDK <--> Store
@@ -45,27 +45,40 @@ flowchart LR
 | Layer | Directory | Responsibility |
 | :--- | :--- | :--- |
 | **Shared** | `src/shared/` | Pure, runtime-agnostic constants (`constants.ts`), types (`FileMetadata`, `TrackerSummary`), Web Crypto PBKDF2 helpers (`crypto.ts`), MIME & category detection (`mime.ts`), duration/cache parsers (`parse.ts`), locale negotiation (`i18n.ts`), `CfDropAdapter` contract, and shared HTTP+NDJSON client (`http-adapter.ts`). |
-| **Edge Worker** | `src/worker/` | Modular Cloudflare Worker split into `index.ts` (routing, `ETag`/`304`, `?dl=1`, R2/KV delivery), `auth.ts` (HMAC-SHA256 `cfdrop_auth` cookies), `tracker.ts` (non-blocking KV analytics), `pages.ts` (CSP-hardened adaptive dark/light HTML UI), `types.ts`, and `i18n/{en,ja,zh,ko,es,fr,de,index}.ts`. Bundled via `scripts/build-worker.mjs` into pure-ASCII ES modules (`src/core/generated/worker-bundle.ts` & `src/app/internal/assets/gateway.js`). |
+| **Edge Worker** | `src/worker/` | Modular Cloudflare Worker split into `index.ts` (routing, `ETag`/`304`, `?dl=1`, R2/KV delivery), `auth.ts` (HMAC-SHA256 `cfdrop_auth` cookies), `tracker.ts` (non-blocking KV analytics), `pages.ts` (CSP-hardened adaptive dark/light HTML UI), `types.ts`, and `i18n/{en,ja,zh,ko,es,fr,de,index}.ts`. Bundled via `scripts/build-worker.mjs` into a pure-ASCII ES module (`src/core/generated/worker-bundle.ts`). |
 | **Core SDK** | `src/core/` | Platform-agnostic orchestration (`uploadFile`, `deployGateway`, `listFiles`, `getFileStats`, `deleteFile`, `CloudflareClient` with KV cursor pagination, `oauth.ts`, `config.ts`, `history.ts`, `service.ts`). |
 | **CLI / TUI** | `src/cli/` | Thin presentation layer split into `commands/` (direct subcommands), `interactive/` (TUI dashboard & wizards), `ui/` (`style.ts`, `render.ts`, `prompts.ts`), and 7-language `i18n/` catalogs. |
-| **Shared UI** | `src/ui/` | Unified React 19 UI (`CfDropApp.tsx`), focused components (`Icons.tsx`, `Primitives.tsx`, `FileVisual.tsx`, `CopyButton.tsx`, `TopBar.tsx`, `Dropzone.tsx`, `UploadOptionsForm.tsx`, `UploadResultCard.tsx`, `DeviceLoginModal.tsx`, `StatsModal.tsx`), views (`UploadView.tsx`, `HistoryView.tsx`, `SettingsView.tsx`), and 6 design-token stylesheets (`styles/{tokens,layout,components,forms,features,utilities}.css`). |
-| **Native Desktop** | `src/app/` | Lightweight Go backend + OS-native WebView shell (`WKWebView` / `WebView2` / `WebKit2GTK`), embedding `gateway.js` & `@cfdrop/ui`, exposing an authenticated `127.0.0.1:0` HTTP+NDJSON+SSE bridge (`internal/server/{bridge,handlers}.go`), and sharing `~/.config/cfdrop/`. |
+| **Shared UI** | `src/ui/` | Unified React 19 + Tailwind CSS v4 UI (`CfDropApp.tsx`). Small, single-purpose primitives in `components/ui/` (`Button`, `Badge`, `Card`, `Field`/`Input`/`Select`, `SegmentedControl`, `Switch`, `Modal`, `Banner`, `EmptyState`, `PageHeader`, `Kbd`, `Spinner`, `StatusDot`), feature components (`TopBar`, `Dropzone`, `UploadOptionsForm`, `UploadResultCard`, `FileVisual`, `CopyButton`, `DeviceLoginModal`, `StatsModal`, `Icons`), views (`UploadView`, `HistoryView`, `SettingsView`), helpers in `lib/` (`cn()` class merger, platform-aware shortcut labels), and one stylesheet (`styles/index.css`) holding the design tokens. |
+| **Desktop App** | `src/app/` | Electron app. The main process (`electron/`) runs `src/core` directly and exposes it to the renderer over typed IPC (`ipc-contract.ts` -> `ipc.ts`, through a sandboxed `preload.ts`). The renderer (`src/`) is `@cfdrop/ui` with a `CfDropAdapter` built on that bridge (`desktop-adapter.ts`). Packaged with electron-builder (`electron-builder.yml`). Shares `~/.config/cfdrop/` with the CLI. |
 | **Web UI** | `src/web/` | Localhost Web UI server (`server/index.ts` over `node:http` with same-origin CSRF protection) and Vite client sharing `@cfdrop/ui` and `src/core/`. |
 
 ## Where to Edit What
 
 | Goal | Primary File(s) |
 | :--- | :--- |
-| Change canonical names, version, or defaults | `src/shared/constants.ts`, `src/app/internal/config/config.go` |
-| Change colors, fonts, radius, dark/light theme | `src/ui/src/styles/tokens.css` |
-| Change shell layout, topbar, or upload grid | `src/ui/src/styles/layout.css`, `src/ui/src/components/TopBar.tsx` |
-| Change buttons, cards, badges, or form inputs | `src/ui/src/styles/{components,forms,features}.css`, `src/ui/src/components/Primitives.tsx` |
+| Change canonical names, version, or defaults | `src/shared/constants.ts` |
+| Change colors, fonts, or the dark/light palette | `src/ui/src/styles/index.css` (raw palette + Tailwind `@theme` mapping) |
+| Change shell layout, topbar, or upload grid | `src/ui/src/CfDropApp.tsx`, `src/ui/src/components/TopBar.tsx`, `src/ui/src/views/UploadView.tsx` |
+| Change buttons, cards, badges, or form inputs | `src/ui/src/components/ui/*.tsx` (one component per file) |
 | Change upload / history / settings screens | `src/ui/src/views/{UploadView,HistoryView,SettingsView}.tsx` |
-| Add/change a shared Web + Native API call | `src/shared/adapter.ts`, `src/shared/http-adapter.ts`, `src/web/server/index.ts`, `src/app/internal/server/handlers.go` |
+| Add/change an API call used by the UI | `src/shared/adapter.ts`; web: `src/shared/http-adapter.ts` + `src/web/server/index.ts`; desktop: `src/app/electron/ipc-contract.ts` + `ipc.ts` + `src/app/src/desktop-adapter.ts` |
+| Change desktop window, menu, or OS integration | `src/app/electron/{window,menu,main,opened-files}.ts`, `src/app/electron-builder.yml` |
+| Change right-click sharing | `src/app/electron/{quick-share,shell-integration,launch-args}.ts`, `src/app/src/share/ShareWindow.tsx`, `src/app/native/macos/QuickAction.swift` (Finder) |
+| Change the app icon | `src/app/packaging/app-icon.svg`, then `npm run icons` in `src/app` |
 | Change a CLI subcommand (`upload`, `deploy`, etc.) | `src/cli/commands/{auth,config,deploy,files}.ts` and `src/cli/index.ts` |
 | Change an interactive TUI menu or wizard | `src/cli/interactive/{index,auth,settings,upload,files,gateway}.ts` |
 | Change public share pages (password, expired, 404) | `src/worker/pages.ts`, `src/worker/i18n/*.ts` (then run `npm run build:worker`) |
 | Update package manager manifests | `packaging/**`, `flake.nix`, `scripts/update-package-manifests.mjs` |
+
+## UI Styling (Tailwind CSS)
+
+The Desktop and Web UI share one React package (`src/ui/`) styled with Tailwind CSS v4 utility classes.
+
+- **Design tokens** live in `src/ui/src/styles/index.css`. Each theme defines raw CSS variables (`--primary`, `--muted-foreground`, ...), and `@theme inline` maps them to Tailwind colors (`bg-primary`, `text-muted-foreground`, ...). Dark mode follows `<html data-theme="dark">`, set by `ThemeContext`.
+- **Primitives** live in `src/ui/src/components/ui/`, one component per file, with variants written as plain class maps. Edit a primitive to change it everywhere.
+- **Class merging**: pass extra classes through `className`; `cn()` (`src/ui/src/lib/cn.ts`) resolves conflicts so the caller's classes win.
+- **Global by default**: use logical utilities (`ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`, `text-end`) instead of left/right, never hard-code user-facing text (use `t("...")`), and use `shortcutLabel()` for keyboard hints (Cmd on Apple platforms, Ctrl elsewhere).
+- **Formatting**: `npm run format:ui` runs Prettier with `prettier-plugin-tailwindcss`, which keeps class lists in a consistent order.
 
 ## Internationalization (i18n) Isolation Rule
 
@@ -99,7 +112,7 @@ All non-English translations live strictly inside `*i18n*` paths:
   - OAuth access & refresh tokens are persisted exclusively in `~/.config/cfdrop/oauth-tokens.json` (`chmod 0600`), separate from project `.cfdroprc.json`.
   - When `authMode === "oauth"`, saving config never writes transient OAuth access tokens into project config files.
 - **Local Server Hardening**:
-  - The Native Desktop bridge (`src/app/internal/server/bridge.go`) requires a per-launch random `X-cfdrop-Token` header on `/api/*`.
+  - The desktop app opens no local server port. Its renderer runs with `contextIsolation`, `sandbox`, no Node.js integration, and a strict Content Security Policy; it can only reach the main process through the whitelisted IPC methods in `src/app/electron/ipc-contract.ts`, which also check that the caller is the app's own page. Navigation away from the app and every permission request are blocked.
   - The Local Web UI API server (`src/web/server/index.ts`) binds to `127.0.0.1` by default and rejects cross-site `Sec-Fetch-Site` or non-local `Origin` requests with `403 Forbidden` to prevent browser CSRF attacks.
 - **Password Protection**:
   - Passwords are hashed client-side using **PBKDF2-SHA256** (`100,000` iterations, 16-byte random salt per file) before being written to KV. Plaintext passwords are never stored.

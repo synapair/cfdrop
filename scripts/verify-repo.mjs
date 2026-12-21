@@ -6,10 +6,9 @@
  * 1. Zero Japanese / CJK characters in any tracked or source file outside `*i18n*` paths.
  * 2. Zero leftover legacy identifiers (`cfdrop-gateway`, `cf-drop-gateway`, `cfdrop-files`,
  *    `cfdrop-meta`, `cf-drop`) outside historical `CHANGELOG.md` entries.
- * 3. Pure 7-bit ASCII generated Worker bundles (`src/core/generated/worker-bundle.ts` and
- *    `src/app/internal/assets/gateway.js`).
+ * 3. A pure 7-bit ASCII generated Worker bundle (`src/core/generated/worker-bundle.ts`).
  * 4. Strict version parity across root/workspace `package.json`, TypeScript constants,
- *    Go native app config, macOS `Info.plist`, and package manager manifests.
+ *    and package manager manifests.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -26,6 +25,8 @@ const IGNORED_DIRS = new Set([
   "ui_dist",
   ".wrangler",
   "artifacts",
+  "out",
+  "release",
 ]);
 
 const IGNORED_FILES = new Set([
@@ -101,10 +102,7 @@ for (const absPath of allFiles) {
 }
 
 // 3. Generated Worker bundles must exist, be pure ASCII, and export default
-for (const bundleRel of [
-  "src/core/generated/worker-bundle.ts",
-  "src/app/internal/assets/gateway.js",
-]) {
+for (const bundleRel of ["src/core/generated/worker-bundle.ts"]) {
   const abs = join(ROOT, bundleRel);
   if (!existsSync(abs)) {
     errors.push(`[worker-bundle] Missing generated bundle: ${bundleRel}`);
@@ -138,15 +136,6 @@ const versionChecks = [
   {
     file: "src/shared/constants.ts",
     extract: (txt) => txt.match(/APP_VERSION\s*=\s*"([^"]+)"/)?.[1],
-  },
-  {
-    file: "src/app/internal/config/config.go",
-    extract: (txt) => txt.match(/GatewayVersion\s*=\s*"([^"]+)"/)?.[1],
-  },
-  {
-    file: "src/app/packaging/darwin/Info.plist",
-    extract: (txt) =>
-      txt.match(/<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/)?.[1],
   },
   {
     file: "packaging/homebrew/cfdrop.rb",
