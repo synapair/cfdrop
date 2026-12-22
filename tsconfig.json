@@ -14,5 +14,5 @@
     "resolveJsonModule": true,
     "isolatedModules": true
   },
-  "include": ["src/cli/**/*.ts", "src/core/**/*.ts", "src/shared/**/*.ts", "src/worker/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
+  "include": ["src/cli/**/*.ts", "src/core/**/*.ts", "src/shared/**/*.ts", "src/worker/**/*.ts", "src/native/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
 }

@@ -11,6 +11,7 @@ export * from "./crypto.ts";
 export * from "./mime.ts";
 export * from "./parse.ts";
 export * from "./upload-helpers.ts";
+export * from "./upload-form.ts";
 export * from "./adapter.ts";
 export * from "./http-adapter.ts";
 export * from "./validation.ts";

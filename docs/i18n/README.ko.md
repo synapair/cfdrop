@@ -124,13 +124,13 @@ cfdrop config [show | init --global]
 
 ## 데스크톱 앱과 웹 UI
 
-데스크톱 앱은 Electron으로 만들어졌으며 CLI와 같은 TypeScript 코어를 사용합니다. 어느 쪽에서 업로드해도 동작은 같습니다.
+데스크톱 앱은 플랫폼별 네이티브 앱(macOS는 SwiftUI, Windows는 WPF, Linux는 GTK 4)이며 CLI와 같은 TypeScript 코어를 사용합니다. 어느 쪽에서 업로드해도 동작은 같습니다.
 
 | 플랫폼 | 세부 사항 |
 | :--- | :--- |
 | macOS (arm64, x64) | `CF Drop.app`(`.zip` 또는 `.dmg`). Finder 빠른 동작, 창이나 Dock으로 끌어다 놓기, "다음으로 열기"를 지원합니다. |
 | Windows (x64, arm64) | 설치 프로그램(`-setup.exe`). 탐색기 오른쪽 클릭 메뉴 항목을 지원합니다. |
-| Linux (x64, arm64) | `.AppImage` 또는 `.deb`. Nautilus(GNOME), Nemo(Cinnamon), Dolphin(KDE) 메뉴 항목을 지원합니다. |
+| Linux (x64, arm64) | `.deb`, `.rpm` 또는 `.tar.gz`. GTK 4.14 이상이 필요합니다(Ubuntu 24.04, Debian 13, Fedora 40). Nautilus(GNOME), Nemo(Cinnamon), Dolphin(KDE) 메뉴 항목을 지원합니다. |
 
 ### 오른쪽 클릭으로 공유
 
@@ -144,9 +144,8 @@ cfdrop config [show | init --global]
 ### 소스에서 실행
 
 ```bash
-npm run app        # 데스크톱 앱을 빌드하고 실행
-npm run dev:app    # 라이브 리로드로 데스크톱 앱 실행
-npm run web        # 로컬 웹 UI를 http://127.0.0.1:4173 에서 실행
+npm run native:mac -- --run   # 데스크톱 앱을 빌드하고 실행 (macOS)
+npm run web                   # 로컬 웹 UI를 http://127.0.0.1:4173 에서 실행
 ```
 
 ## 설정

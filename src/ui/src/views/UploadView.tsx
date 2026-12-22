@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULTS,
+  createInitialUploadFormState,
   generateRandomSlug,
-  isValidWorkerName,
-  normalizeSlug,
-  slugifyFileName,
+  resolveUploadFormValues,
+  slugForUpload,
+  validateUploadForm,
 } from "../../../shared/index.ts";
 import type {
   AppUploadResponse,
@@ -12,6 +13,7 @@ import type {
   ProgressEvent,
   SafeConfigSnapshot,
   StagedUploadFile,
+  UploadFormState,
   WorkerDiscoveryResult,
 } from "../../../shared/index.ts";
 import { Dropzone } from "../components/Dropzone.tsx";
@@ -28,12 +30,7 @@ import {
 } from "../components/ui/index.ts";
 import { shortcutLabel } from "../lib/platform.ts";
 import { ProgressStepper } from "../components/ProgressStepper.tsx";
-import {
-  UploadOptionsForm,
-  createInitialUploadFormState,
-  resolveUploadFormValues,
-} from "../components/UploadOptionsForm.tsx";
-import type { UploadFormState } from "../components/UploadOptionsForm.tsx";
+import { UploadOptionsForm } from "../components/UploadOptionsForm.tsx";
 import { UploadResultCard } from "../components/UploadResultCard.tsx";
 import { useI18n } from "../context/I18nContext.tsx";
 import { useToast } from "../context/ToastContext.tsx";
@@ -120,25 +117,8 @@ export function UploadView({
   }, [workerDiscovery.customDomain, workerDiscovery.subdomain, form.workerName]);
 
   const validateBeforeUpload = (): string | null => {
-    if (stagedFiles.length === 0) return t("upload.noFileSelected");
-    if (!isValidWorkerName(form.workerName)) return t("field.worker.invalid");
-    if (form.slugMode === "custom" && form.customSlug.trim()) {
-      try {
-        normalizeSlug(form.customSlug);
-      } catch {
-        return t("field.slug.invalid");
-      }
-    }
-    if (form.expirationPreset === "custom") {
-      const ms = Date.parse(form.customExpiresLocal);
-      if (!form.customExpiresLocal || Number.isNaN(ms) || ms <= Date.now()) {
-        return t("field.expires.invalidFuture");
-      }
-    }
-    if (form.passwordEnabled && !form.password.trim()) {
-      return t("field.password.required");
-    }
-    return null;
+    const key = validateUploadForm(form, stagedFiles.length);
+    return key ? t(key) : null;
   };
 
   const handleSubmit = async (ev: React.FormEvent) => {
@@ -161,15 +141,7 @@ export function UploadView({
     try {
       for (let i = 0; i < stagedFiles.length; i++) {
         const file = stagedFiles[i]!;
-        let fileSlug: string | undefined;
-        if (stagedFiles.length === 1) {
-          fileSlug = resolved.slugValue;
-        } else if (form.slugMode === "custom" && form.customSlug.trim()) {
-          const prefix = normalizeSlug(form.customSlug);
-          fileSlug = `${prefix}/${slugifyFileName(file.fileName)}`;
-        } else {
-          fileSlug = generateRandomSlug(8);
-        }
+        const fileSlug = slugForUpload(form, file.fileName, stagedFiles.length);
 
         const response = await adapter.uploadFile(
           {

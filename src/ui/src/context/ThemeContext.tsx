@@ -44,6 +44,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = resolved;
+    // Browser bars follow the theme picked in the app, not only the system one.
+    const color = getComputedStyle(document.body).backgroundColor;
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+      meta.setAttribute("content", color);
+    }
   }, [resolved]);
 
   const setPreference = (next: ThemePreference) => {

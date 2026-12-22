@@ -124,13 +124,13 @@ cfdrop config [show | init --global]
 
 ## Desktop-App und Web-UI
 
-Die Desktop-App basiert auf Electron und nutzt denselben TypeScript-Kern wie die CLI. Ein Upload funktioniert daher in beiden gleich.
+Die Desktop-App ist auf jeder Plattform nativ (SwiftUI auf macOS, WPF auf Windows, GTK 4 auf Linux) und nutzt denselben TypeScript-Kern wie die CLI. Ein Upload funktioniert daher in beiden gleich.
 
 | Plattform | Details |
 | :--- | :--- |
 | macOS (arm64, x64) | `CF Drop.app` (`.zip` oder `.dmg`). Finder-Schnellaktionen, Drag & Drop auf Fenster oder Dock sowie „Öffnen mit“. |
 | Windows (x64, arm64) | Installer (`-setup.exe`). Einträge im Explorer-Kontextmenü. |
-| Linux (x64, arm64) | `.AppImage` oder `.deb`. Menüeinträge für Nautilus (GNOME), Nemo (Cinnamon) und Dolphin (KDE). |
+| Linux (x64, arm64) | `.deb`, `.rpm` oder `.tar.gz`; benötigt GTK 4.14 oder neuer (Ubuntu 24.04, Debian 13, Fedora 40). Menüeinträge für Nautilus (GNOME), Nemo (Cinnamon) und Dolphin (KDE). |
 
 ### Über das Kontextmenü teilen
 
@@ -144,9 +144,8 @@ Zu finden unter: macOS – Finder > Rechtsklick > **Schnellaktionen**; Windows �
 ### Aus dem Quellcode starten
 
 ```bash
-npm run app        # Desktop-App bauen und starten
-npm run dev:app    # Desktop-App mit Live-Reload
-npm run web        # lokale Web-UI auf http://127.0.0.1:4173 starten
+npm run native:mac -- --run   # Desktop-App bauen und starten (macOS)
+npm run web                   # lokale Web-UI auf http://127.0.0.1:4173 starten
 ```
 
 ## Konfiguration

@@ -63,8 +63,8 @@ export const en = {
   "conn.partialFail": "Some resource permissions or settings failed",
   "conn.failed": "Connection check failed",
   "conn.workersSubdomain": "subdomain: {subdomain}.workers.dev",
-  "conn.kvCount": "{count} namespace(s) found",
-  "conn.r2Count": "{count} bucket(s) found",
+  "conn.kvCount": "Namespaces found: {count}",
+  "conn.r2Count": "Buckets found: {count}",
   "conn.missingPerm": "Permission denied",
 
   // Setup Wizard & Settings
@@ -329,7 +329,7 @@ export const en = {
   "upload.storageR2": "Cloudflare R2",
   "upload.storageKv": "Workers KV",
   "upload.storageKvFallback": "Workers KV (auto-fallback; R2 not enabled)",
-  "banner.title": "BYOA Static File Hosting",
+  "banner.title": "Share files from your own Cloudflare account",
   "settings.labelLoadedConfigs": "Loaded Configs",
   "settings.kvAutoResolve": "(auto-resolve by title)",
   "files.badgeLocked": "LOCKED",

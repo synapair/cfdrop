@@ -9,14 +9,15 @@ section: "utils"
 priority: "optional"
 maintainer: "Synapair <https://synapair.com>"
 description: |
-  CF Drop — BYOA static file hosting and sharing on Cloudflare Workers, R2, and Workers KV.
-vendor: "synapair"
+  CF Drop: share files from your own Cloudflare account.
+vendor: "Synapair"
 homepage: "https://github.com/synapair/cfdrop"
 license: "MIT"
 
 contents:
   - src: "${NFPM_BIN}"
     dst: "/usr/bin/cfdrop"
+    expand: true
     file_info:
       mode: 0755
   - src: "./LICENSE"

@@ -27,6 +27,10 @@ const IGNORED_DIRS = new Set([
   "artifacts",
   "out",
   "release",
+  ".build",
+  "bin",
+  "obj",
+  "__pycache__",
 ]);
 
 const IGNORED_FILES = new Set([

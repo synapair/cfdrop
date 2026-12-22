@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "../../lib/cn.ts";
+import { ChevronDownIcon } from "../Icons.tsx";
 
 /** Vertical stack of a label, a control, and optional hint or error text. */
 export function Field({ className, children }: { className?: string; children: React.ReactNode }) {
@@ -117,13 +118,26 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
 
 export function Select({ mono = false, className, children, ...rest }: SelectProps) {
   return (
-    <select className={cn(CONTROL, mono && "font-mono text-[13px]", className)} {...rest}>
-      {children}
-    </select>
+    <div className="relative w-full min-w-0">
+      <select
+        className={cn(
+          CONTROL,
+          "cursor-pointer appearance-none truncate pe-9",
+          mono && "font-mono text-[13px]",
+          className,
+        )}
+        {...rest}
+      >
+        {children}
+      </select>
+      <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-faint-foreground">
+        <ChevronDownIcon />
+      </span>
+    </div>
   );
 }
 
 /** Input with buttons beside it (e.g. "Regenerate", "Show"). */
 export function InputGroup({ children }: { children: React.ReactNode }) {
-  return <div className="flex items-stretch gap-2 [&>*:first-child]:flex-1">{children}</div>;
+  return <div className="flex items-center gap-2 [&>*:first-child]:flex-1">{children}</div>;
 }

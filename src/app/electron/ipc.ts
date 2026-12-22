@@ -13,9 +13,9 @@ import { APP_VERSION } from "../../shared/constants.ts";
 import type { ProgressEvent } from "../../shared/types.ts";
 import { IPC_CHANNELS } from "./ipc-contract.ts";
 import type { DesktopRpc, RpcMethod, RpcResponse } from "./ipc-contract.ts";
-import type { OpenedFilesQueue } from "./opened-files.ts";
-import { stageLocalFiles } from "./opened-files.ts";
-import type { QuickShareController } from "./quick-share.ts";
+import type { OpenedFilesQueue } from "../../native/host/opened-files.ts";
+import { stageLocalFiles } from "../../native/host/opened-files.ts";
+import type { QuickShareController } from "../../native/host/quick-share.ts";
 import { isAppUrl, isSafeExternalUrl } from "./paths.ts";
 
 /** Each handler receives the IPC event first, then the arguments declared in `DesktopRpc`. */

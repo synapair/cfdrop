@@ -1,7 +1,7 @@
 /**
  * The small "Share with CF Drop" window: lists the files being uploaded from a right-click,
  * shows their links when done, and offers to open the main app.
- * State comes from the main process (`electron/quick-share.ts`) over `window.cfdrop`.
+ * State comes from the main process (`src/native/host/quick-share.ts`) over `window.cfdrop`.
  */
 
 import { useEffect, useState } from "react";

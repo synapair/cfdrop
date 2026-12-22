@@ -7,7 +7,7 @@
  * ("squircle") corners on a 1024 px canvas. macOS 26 puts icons that do not match this shape
  * on a light backing plate, which looks like a white frame in the Dock.
  *
- * Also writes native/macos/QuickActionTemplate{,@2x}.png: the CF Drop mark as a black template
+ * Also writes ../native/macos/QuickActions/QuickActionTemplate{,@2x}.png: the CF Drop mark as a black template
  * glyph for the Finder Quick Action menu (macOS tints it like the system's own actions).
  *
  * Edit the SVG, then run `npm run icons` (in src/app). Needs macOS (qlmanage, sips, iconutil)
@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const source = join(appDir, "packaging", "app-icon.svg");
 const buildDir = join(appDir, "build");
-const nativeDir = join(appDir, "native", "macos");
+const nativeDir = join(appDir, "..", "native", "macos", "QuickActions");
 /** The CF Drop mark (cloud with a drop cut out), shared with assets/logo.svg. */
 const markSource = join(appDir, "..", "..", "assets", "logo.svg");
 
@@ -172,7 +172,7 @@ try {
     ]);
   }
   console.log(
-    "[icons] Wrote build/icon.icns, build/icon.ico, build/icon.png, native/macos/QuickActionTemplate*.png",
+    "[icons] Wrote build/icon.icns, build/icon.ico, build/icon.png, ../native/macos/QuickActions/QuickActionTemplate*.png",
   );
 } finally {
   rmSync(work, { recursive: true, force: true });

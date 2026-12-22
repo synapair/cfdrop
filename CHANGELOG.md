@@ -5,7 +5,8 @@ All notable changes to **CF Drop** (`cfdrop`) are documented in this file.
 ## [Unreleased]
 
 ### Changed
-- **Desktop app rebuilt on Electron**: `src/app` is now an Electron app whose main process runs the same TypeScript core (`src/core`) as the CLI and the web UI, replacing the Go backend and the hand-written per-OS WebView bindings. The renderer is sandboxed and talks to the main process over a typed IPC contract (`src/app/electron/ipc-contract.ts`); no local HTTP port is opened. Releases now ship `.zip`/`.dmg` (macOS), an NSIS installer (Windows), and `.AppImage`/`.deb` (Linux), built with electron-builder. `npm run dev:app` starts the app with hot reload.
+- **Native desktop apps**: the desktop app is now a real native app on every platform, with the same look as before: SwiftUI on macOS, WPF on Windows, and GTK 4 on Linux (`src/native/`). All three use the same TypeScript core as the CLI through a small helper, `cfdrop-host`; colors and icons are generated from the web UI. No local port is opened.
+- **Desktop downloads**: macOS `.zip`/`.dmg` (macOS 13 or newer), a Windows installer, and Linux `.deb`/`.rpm`/`.tar.gz` (GTK 4.14 or newer).
 - **UI rebuilt on Tailwind CSS v4**: the shared Desktop & Web UI (`src/ui/`) now uses Tailwind utility classes instead of six hand-written stylesheets. Design tokens live in a single `styles/index.css`, and reusable primitives are split into one file per component under `components/ui/` with a `cn()` class-merging helper.
 - **Minimal visual design**: flat white/navy surfaces, hairline borders, and the CF Drop orange accent across the app, the Worker share pages, and the OAuth callback page. The theme follows the OS setting and falls back to light.
 - **Global-ready UI**: keyboard hints show Cmd on Apple platforms and Ctrl elsewhere, layout uses logical (RTL-safe) spacing, and the font stack covers Latin, CJK, and Hangul.
@@ -29,6 +30,10 @@ All notable changes to **CF Drop** (`cfdrop`) are documented in this file.
 - **Settings are validated** in the UI, the web app, and the core service (account ID, worker and bucket names, custom domain, language); the web app opens only http/https links.
 
 ### Fixed
+- **Release versions**: `npm run bump -- <version>` updates every version at once, and the release workflow stops when the tag and `package.json` differ.
+- **Package descriptions** match the app, and uninstalling the Homebrew cask no longer touches Finder workflows.
+- **CLI**: a missing file says "File not found" instead of a raw system error.
+- **Details in the apps and web UI**: select arrows, field alignment, page titles, browser bar color, touch icon, cut-off texts, the macOS expiry field, and German wording. See `docs/REVIEW.md`.
 - **Multi-file uploads with a custom slug** no longer fail for file names with spaces, `?`, `#`, or `%`.
 - **Clear History asks first**, and says that hosted files stay online.
 - **Signed out, the app no longer calls the Cloudflare API** (no console errors); the hosted files tab asks you to sign in instead of saying no files were found.

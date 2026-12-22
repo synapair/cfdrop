@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Only for the notification area icon that shows "upload finished" messages. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The DPI setting belongs in app.manifest: this is a WPF app. -->
+    <NoWarn>$(NoWarn);WFAC010;WFO0003</NoWarn>
+    <!-- Lets the project be compiled (not run) on macOS and Linux. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>CFDrop</RootNamespace>
+    <AssemblyName>cfdrop-app</AssemblyName>
+    <StartupObject>CFDrop.Program</StartupObject>
+    <ApplicationIcon>..\..\app\build\icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>CF Drop</Product>
+    <Company>Synapair</Company>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="..\..\app\build\icon.ico" Link="icon.ico" />
+  </ItemGroup>
+</Project>

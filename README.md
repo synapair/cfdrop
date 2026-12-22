@@ -139,13 +139,13 @@ Run `cfdrop --help` to see every command and option.
 
 ## Desktop app and web UI
 
-The desktop app is built with Electron and runs the same TypeScript core as the CLI, so an upload works the same way from either.
+The desktop app is native on each platform (SwiftUI on macOS, WPF on Windows, GTK 4 on Linux) and runs the same TypeScript core as the CLI, so an upload works the same way from either.
 
 | Platform | Details |
 | :--- | :--- |
 | macOS (arm64, x64) | `CF Drop.app` (`.zip` or `.dmg`). Finder Quick Actions, drag and drop onto the window or the Dock, and "Open With". |
 | Windows (x64, arm64) | Installer (`-setup.exe`). Explorer context menu entries. |
-| Linux (x64, arm64) | `.AppImage` or `.deb`. Menu entries for Nautilus (GNOME), Nemo (Cinnamon), and Dolphin (KDE). |
+| Linux (x64, arm64) | `.deb`, `.rpm`, or `.tar.gz`; needs GTK 4.14 or newer (Ubuntu 24.04, Debian 13, Fedora 40). Menu entries for Nautilus (GNOME), Nemo (Cinnamon), and Dolphin (KDE). |
 
 ### Share from the right-click menu
 
@@ -159,9 +159,8 @@ Where to find them: Finder > right-click > **Quick Actions** on macOS; Explorer 
 ### Run from source
 
 ```bash
-npm run app        # build and launch the desktop app
-npm run dev:app    # desktop app with hot reload
-npm run web        # start the local web UI on http://127.0.0.1:4173
+npm run native:mac -- --run   # build and launch the desktop app (macOS)
+npm run web                   # start the local web UI on http://127.0.0.1:4173
 ```
 
 ## Configuration

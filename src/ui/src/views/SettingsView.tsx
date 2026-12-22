@@ -475,7 +475,7 @@ export function SettingsView({
 
       {/* Appearance & Language */}
       <Card title={t("settings.appearanceSection")}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <Field>
             <Label id="cf-theme-label">{t("settings.themeLabel")}</Label>
             <SegmentedControl<ThemePreference>

@@ -316,7 +316,7 @@ export const ko: CliMessages = {
   "upload.storageR2": "Cloudflare R2",
   "upload.storageKv": "Workers KV",
   "upload.storageKvFallback": "Workers KV (R2 미활성화로 자동 폴백)",
-  "banner.title": "BYOA 정적 파일 호스팅",
+  "banner.title": "내 Cloudflare 계정으로 파일 공유",
   "settings.labelLoadedConfigs": "로드된 설정",
   "settings.kvAutoResolve": "(제목으로 자동 확인)",
   "files.badgeLocked": "잠김",

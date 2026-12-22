@@ -1,14 +1,14 @@
 import React, { useMemo, useState } from "react";
 import {
-  CACHE_PRESETS,
   DEFAULTS,
   buildPublicUrl,
+  customSlugError,
   generatePassphrase,
   generateRandomSlug,
+  isPastCustomExpiry,
   isValidWorkerName,
-  normalizeSlug,
 } from "../../../shared/index.ts";
-import type { ExpirationPresetId, WorkerDiscoveryResult } from "../../../shared/index.ts";
+import type { UploadFormState, WorkerDiscoveryResult } from "../../../shared/index.ts";
 import { useI18n } from "../context/I18nContext.tsx";
 import { LockIcon, RefreshIcon } from "./Icons.tsx";
 import {
@@ -25,74 +25,6 @@ import {
   Select,
   ToggleSwitch,
 } from "./ui/index.ts";
-
-export interface UploadFormState {
-  workerName: string;
-  customWorkerMode: boolean;
-  slugMode: "auto" | "custom";
-  autoSlugPreview: string;
-  customSlug: string;
-  cachePreset: "no-store" | "1h" | "1d" | "7d" | "30d" | "custom";
-  customCacheHeader: string;
-  expirationPreset: ExpirationPresetId;
-  customExpiresLocal: string;
-  passwordEnabled: boolean;
-  password: string;
-  trackingEnabled: boolean;
-}
-
-export function createInitialUploadFormState(defaults: {
-  workerName: string;
-  defaultCache: string;
-  defaultTrack: boolean;
-}): UploadFormState {
-  const matchedPreset = CACHE_PRESETS.find((p) => p.value === defaults.defaultCache);
-  return {
-    workerName: defaults.workerName || DEFAULTS.WORKER_NAME,
-    customWorkerMode: false,
-    slugMode: "auto",
-    autoSlugPreview: generateRandomSlug(8),
-    customSlug: "",
-    cachePreset: matchedPreset ? matchedPreset.id : "custom",
-    customCacheHeader: matchedPreset ? "" : defaults.defaultCache,
-    expirationPreset: "never",
-    customExpiresLocal: "",
-    passwordEnabled: false,
-    password: "",
-    trackingEnabled: defaults.defaultTrack,
-  };
-}
-
-export function resolveUploadFormValues(state: UploadFormState): {
-  cacheValue: string;
-  expiresValue?: string;
-  passwordValue?: string;
-  slugValue?: string;
-} {
-  const cacheValue =
-    state.cachePreset === "custom" ? state.customCacheHeader.trim() || "1h" : state.cachePreset;
-
-  let expiresValue: string | undefined;
-  if (state.expirationPreset === "custom") {
-    if (state.customExpiresLocal) {
-      const parsed = new Date(state.customExpiresLocal);
-      if (!Number.isNaN(parsed.getTime())) {
-        expiresValue = parsed.toISOString();
-      }
-    }
-  } else if (state.expirationPreset !== "never") {
-    expiresValue = state.expirationPreset;
-  }
-
-  return {
-    cacheValue,
-    ...(expiresValue ? { expiresValue } : {}),
-    ...(state.passwordEnabled && state.password.trim() ? { passwordValue: state.password } : {}),
-    ...(state.slugMode === "custom" && state.customSlug.trim()
-      ? { slugValue: state.customSlug.trim() }
-      : { slugValue: state.autoSlugPreview }),
-  };
-}
 
 export function UploadOptionsForm({
   state,
@@ -130,15 +62,8 @@ export function UploadOptionsForm({
     return `https://${state.workerName.trim() || DEFAULTS.WORKER_NAME}.${sub}.workers.dev`;
   }, [workerDiscovery.customDomain, workerDiscovery.subdomain, state.workerName]);
 
-  const slugError = useMemo(() => {
-    if (state.slugMode !== "custom" || !state.customSlug.trim()) return null;
-    try {
-      normalizeSlug(state.customSlug);
-      return null;
-    } catch {
-      return t("field.slug.invalid");
-    }
-  }, [state.slugMode, state.customSlug, t]);
+  const slugErrorKey = customSlugError(state);
+  const slugError = slugErrorKey ? t(slugErrorKey) : null;
 
   const activeSlug =
     state.slugMode === "custom"
@@ -147,11 +72,7 @@ export function UploadOptionsForm({
 
   const fullPreviewUrl = buildPublicUrl(previewBaseUrl, activeSlug);
 
-  const customExpiresInvalid = useMemo(() => {
-    if (state.expirationPreset !== "custom" || !state.customExpiresLocal) return false;
-    const ms = Date.parse(state.customExpiresLocal);
-    return Number.isNaN(ms) || ms <= Date.now();
-  }, [state.expirationPreset, state.customExpiresLocal]);
+  const customExpiresInvalid = isPastCustomExpiry(state);
 
   return (
     <div className="flex flex-col divide-y divide-border">

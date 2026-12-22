@@ -524,3 +524,26 @@ describe("core + cli end-to-end upload, list, delete flow", () => {
     assert.deepEqual(seenCursors, ["", "page-2"]);
   });
 });
+
+describe("cli error messages", () => {
+  it("names a missing file instead of showing the raw system error", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "cfdrop-missing-"));
+    try {
+      const errors: string[] = [];
+      const exitCode = await runCli(["no-such-file.txt"], {
+        cwd: dir,
+        env: { CFDROP_ACCOUNT_ID: "a".repeat(32), CFDROP_API_TOKEN: "test-token" },
+        globalConfigPath: join(dir, "config.json"),
+        oauthTokenPath: join(dir, "oauth-tokens.json"),
+        stdout: () => {},
+        stderr: (message) => errors.push(message),
+        isTTY: false,
+      });
+      assert.equal(exitCode, 1);
+      assert.match(errors[0] ?? "", /File not found: .*no-such-file\.txt/);
+      assert.doesNotMatch(errors.join("\n"), /ENOENT/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});

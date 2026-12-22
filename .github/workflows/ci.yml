@@ -37,7 +37,7 @@ jobs:
         run: npm test
 
       - name: Run desktop app tests
-        run: npm run test:app
+        run: npm run test:native
 
       - name: Build Worker, CLI, Web UI, and desktop app bundles
         run: |
@@ -49,3 +49,58 @@ jobs:
         run: |
           node dist/cli/index.js --version
           npm pack --dry-run
+
+  native:
+    name: Native app (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-26
+            build: npm run native:mac -- --app-only
+          - name: Windows
+            os: windows-latest
+            build: npm run native:windows -- --app-only
+          # GTK 4.14 is the oldest supported version, and the one in this image.
+          - name: Linux
+            os: ubuntu-24.04
+            build: npm run native:linux
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Setup .NET
+        if: runner.os == 'Windows'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the app
+        run: ${{ matrix.build }}
+
+      - name: Run the Linux app on a virtual display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-gi gir1.2-gtk-4.0 xvfb
+          mkdir snapshots
+          CFDROP_SNAPSHOTS="$PWD/snapshots" xvfb-run -a /usr/bin/python3 src/native/linux/tests/test_app.py
+
+      - name: Upload screenshots
+        if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-screenshots
+          path: snapshots

@@ -2,6 +2,19 @@
 
 CF Drop (`cfdrop`) is structured so every release tag (`vX.Y.Z`) produces deterministic artifacts and ready-to-publish manifests across major package managers.
 
+## Releasing a Version
+
+```bash
+npm run bump -- 1.2.3   # package.json files, lockfile, constants, manifests, CHANGELOG, Worker bundle
+npm run check
+git commit -am "chore: release v1.2.3"
+git tag v1.2.3
+git push origin main v1.2.3
+```
+
+The release workflow stops right away when the tag and `package.json` differ. Without the bump, the
+CLI reports the old version and npm skips the release because that version already exists.
+
 ## Release Artifacts Matrix
 
 When `.github/workflows/release.yml` runs on a `v*` tag, it builds and publishes:
@@ -10,37 +23,37 @@ When `.github/workflows/release.yml` runs on a `v*` tag, it builds and publishes
 | :--- | :--- | :--- |
 | **CLI Archives** | `cfdrop-cli-{darwin-arm64,darwin-x64,linux-x64,linux-arm64}.tar.gz`, `cfdrop-cli-windows-x64.zip` | Homebrew Formula, Scoop, WinGet, Arch Linux AUR |
 | **Standalone CLI Binaries** | `cfdrop-{darwin-arm64,darwin-x64,linux-x64,linux-arm64}`, `cfdrop-windows-x64.exe` | Direct `curl` / GitHub Releases downloads |
-| **Linux System Packages** | `cfdrop_<ver>_linux_{amd64,arm64}.{deb,rpm,apk}` | Debian/Ubuntu (`apt`/`dpkg`), Fedora/RHEL (`dnf`/`rpm`), Alpine (`apk`) |
-| **Desktop App (macOS)** | `cfdrop-app-darwin-{arm64,x64}.app.zip` (contains `CF Drop.app`), `cfdrop-app-darwin-{arm64,x64}.dmg` | Homebrew Cask (`brew install --cask`), direct download |
-| **Desktop App (Windows)** | `cfdrop-app-windows-{x64,arm64}-setup.exe` (NSIS installer; the app adds its Explorer menu entries on first launch and the uninstaller removes them) | Direct download |
-| **Desktop App (Linux)** | `cfdrop-app-linux-{x64,arm64}.{AppImage,deb}` | Direct download, `apt install ./cfdrop-app-linux-x64.deb` |
+| **Linux System Packages** | `cfdrop_<ver>_{amd64,arm64}.deb`, `cfdrop-<ver>-1.{x86_64,aarch64}.rpm`, `cfdrop_<ver>_{x86_64,aarch64}.apk` | Debian/Ubuntu (`apt`/`dpkg`), Fedora/RHEL (`dnf`/`rpm`), Alpine (`apk`) |
+| **Desktop App (macOS)** | `cfdrop-app-darwin-{arm64,x64}.app.zip` (contains `CF Drop.app`), `cfdrop-app-darwin-{arm64,x64}.dmg`. Needs macOS 13 or newer | Homebrew Cask (`brew install --cask`), direct download |
+| **Desktop App (Windows)** | `cfdrop-app-windows-{x64,arm64}-setup.exe` (Inno Setup, per user, .NET included; the app adds its Explorer menu entries on first launch and the uninstaller removes them) | Direct download |
+| **Desktop App (Linux)** | `cfdrop-app-linux-{x64,arm64}.{deb,rpm,tar.gz}`. Needs GTK 4.14 or newer | Direct download, `apt install ./cfdrop-app-linux-x64.deb` |
 | **Checksums & Manifests** | `SHA256SUMS.txt`, `cfdrop-package-manifests.tar.gz` | Checksum verification & automated tap/bucket sync |
 
 ---
 
-## Desktop App (Electron)
+## Desktop App
 
-The desktop app in `src/app` is packaged with [electron-builder](https://www.electron.build/) using
-[`src/app/electron-builder.yml`](../src/app/electron-builder.yml). The release workflow runs it on
-macOS, Windows, and Linux runners. To build locally for the current OS:
+The native apps live in [`src/native`](../src/native/README.md). Each one is built on its own OS;
+the results go to `src/native/release/`.
 
 ```bash
-npm run package:app          # installers and archives in src/app/release/
-npm run package:app -- --dir # unpacked app only, faster for testing
+npm run native:mac       # needs the Xcode Command Line Tools
+npm run native:windows   # needs the .NET 10 SDK and Inno Setup 6
+npm run native:linux     # .tar.gz; also .deb and .rpm when nFPM is installed
 ```
 
-The macOS build is ad-hoc signed, which lets it run on Apple Silicon but still triggers a
-Gatekeeper warning for downloaded copies. To ship a Developer ID-signed and notarized build,
-follow the comments in `electron-builder.yml` and add the signing secrets to the release workflow.
+Add `-- --arch=x64`, `-- --arch=arm64`, or `-- --arch=all` to choose the processor.
 
-On macOS, `npm run build` (in `src/app`) also compiles the Finder Quick Action extensions in
-`src/app/native/macos` with `swiftc`, so the Xcode Command Line Tools are needed
-(`xcode-select --install`; GitHub's macOS runners have them). They are signed ad hoc with the
-App Sandbox entitlement and embedded in `CF Drop.app/Contents/PlugIns`.
+The macOS app is ad-hoc signed, which lets it run on Apple Silicon but still triggers a Gatekeeper
+warning for downloaded copies. The Windows installer is unsigned, so SmartScreen warns as well.
+Shipping without these warnings needs an Apple Developer ID (plus notarization) and a Windows code
+signing certificate.
 
-When packaging on a Mac from a folder that `codesign` cannot write extended attributes to (for
-example a network or VM share), point the output to a local folder:
-`npm run package:app -- --mac dir -c.directories.output=$HOME/Desktop/cfdrop-build`.
+The Finder Quick Action extensions in `src/native/macos/QuickActions` are signed with the App
+Sandbox entitlement and embedded in `CF Drop.app/Contents/PlugIns`.
+
+The previous Electron app is still in `src/app` and can be packaged with `npm run package:app`. It
+is no longer part of a release and will be removed once the native apps have proven themselves.
 
 ---
 
@@ -50,7 +63,7 @@ After building release artifacts or downloading a release's `SHA256SUMS.txt`, st
 
 ```bash
 node scripts/update-package-manifests.mjs \
-  --version=0.2.0 \
+  --version=1.2.3 \
   --checksums=artifacts/SHA256SUMS.txt
 ```
 
@@ -60,9 +73,9 @@ Then run `npm run verify` to confirm version parity across every `package.json`,
 
 ## Publishing Per Package Manager
 
-### 1. npm (`cfdrop`)
+### 1. npm (`cfdrop-cli`)
 
-- **Manifest**: [`package.json`](../package.json) (`bin.cfdrop`, `files`, `exports`, `publishConfig.provenance = true`, `prepublishOnly`).
+- **Manifest**: [`package.json`](../package.json) (`bin.cfdrop`, `files`, `exports`, `publishConfig`, `prepublishOnly`).
 - **Dry-run verification**:
   ```bash
   npm pack --dry-run

@@ -33,7 +33,7 @@ mac:
       arch: [arm64, x64]
   artifactName: cfdrop-app-darwin-${arch}.app.${ext}
   # Finder Quick Actions ("Share with CF Drop", "Open in CF Drop"), built by
-  # scripts/build-mac-extensions.mjs. They are already signed with the App Sandbox entitlement
+  # src/native/scripts/build-mac-extensions.mjs. They are already signed with the App Sandbox entitlement
   # that extensions need, so the app's own signing must leave them alone.
   extraFiles:
     - from: out/mac-extensions

@@ -4,8 +4,8 @@
  * Responsibilities:
  * - keep a single running instance and route later launches to it
  * - "Open in CF Drop": stage files from the OS in the main window
- * - "Share with CF Drop" (`--share`): upload right away in a small window (see `quick-share.ts`)
- * - register those two commands in the OS file manager (see `shell-integration.ts`); on macOS
+ * - "Share with CF Drop" (`--share`): upload right away in a small window (see `src/native/host/quick-share.ts`)
+ * - register those two commands in the OS file manager (see `src/native/host/shell-integration.ts`); on macOS
  *   they are Finder Quick Actions that message the app (see `listenForQuickActions`)
  * - create windows and the menu, and register the IPC handlers
  *
@@ -24,13 +24,13 @@ import {
   parseLaunchArgs,
   parseQuickActionMessage,
   quickActionAckName,
-} from "./launch-args.ts";
-import type { LaunchRequest } from "./launch-args.ts";
+} from "../../native/host/launch-args.ts";
+import type { LaunchRequest } from "../../native/host/launch-args.ts";
 import { installApplicationMenu } from "./menu.ts";
-import { OpenedFilesQueue, stageLocalFiles } from "./opened-files.ts";
+import { OpenedFilesQueue, stageLocalFiles } from "../../native/host/opened-files.ts";
 import { isSafeExternalUrl } from "./paths.ts";
-import { QuickShareController } from "./quick-share.ts";
-import { syncShellIntegration } from "./shell-integration.ts";
+import { QuickShareController } from "../../native/host/quick-share.ts";
+import { syncShellIntegration } from "../../native/host/shell-integration.ts";
 import { createMainWindow, createShareWindow, focusWindow, lockDownSession } from "./window.ts";
 import { AUTHOR_NAME, AUTHOR_URL, REPOSITORY_URL } from "../../shared/brand.ts";
 

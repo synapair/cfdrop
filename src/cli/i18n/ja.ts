@@ -316,7 +316,7 @@ export const ja: CliMessages = {
   "upload.storageR2": "Cloudflare R2",
   "upload.storageKv": "Workers KV",
   "upload.storageKvFallback": "Workers KV（R2未有効のため自動フォールバック）",
-  "banner.title": "BYOA 静的ファイルホスティング",
+  "banner.title": "自分の Cloudflare アカウントでファイル共有",
   "settings.labelLoadedConfigs": "読込済み設定",
   "settings.kvAutoResolve": "(タイトルから自動解決)",
   "files.badgeLocked": "保護中",
