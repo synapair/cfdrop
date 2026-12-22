@@ -32,7 +32,8 @@ export interface QuickShareHost {
   /** Sends the current job list to the share window. */
   publish(jobs: readonly ShareJob[]): void;
   copyToClipboard(text: string): void;
-  notify(result: { succeeded: ShareJob[]; failed: ShareJob[] }): void;
+  /** The controller stays busy until this is done, so the app does not quit before it. */
+  notify(result: { succeeded: ShareJob[]; failed: ShareJob[] }): void | Promise<void>;
   /** Called when every queued file has been handled. */
   onIdle(): void;
 }
@@ -108,34 +109,41 @@ export class QuickShareController {
     if (this.running) return;
     this.running = true;
     try {
-      const signedIn = await this.host.isSignedIn();
-      let next = this.jobs.find((job) => job.status === "queued");
-      while (next) {
-        if (!signedIn) {
-          this.update(next.id, { status: "failed", errorCode: "notSignedIn" });
-        } else {
-          this.update(next.id, { status: "uploading" });
-          try {
-            const file = this.files.get(next.id);
-            if (!file) throw new Error(`Missing file for ${next.fileName}`);
-            const { publicUrl } = await this.host.upload(file);
-            this.update(next.id, { status: "done", publicUrl });
-          } catch (err) {
-            this.update(next.id, {
-              status: "failed",
-              error: err instanceof Error ? err.message : String(err),
-            });
-          }
-        }
-        next = this.jobs.find((job) => job.status === "queued");
+      // More files may arrive while the results are being reported.
+      while (this.jobs.some((job) => job.status === "queued")) {
+        await this.uploadQueued();
+        await this.report();
       }
-      this.report();
     } finally {
       this.running = false;
     }
   }
 
-  private report(): void {
+  private async uploadQueued(): Promise<void> {
+    const signedIn = await this.host.isSignedIn();
+    let next = this.jobs.find((job) => job.status === "queued");
+    while (next) {
+      if (!signedIn) {
+        this.update(next.id, { status: "failed", errorCode: "notSignedIn" });
+      } else {
+        this.update(next.id, { status: "uploading" });
+        try {
+          const file = this.files.get(next.id);
+          if (!file) throw new Error(`Missing file for ${next.fileName}`);
+          const { publicUrl } = await this.host.upload(file);
+          this.update(next.id, { status: "done", publicUrl });
+        } catch (err) {
+          this.update(next.id, {
+            status: "failed",
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+      next = this.jobs.find((job) => job.status === "queued");
+    }
+  }
+
+  private async report(): Promise<void> {
     const batch = this.jobs.slice(this.reportedUpTo);
     this.reportedUpTo = this.jobs.length;
     if (batch.length === 0) return;
@@ -145,6 +153,6 @@ export class QuickShareController {
     if (succeeded.length > 0) {
       this.host.copyToClipboard(succeeded.map((job) => job.publicUrl).join("\n"));
     }
-    this.host.notify({ succeeded, failed });
+    await this.host.notify({ succeeded, failed });
   }
 }

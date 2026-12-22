@@ -18,6 +18,8 @@ HOST.write_text(f'#!/bin/sh\nexec node "{NATIVE}/host/index.ts"\n')
 HOST.chmod(0o755)
 os.environ.update(CFDROP_HOST=str(HOST), XDG_CONFIG_HOME=str(WORK / "config"), HOME=str(WORK))
 os.environ.pop("CFDROP_LAUNCHER", None)
+# A virtual display has no accessibility bus, which GTK would report as a warning.
+os.environ.setdefault("GTK_A11Y", "none")
 os.chdir(WORK)
 sys.path.insert(0, str(NATIVE / "linux"))
 
@@ -106,6 +108,8 @@ def main():
     warnings = []
 
     def log(level, fields, _count, _data):
+        if level & (GLib.LogLevelFlags.LEVEL_DEBUG | GLib.LogLevelFlags.LEVEL_INFO):
+            return GLib.LogWriterOutput.HANDLED
         message = GLib.log_writer_format_fields(level, fields, False)
         print(message, file=sys.stderr)
         if level & (GLib.LogLevelFlags.LEVEL_CRITICAL | GLib.LogLevelFlags.LEVEL_WARNING) and "Gtk" in message:
@@ -120,11 +124,14 @@ def main():
         global result
         try:
             await check(app)
-            assert not warnings, f"{len(warnings)} GTK warning(s), see above"
+            assert not warnings, "GTK warnings:\n" + "\n".join(warnings)
             result = 0
             print("ok")
         except Exception:
             traceback.print_exc()
+            if os.environ.get("GITHUB_ACTIONS"):
+                # Shown on the run's summary page.
+                print("::error::" + traceback.format_exc().replace("%", "%25").replace("\n", "%0A"))
         app.quit()
 
     def start(_app):

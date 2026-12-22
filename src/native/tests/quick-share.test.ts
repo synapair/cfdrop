@@ -89,4 +89,24 @@ describe("QuickShareController", () => {
     assert.equal(calls.last[0]?.errorCode, "notSignedIn");
     assert.deepEqual(calls.clipboard, []);
   });
+
+  it("stays busy until the notification is out, and picks up files that arrive meanwhile", async () => {
+    let controller: QuickShareController;
+    const order: string[] = [];
+    const { host, calls, idle } = createHost({
+      notify: async ({ succeeded }) => {
+        if (order.length === 0) controller.enqueue(["late.txt"]);
+        await new Promise((done) => setTimeout(done, 20));
+        assert.equal(controller.isBusy(), true);
+        order.push(...succeeded.map((job) => job.fileName));
+      },
+    });
+    controller = new QuickShareController(host, { batchDelayMs: 1 });
+    controller.enqueue(["first.txt"]);
+    await idle;
+
+    assert.deepEqual(order, ["first.txt", "late.txt"]);
+    assert.equal(calls.idle, 1);
+    assert.equal(controller.isBusy(), false);
+  });
 });
