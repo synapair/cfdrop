@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { APP_CATALOGS } from "../../shared/app-i18n/index.ts";
 import { buildHost } from "./build-host.mjs";
 import { buildMacExtensions } from "./build-mac-extensions.mjs";
+import { clearFinderInfo } from "./clear-finder-info.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const PACKAGE = join(ROOT, "src", "native", "macos");
@@ -141,12 +142,13 @@ function archive(app, arch) {
   const applications = join(dirname(app), "Applications");
   if (!existsSync(applications)) symlinkSync("/Applications", applications);
   // `hdiutil create -srcfolder` mounts the image while filling it, which can hang on CI
-  // runners. These two steps only write files.
+  // runners. These steps only write files.
   const image = join(CACHE, `${arch}.dmg`);
   const uncompressed = join(CACHE, `${arch}-uncompressed.dmg`);
   for (const file of [image, uncompressed]) rmSync(file, { force: true });
   const hdiutil = (...params) => run("hdiutil", params, { timeout: 5 * 60_000 });
   hdiutil("makehybrid", "-quiet", "-hfs", "-hfs-volume-name", "CF Drop", "-o", uncompressed, dirname(app));
+  clearFinderInfo(uncompressed);
   hdiutil("convert", uncompressed, "-quiet", "-format", "UDZO", "-o", image);
   hdiutil("verify", "-quiet", image);
   copyFileSync(image, `${name}.dmg`);
