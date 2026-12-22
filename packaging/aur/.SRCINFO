@@ -1,6 +1,6 @@
 pkgbase = cfdrop-bin
 	pkgdesc = Share files from your own Cloudflare account
-	pkgver = 0.2.1
+	pkgver = 0.4.0
 	pkgrel = 1
 	url = https://github.com/synapair/cfdrop
 	arch = x86_64
@@ -8,9 +8,9 @@ pkgbase = cfdrop-bin
 	license = MIT
 	provides = cfdrop
 	conflicts = cfdrop
-	source_x86_64 = cfdrop-cli-linux-x64-0.2.1.tar.gz::https://github.com/synapair/cfdrop/releases/download/v0.2.1/cfdrop-cli-linux-x64.tar.gz
+	source_x86_64 = cfdrop-cli-linux-x64-0.4.0.tar.gz::https://github.com/synapair/cfdrop/releases/download/v0.4.0/cfdrop-cli-linux-x64.tar.gz
 	sha256sums_x86_64 = 88f60789bd632346e6188821a9a5ba8de96e6f1e0a0769759400cc016694f4ab
-	source_aarch64 = cfdrop-cli-linux-arm64-0.2.1.tar.gz::https://github.com/synapair/cfdrop/releases/download/v0.2.1/cfdrop-cli-linux-arm64.tar.gz
+	source_aarch64 = cfdrop-cli-linux-arm64-0.4.0.tar.gz::https://github.com/synapair/cfdrop/releases/download/v0.4.0/cfdrop-cli-linux-arm64.tar.gz
 	sha256sums_aarch64 = 2d18d9125a5ce673456ea1a619f102fc5e74c523f48c178f2f881453aeaa1c65
 
 pkgname = cfdrop-bin

@@ -4,6 +4,8 @@ All notable changes to **CF Drop** (`cfdrop`) are documented in this file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### Changed
 - **Native desktop apps**: the desktop app is now a real native app on every platform, with the same look as before: SwiftUI on macOS, WPF on Windows, and GTK 4 on Linux (`src/native/`). All three use the same TypeScript core as the CLI through a small helper, `cfdrop-host`; colors and icons are generated from the web UI. No local port is opened.
 - **Desktop downloads**: macOS `.zip`/`.dmg` (macOS 13 or newer), a Windows installer, and Linux `.deb`/`.rpm`/`.tar.gz` (GTK 4.14 or newer).

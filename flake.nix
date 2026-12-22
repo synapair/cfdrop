@@ -21,7 +21,7 @@
           pkgs = nixpkgs.legacyPackages.${system};
           cfdrop = pkgs.stdenvNoCC.mkDerivation {
             pname = "cfdrop";
-            version = "0.2.1";
+            version = "0.4.0";
             src = self;
 
             nativeBuildInputs = [ pkgs.makeWrapper ];

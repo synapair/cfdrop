@@ -1,7 +1,7 @@
 {
   "name": "@cfdrop/app",
   "productName": "CF Drop",
-  "version": "0.2.1",
+  "version": "0.4.0",
   "description": "CF Drop desktop app: share files from your own Cloudflare account.",
   "author": "Synapair (https://synapair.com)",
   "license": "MIT",

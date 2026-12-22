@@ -1,6 +1,6 @@
 {
   "name": "cfdrop-cli",
-  "version": "0.2.1",
+  "version": "0.4.0",
   "description": "Share files from your own Cloudflare account",
   "author": "Synapair (https://synapair.com)",
   "type": "module",
