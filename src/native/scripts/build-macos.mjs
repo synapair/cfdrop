@@ -140,10 +140,17 @@ function archive(app, arch) {
   run("ditto", ["-c", "-k", "--keepParent", app, `${name}.app.zip`]);
   const applications = join(dirname(app), "Applications");
   if (!existsSync(applications)) symlinkSync("/Applications", applications);
+  // `hdiutil create -srcfolder` mounts the image while filling it, which can hang on CI
+  // runners. These two steps only write files.
   const image = join(CACHE, `${arch}.dmg`);
-  run("hdiutil", ["create", "-quiet", "-ov", "-volname", "CF Drop", "-srcfolder", dirname(app), "-format", "UDZO", image]);
+  const uncompressed = join(CACHE, `${arch}-uncompressed.dmg`);
+  for (const file of [image, uncompressed]) rmSync(file, { force: true });
+  const hdiutil = (...params) => run("hdiutil", params, { timeout: 5 * 60_000 });
+  hdiutil("makehybrid", "-quiet", "-hfs", "-hfs-volume-name", "CF Drop", "-o", uncompressed, dirname(app));
+  hdiutil("convert", uncompressed, "-quiet", "-format", "UDZO", "-o", image);
+  hdiutil("verify", "-quiet", image);
   copyFileSync(image, `${name}.dmg`);
-  rmSync(image);
+  for (const file of [image, uncompressed]) rmSync(file);
   console.log(`Packaged ${name}.app.zip and .dmg`);
 }
 

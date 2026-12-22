@@ -57,6 +57,7 @@ jobs:
   native:
     name: Native app (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -64,7 +65,7 @@ jobs:
           # Intel: GitHub has had too few Apple silicon runners. Both architectures are built here.
           - name: macOS
             os: macos-26-intel
-            build: npm run native:mac -- --arch=all --app-only
+            build: npm run native:mac -- --arch=all
           - name: Windows
             os: windows-latest
             build: npm run native:windows -- --app-only
@@ -94,6 +95,21 @@ jobs:
 
       - name: Build the app
         run: ${{ matrix.build }}
+
+      - name: Open the disk images and check the apps in them
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        run: |
+          for arch in arm64 x64; do
+            volume="$RUNNER_TEMP/cfdrop-$arch"
+            mkdir "$volume"
+            hdiutil attach -nobrowse -readonly -mountpoint "$volume" "src/native/release/cfdrop-app-darwin-$arch.dmg"
+            codesign --verify --deep --strict "$volume/CF Drop.app"
+            test -x "$volume/CF Drop.app/Contents/MacOS/CFDrop"
+            test "$(readlink "$volume/Applications")" = /Applications
+            if [[ "$arch" == x64 ]]; then "$volume/CF Drop.app/Contents/MacOS/cfdrop-host" < /dev/null; fi
+            hdiutil detach "$volume"
+          done
 
       - name: Run the Linux app on a virtual display
         if: runner.os == 'Linux'

@@ -89,6 +89,7 @@ jobs:
     needs: check-version
     name: Build Desktop App (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -191,22 +192,6 @@ jobs:
           generate_release_notes: true
           files: artifacts/*
 
-      - name: Publish npm package with provenance
-        if: startsWith(github.ref, 'refs/tags/v') && env.NPM_TOKEN != ''
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          PKG_NAME="$(node -p "require('./package.json').name")"
-          PKG_VER="$(node -p "require('./package.json').version")"
-          if npm view "${PKG_NAME}@${PKG_VER}" version >/dev/null 2>&1; then
-            echo "npm package ${PKG_NAME}@${PKG_VER} is already published; skipping."
-          else
-            npm ci
-            npm run build
-            npm publish --provenance --access public
-          fi
-
       - name: Sync Homebrew Tap (synapair/homebrew-tap)
         if: startsWith(github.ref, 'refs/tags/v') && env.TAP_GITHUB_TOKEN != ''
         env:
@@ -265,4 +250,22 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "cfdrop-bin ${RAW_VER}-1"
             GIT_SSH_COMMAND="ssh -i ~/.ssh/id_aur -o StrictHostKeyChecking=yes" git push origin HEAD:master
+          fi
+
+      # Last, so that a problem with npm does not hold back the other package managers.
+      - name: Publish npm package with provenance
+        if: startsWith(github.ref, 'refs/tags/v') && env.NPM_TOKEN != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          PKG_NAME="$(node -p "require('./package.json').name")"
+          PKG_VER="$(node -p "require('./package.json').version")"
+          # Compare the output: some npm versions exit with 0 for a version that does not exist.
+          if [[ "$(npm view "${PKG_NAME}@${PKG_VER}" version 2>/dev/null)" == "$PKG_VER" ]]; then
+            echo "npm package ${PKG_NAME}@${PKG_VER} is already published; skipping."
+          else
+            npm ci
+            npm run build
+            npm publish --provenance --access public
           fi

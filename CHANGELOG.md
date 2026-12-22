@@ -4,15 +4,10 @@ All notable changes to **CF Drop** (`cfdrop`) are documented in this file.
 
 ## [Unreleased]
 
-### Added
-- **Search engine support for the hosted web app**: one URL per language (`/`, `/de/`, `/es/`, `/fr/`, `/ja/`, `/ko/`, `/zh/`) with its own title and description, canonical and `hreflang` links, structured data, `robots.txt`, and `sitemap.xml`. Signed-out visitors see a short introduction to CF Drop under the upload form.
-
-### Changed
-- The hosted web app answers unknown addresses with status 404, and its `workers.dev` address asks search engines not to list it.
-
 ## [0.4.0] - 2026-12-22
 
 ### Changed
+- The hosted web app answers unknown addresses with status 404, and its `workers.dev` address asks search engines not to list it.
 - **Native desktop apps**: the desktop app is now a real native app on every platform, with the same look as before: SwiftUI on macOS, WPF on Windows, and GTK 4 on Linux (`src/native/`). All three use the same TypeScript core as the CLI through a small helper, `cfdrop-host`; colors and icons are generated from the web UI. No local port is opened.
 - **Desktop downloads**: macOS `.zip`/`.dmg` (macOS 13 or newer), a Windows installer, and Linux `.deb`/`.rpm`/`.tar.gz` (GTK 4.14 or newer).
 - **UI rebuilt on Tailwind CSS v4**: the shared Desktop & Web UI (`src/ui/`) now uses Tailwind utility classes instead of six hand-written stylesheets. Design tokens live in a single `styles/index.css`, and reusable primitives are split into one file per component under `components/ui/` with a `cn()` class-merging helper.
@@ -22,6 +17,7 @@ All notable changes to **CF Drop** (`cfdrop`) are documented in this file.
 - **Documentation**: the README and all six translations now share one structure. Install instructions were corrected (the npm package is `cfdrop-cli`; Scoop needs `scoop bucket add synapair ...`).
 
 ### Added
+- **Search engine support for the hosted web app**: one URL per language (`/`, `/de/`, `/es/`, `/fr/`, `/ja/`, `/ko/`, `/zh/`) with its own title and description, canonical and `hreflang` links, structured data, `robots.txt`, and `sitemap.xml`. Signed-out visitors see a short introduction to CF Drop under the upload form.
 - **Author credit**: a footer under every app page (version, "Made by Synapair", source code link), a "Made by Synapair" link on share pages, "About Synapair" in the desktop Help menu, and author details in the About panel, package metadata, and READMEs.
 - **Right-click sharing in the desktop app**: "Share with CF Drop" uploads the selected files right away with the default settings, copies the links, and shows a notification and a small progress window; "Open in CF Drop" stages them in the app. On macOS these are Finder Quick Actions built as small Swift app extensions inside `CF Drop.app`; on Windows, Explorer context menu entries; on Linux, Nautilus/Nemo/Dolphin entries, all registered per user. Files selected together are uploaded as one batch.
 - **App icon**: generated from `src/app/packaging/app-icon.svg` with `npm run icons`; the macOS icon follows Apple's icon grid, so macOS 26 no longer shows it on a white backing plate.
