@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AppUploadResponse, HostedFilesResult, RuntimeInfo } from "../src/shared/index.ts";
+import { SUPPORTED_LOCALES } from "../src/shared/i18n.ts";
+import { ABOUT } from "../src/web/i18n/about.ts";
+import { localeFromPath, pathForLocale, renderPage } from "../src/web/seo.ts";
 import { createHostedWebHandler } from "../src/web/worker.ts";
 
 describe("web/worker stateless Cloudflare Workers backend", () => {
@@ -393,5 +396,72 @@ describe("web/worker link previews", () => {
     );
     assert.equal(res.headers.get("X-Frame-Options"), "DENY");
     assert.match(res.headers.get("Content-Security-Policy") ?? "", /frame-ancestors 'none'/);
+  });
+});
+
+describe("web/worker search engines", () => {
+  const template =
+    '<html lang="en"><head><!-- seo:head --></head><body><!-- seo:body --></body></html>';
+  const assets = {
+    fetch: async (request: Request) => {
+      const { pathname } = new URL(request.url);
+      const locale = pathname === "/" ? "en" : localeFromPath(pathname);
+      if (!locale || pathname !== pathForLocale(locale)) return new Response(null, { status: 404 });
+      return new Response(renderPage(template, locale), {
+        headers: { "Content-Type": "text/html" },
+      });
+    },
+  };
+  const get = (url: string) => createHostedWebHandler()(new Request(url), { ASSETS: assets });
+
+  it("gives every language its own title, canonical URL, and hreflang links", async () => {
+    const titles = new Set<string>();
+    for (const locale of SUPPORTED_LOCALES) {
+      const url = `https://drop.example.com${pathForLocale(locale)}`;
+      const res = await get(url);
+      const html = await res.text();
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("X-Robots-Tag"), null);
+      assert.ok(html.includes(`<html lang="${locale}"`));
+      assert.ok(html.includes(`<link rel="canonical" href="${url}" />`));
+      assert.equal(html.match(/hreflang="[^"]+" href="https:\/\/drop\.example\.com\//g)?.length, 8);
+      assert.ok(html.includes(ABOUT[locale].heading));
+      titles.add(/<title>(.*?)<\/title>/.exec(html)?.[1] ?? "");
+
+      const json = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)?.[1] ?? "";
+      const data = JSON.parse(json) as { "@graph": Array<{ url: string }> };
+      assert.deepEqual(
+        data["@graph"].map((entry) => entry.url),
+        ["https://drop.example.com/", url],
+      );
+    }
+    assert.equal(titles.size, SUPPORTED_LOCALES.length);
+  });
+
+  it("serves robots.txt and a sitemap for its own domain", async () => {
+    const robots = await get("https://drop.example.com/robots.txt");
+    assert.match(robots.headers.get("Content-Type") ?? "", /^text\/plain/);
+    const rules = await robots.text();
+    assert.ok(rules.includes("Sitemap: https://drop.example.com/sitemap.xml"));
+    // The page needs /api/runtime to render, so crawlers must be able to load it.
+    assert.ok(!rules.includes("Disallow"));
+
+    const sitemap = await get("https://drop.example.com/sitemap.xml");
+    assert.match(sitemap.headers.get("Content-Type") ?? "", /^application\/xml/);
+    const xml = await sitemap.text();
+    for (const locale of SUPPORTED_LOCALES) {
+      assert.ok(xml.includes(`<loc>https://drop.example.com${pathForLocale(locale)}</loc>`));
+    }
+  });
+
+  it("answers unknown addresses with 404 and keeps workers.dev copies unlisted", async () => {
+    const page = await get("https://drop.example.com/nope");
+    assert.equal(page.status, 404);
+    assert.ok((await page.text()).includes("<html"));
+    assert.ok(page.headers.get("Content-Security-Policy"));
+    assert.equal((await get("https://drop.example.com/nope.js")).status, 404);
+
+    const copy = await get("https://cfdrop-web.example.workers.dev/");
+    assert.equal(copy.headers.get("X-Robots-Tag"), "noindex");
   });
 });

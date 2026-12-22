@@ -3,21 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>CF Drop — Share files from your own Cloudflare account</title>
+    <!-- seo:head -->
     <meta name="author" content="Synapair" />
     <link rel="author" href="https://synapair.com" />
-    <meta name="description" content="Share files in seconds from your own Cloudflare account. The files stay in your account, and you get a link to send." />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0b0f24" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-    <!-- Link previews. The hosted Worker (worker.ts) makes og:image and og:url absolute. -->
+    <!-- Link previews. The other tags depend on the language: see seo.ts. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CF Drop" />
-    <meta property="og:title" content="CF Drop" />
-    <meta property="og:description" content="Share files in seconds from your own Cloudflare account." />
-    <meta property="og:url" content="/" />
     <meta property="og:image" content="/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -37,6 +33,7 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- seo:body -->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

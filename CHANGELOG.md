@@ -4,6 +4,12 @@ All notable changes to **CF Drop** (`cfdrop`) are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Search engine support for the hosted web app**: one URL per language (`/`, `/de/`, `/es/`, `/fr/`, `/ja/`, `/ko/`, `/zh/`) with its own title and description, canonical and `hreflang` links, structured data, `robots.txt`, and `sitemap.xml`. Signed-out visitors see a short introduction to CF Drop under the upload form.
+
+### Changed
+- The hosted web app answers unknown addresses with status 404, and its `workers.dev` address asks search engines not to list it.
+
 ## [0.4.0] - 2026-12-22
 
 ### Changed

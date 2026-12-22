@@ -98,7 +98,7 @@
     "type": "git",
     "url": "git+https://github.com/synapair/cfdrop.git"
   },
-  "homepage": "https://github.com/synapair/cfdrop#readme",
+  "homepage": "https://cfdrop.synapair.com/",
   "bugs": {
     "url": "https://github.com/synapair/cfdrop/issues"
   },

@@ -24,22 +24,33 @@ import { HistoryView } from "./views/HistoryView.tsx";
 import { SettingsView } from "./views/SettingsView.tsx";
 import { UploadView } from "./views/UploadView.tsx";
 
+/** Optional extras for the start page (the Upload tab), used by the web app. */
+interface HomeOptions {
+  /** Browser title of the start page, instead of "Upload \u2014 CF Drop". */
+  homeTitle?: (locale: Locale) => string;
+  /** Shown under the upload form to signed-out visitors of the hosted web app. */
+  about?: (locale: Locale) => React.ReactNode;
+}
+
 function CfDropShell({
   adapter,
   config,
   setConfig,
-}: {
+  homeTitle,
+  about,
+}: HomeOptions & {
   adapter: CfDropAdapter;
   config: SafeConfigSnapshot;
   setConfig: React.Dispatch<React.SetStateAction<SafeConfigSnapshot | null>>;
 }) {
-  const { t, setLocale } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const { pushToast } = useToast();
 
   const [tab, setTab] = useTabRoute();
-  const pageTitle = t(`nav.${tab}`);
+  const pageTitle =
+    tab === "upload" && homeTitle ? homeTitle(locale) : `${t(`nav.${tab}`)} \u2014 CF Drop`;
   useEffect(() => {
-    document.title = `${pageTitle} \u2014 CF Drop`;
+    document.title = pageTitle;
   }, [pageTitle]);
   const [runtimeInfo, setRuntimeInfo] = useState<RuntimeInfo | null>(null);
   const [accounts, setAccounts] = useState<SafeAccountInfo[]>([]);
@@ -287,6 +298,8 @@ function CfDropShell({
             />
           )}
 
+          {tab === "upload" && runtimeInfo?.hosted && !config.hasCredentials && about?.(locale)}
+
           {tab === "history" && (
             <HistoryView
               adapter={adapter}
@@ -353,7 +366,8 @@ function CfDropRoot({
   config,
   setConfig,
   bootError,
-}: {
+  ...home
+}: HomeOptions & {
   adapter: CfDropAdapter;
   config: SafeConfigSnapshot | null;
   setConfig: React.Dispatch<React.SetStateAction<SafeConfigSnapshot | null>>;
@@ -382,10 +396,10 @@ function CfDropRoot({
     );
   }
 
-  return <CfDropShell adapter={adapter} config={config} setConfig={setConfig} />;
+  return <CfDropShell adapter={adapter} config={config} setConfig={setConfig} {...home} />;
 }
 
-export function CfDropApp({ adapter }: { adapter: CfDropAdapter }) {
+export function CfDropApp({ adapter, ...home }: HomeOptions & { adapter: CfDropAdapter }) {
   const [config, setConfig] = useState<SafeConfigSnapshot | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
 
@@ -405,6 +419,7 @@ export function CfDropApp({ adapter }: { adapter: CfDropAdapter }) {
             config={config}
             setConfig={setConfig}
             bootError={bootError}
+            {...home}
           />
         </ToastProvider>
       </I18nProvider>

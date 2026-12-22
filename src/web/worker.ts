@@ -29,6 +29,7 @@ import {
   prepareUploadMetadata,
 } from "../shared/index.ts";
 import { BASE_SECURITY_HEADERS, buildContentSecurityPolicy } from "./security.ts";
+import { absoluteUrls, robotsTxt, sitemapXml } from "./seo.ts";
 import type {
   AppUploadResponse,
   DeployWorkerResponse,
@@ -420,25 +421,44 @@ function streamNdjsonResponse<T>(
 
 /**
  * Finishes a static asset response: adds security headers to everything, and for HTML pages a
- * strict CSP plus absolute link-preview URLs. Link preview crawlers need absolute `og:image` /
- * `og:url`, but the deployment's origin is only known per request, so index.html ships them
- * root-relative. (wrangler.jsonc runs the Worker first for every request.)
+ * strict CSP plus the absolute URLs that crawlers need. The deployment's origin is only known
+ * per request, so the pages are built with root-relative ones. (wrangler.jsonc runs the Worker
+ * first for every request.)
  */
 export async function withPageHeaders(response: Response, origin: string): Promise<Response> {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(BASE_SECURITY_HEADERS)) headers.set(name, value);
+  // Keeps previews and the workers.dev copy of a custom domain out of search results.
+  if (new URL(origin).hostname.endsWith(".workers.dev")) headers.set("X-Robots-Tag", "noindex");
   const isHtml = (response.headers.get("Content-Type") ?? "").includes("text/html");
-  if (!response.ok || !isHtml) {
+  if (!response.body || !isHtml) {
     return new Response(response.body, { status: response.status, headers });
   }
-  const html = (await response.text()).replace(
-    /(<meta property="og:(?:image|url)" content=")\//g,
-    `$1${origin}/`,
-  );
+  const html = absoluteUrls(await response.text(), origin);
   headers.delete("Content-Length");
   headers.set("Content-Security-Policy", await buildContentSecurityPolicy(html));
   headers.set("Cache-Control", "no-cache");
   return new Response(html, { status: response.status, headers });
+}
+
+/** robots.txt, the sitemap, and the built web app. */
+async function servePage(request: Request, assets: WebWorkerAssetsBinding, url: URL): Promise<Response> {
+  const text = (body: string, type: string) =>
+    withPageHeaders(
+      new Response(body, { headers: { "Content-Type": `${type}; charset=utf-8` } }),
+      url.origin,
+    );
+  if (url.pathname === "/robots.txt") return text(robotsTxt(url.origin), "text/plain");
+  if (url.pathname === "/sitemap.xml") return text(sitemapXml(url.origin), "application/xml");
+
+  let response = await assets.fetch(request);
+  const isFile = /\.[^/]+$/.test(url.pathname);
+  if (response.status === 404 && request.method === "GET" && !isFile) {
+    // Show the app, but tell search engines that this address does not exist.
+    const home = await assets.fetch(new Request(new URL("/", url)));
+    response = new Response(home.body, { status: 404, headers: home.headers });
+  }
+  return withPageHeaders(response, url.origin);
 }
 
 export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {}) {
@@ -452,7 +472,7 @@ export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {
 
     if (!pathname.startsWith("/api/")) {
       if (env.ASSETS) {
-        return withPageHeaders(await env.ASSETS.fetch(request), url.origin);
+        return servePage(request, env.ASSETS, url);
       }
       return errorResponse(404, "Static assets binding is not configured.");
     }

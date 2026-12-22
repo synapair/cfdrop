@@ -7,7 +7,7 @@
 **自分の Cloudflare アカウントから、数秒でファイルを共有。**
 
 CF Drop は、**あなた自身の**アカウントの Cloudflare Workers・R2・Workers KV にファイルをアップロードし、公開リンクを発行します。<br />
-ファイルはあなたのアカウントの中だけに置かれ、ログインもいま使っている Cloudflare アカウントで済みます。CLI、対話型 TUI、デスクトップアプリ、ローカル Web UI で使えます。
+ファイルはあなたのアカウントの中だけに置かれ、ログインもいま使っている Cloudflare アカウントで済みます。CLI、対話型 TUI、デスクトップアプリ、ローカル Web UI で使えます。インストールせずに[ブラウザで使う](https://cfdrop.synapair.com/ja/)こともできます。
 
 [![npm](https://img.shields.io/npm/v/cfdrop-cli?color=f47d20&label=npm)](https://www.npmjs.com/package/cfdrop-cli)
 [![CI](https://github.com/synapair/cfdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/synapair/cfdrop/actions/workflows/ci.yml)

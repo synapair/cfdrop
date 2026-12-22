@@ -7,7 +7,7 @@
 **Share files from your own Cloudflare account in seconds.**
 
 CF Drop uploads files to Cloudflare Workers, R2, and Workers KV in **your** account and gives you a public link.<br />
-Your files stay in your account, and you sign in with the Cloudflare account you already have. Comes as a CLI, an interactive TUI, a desktop app, and a local web UI.
+Your files stay in your account, and you sign in with the Cloudflare account you already have. Comes as a CLI, an interactive TUI, a desktop app, and a local web UI. Or [use it in your browser](https://cfdrop.synapair.com/) without installing anything.
 
 [![npm](https://img.shields.io/npm/v/cfdrop-cli?color=f47d20&label=npm)](https://www.npmjs.com/package/cfdrop-cli)
 [![CI](https://github.com/synapair/cfdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/synapair/cfdrop/actions/workflows/ci.yml)

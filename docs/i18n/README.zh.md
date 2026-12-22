@@ -7,7 +7,7 @@
 **几秒钟内，从你自己的 Cloudflare 账户分享文件。**
 
 CF Drop 将文件上传到**你自己**账户中的 Cloudflare Workers、R2 和 Workers KV，并生成公开链接。<br />
-文件只存放在您自己的账户中，用您已有的 Cloudflare 账户登录即可。提供 CLI、交互式 TUI、桌面应用和本地 Web 界面。
+文件只存放在您自己的账户中，用您已有的 Cloudflare 账户登录即可。提供 CLI、交互式 TUI、桌面应用和本地 Web 界面。也可以[直接在浏览器中使用](https://cfdrop.synapair.com/zh/)，无需安装。
 
 [![npm](https://img.shields.io/npm/v/cfdrop-cli?color=f47d20&label=npm)](https://www.npmjs.com/package/cfdrop-cli)
 [![CI](https://github.com/synapair/cfdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/synapair/cfdrop/actions/workflows/ci.yml)

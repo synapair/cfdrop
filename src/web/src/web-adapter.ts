@@ -28,6 +28,7 @@ import type {
   UploadHistoryEntry,
   WorkerDiscoveryResult,
 } from "../../shared/index.ts";
+import { localeFromPath, pathForLocale } from "../seo.ts";
 
 const HOSTED_CONFIG_KEY = "cfdrop.hosted.config.v1";
 const HOSTED_HISTORY_KEY = "cfdrop.hosted.history.v1";
@@ -131,11 +132,19 @@ function toSafeSnapshot(cfg: HostedStoredConfig): SafeConfigSnapshot {
     defaultTrack: cfg.defaultTrack,
     ...(cfg.customDomain ? { customDomain: cfg.customDomain } : {}),
     siteTitle: cfg.siteTitle || DEFAULTS.SITE_TITLE,
-    language: normalizeLocale(cfg.language),
+    // A language URL such as /ja/ wins over the saved language.
+    language: localeFromPath(window.location.pathname) ?? normalizeLocale(cfg.language),
     oauthClientId: cfg.oauthClientId ?? "",
     oauthRedirectUri: "",
     loadedSources: ["browser:localStorage"],
   };
+}
+
+/** Moves to the chosen language's URL, so a reload or a shared link keeps it. */
+function showLocaleInUrl(language: string): void {
+  const { hash, search } = window.location;
+  const path = pathForLocale(normalizeLocale(language));
+  window.history.replaceState(null, "", `${path}${search}${hash}`);
 }
 
 function readHostedHistory(): UploadHistoryEntry[] {
@@ -478,6 +487,7 @@ export function createWebAdapter(apiBase: string = "/api"): CfDropAdapter {
       }
 
       writeHostedConfig(next);
+      if (patch.language !== undefined) showLocaleInUrl(patch.language);
       return toSafeSnapshot(next);
     },
 

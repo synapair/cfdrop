@@ -10,9 +10,10 @@
   "assets": {
     "directory": "./src/web/dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    // The Worker answers unknown addresses itself, with status 404 (see servePage).
+    "not_found_handling": "none",
     // Every request runs the Worker first, so pages get security headers and absolute
-    // og:image / og:url URLs (see withPageHeaders in src/web/worker.ts).
+    // URLs for crawlers (see withPageHeaders in src/web/worker.ts).
     "run_worker_first": true
   },
   // Required by `wrangler preview`. Empty: the Worker has no variables or bindings of its own.
