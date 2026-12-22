@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
 
+# A new push replaces the run of the previous one, which also frees its place in the runner queue.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
     name: Verify, Typecheck, Test & Build (Node ${{ matrix.node }})
@@ -42,7 +47,6 @@ jobs:
       - name: Build Worker, CLI, Web UI, and desktop app bundles
         run: |
           npm run build
-          npm run build:web
           npm run build:app
 
       - name: Verify compiled CLI & npm tarball
@@ -57,9 +61,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Intel: GitHub has had too few Apple silicon runners. Both architectures are built here.
           - name: macOS
-            os: macos-26
-            build: npm run native:mac -- --app-only
+            os: macos-26-intel
+            build: npm run native:mac -- --arch=all --app-only
           - name: Windows
             os: windows-latest
             build: npm run native:windows -- --app-only

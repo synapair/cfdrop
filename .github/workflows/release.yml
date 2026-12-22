@@ -93,8 +93,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Intel: GitHub has had too few Apple silicon runners. Both architectures are built here.
           - name: macOS
-            os: macos-26
+            os: macos-26-intel
             build: npm run native:mac -- --arch=all
           - name: Windows
             os: windows-latest
