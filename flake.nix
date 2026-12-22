@@ -1,5 +1,5 @@
 {
-  description = "CF Drop — BYOA static file hosting & sharing on Cloudflare Workers, R2, and Workers KV";
+  description = "Share files from your own Cloudflare account";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -21,7 +21,7 @@
           pkgs = nixpkgs.legacyPackages.${system};
           cfdrop = pkgs.stdenvNoCC.mkDerivation {
             pname = "cfdrop";
-            version = "0.2.1";
+            version = "0.4.0";
             src = self;
 
             nativeBuildInputs = [ pkgs.makeWrapper ];
@@ -38,7 +38,7 @@
             '';
 
             meta = with pkgs.lib; {
-              description = "CF Drop — BYOA static file hosting & sharing on Cloudflare Workers, R2, and Workers KV";
+              description = "Share files from your own Cloudflare account";
               homepage = "https://github.com/synapair/cfdrop";
               license = licenses.mit;
               mainProgram = "cfdrop";

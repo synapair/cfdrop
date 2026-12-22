@@ -1,8 +1,8 @@
 # Maintainer: Synapair <https://synapair.com>
 pkgname=cfdrop-bin
-pkgver=0.2.1
+pkgver=0.4.0
 pkgrel=1
-pkgdesc="CF Drop — BYOA static file hosting & sharing on Cloudflare Workers, R2, and Workers KV"
+pkgdesc="Share files from your own Cloudflare account"
 arch=('x86_64' 'aarch64')
 url="https://github.com/synapair/cfdrop"
 license=('MIT')

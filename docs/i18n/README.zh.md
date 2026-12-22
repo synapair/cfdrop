@@ -124,13 +124,13 @@ cfdrop config [show | init --global]
 
 ## 桌面应用与 Web 界面
 
-桌面应用基于 Electron 构建，与 CLI 使用同一个 TypeScript 核心，无论从哪一端上传，效果都一样。
+桌面应用在各平台上都是原生应用（macOS 用 SwiftUI，Windows 用 WPF，Linux 用 GTK 4），与 CLI 使用同一个 TypeScript 核心，无论从哪一端上传，效果都一样。
 
 | 平台 | 说明 |
 | :--- | :--- |
 | macOS（arm64、x64） | `CF Drop.app`（`.zip` 或 `.dmg`）。支持 Finder 快速操作、拖放到窗口或程序坞，以及“打开方式”。 |
 | Windows（x64、arm64） | 安装程序（`-setup.exe`）。支持资源管理器右键菜单。 |
-| Linux（x64、arm64） | `.AppImage` 或 `.deb`。支持 Nautilus（GNOME）、Nemo（Cinnamon）和 Dolphin（KDE）的右键菜单。 |
+| Linux（x64、arm64） | `.deb`、`.rpm` 或 `.tar.gz`，需要 GTK 4.14 或更高版本（Ubuntu 24.04、Debian 13、Fedora 40）。支持 Nautilus（GNOME）、Nemo（Cinnamon）和 Dolphin（KDE）的右键菜单。 |
 
 ### 通过右键菜单分享
 
@@ -144,9 +144,8 @@ cfdrop config [show | init --global]
 ### 从源码运行
 
 ```bash
-npm run app        # 构建并启动桌面应用
-npm run dev:app    # 带热重载的桌面应用
-npm run web        # 在 http://127.0.0.1:4173 启动本地 Web 界面
+npm run native:mac -- --run   # 构建并启动桌面应用 (macOS)
+npm run web                   # 在 http://127.0.0.1:4173 启动本地 Web 界面
 ```
 
 ## 配置

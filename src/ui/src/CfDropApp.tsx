@@ -37,6 +37,10 @@ function CfDropShell({
   const { pushToast } = useToast();
 
   const [tab, setTab] = useTabRoute();
+  const pageTitle = t(`nav.${tab}`);
+  useEffect(() => {
+    document.title = `${pageTitle} \u2014 CF Drop`;
+  }, [pageTitle]);
   const [runtimeInfo, setRuntimeInfo] = useState<RuntimeInfo | null>(null);
   const [accounts, setAccounts] = useState<SafeAccountInfo[]>([]);
   const [workerDiscovery, setWorkerDiscovery] = useState<WorkerDiscoveryResult>({

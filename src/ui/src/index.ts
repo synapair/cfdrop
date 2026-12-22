@@ -13,12 +13,7 @@ export * from "./components/Icons.tsx";
 export { FileVisual } from "./components/FileVisual.tsx";
 export { Dropzone } from "./components/Dropzone.tsx";
 export { ProgressStepper } from "./components/ProgressStepper.tsx";
-export {
-  UploadOptionsForm,
-  createInitialUploadFormState,
-  resolveUploadFormValues,
-  type UploadFormState,
-} from "./components/UploadOptionsForm.tsx";
+export { UploadOptionsForm } from "./components/UploadOptionsForm.tsx";
 export { DeviceLoginModal } from "./components/DeviceLoginModal.tsx";
 export { StatsModal } from "./components/StatsModal.tsx";
 export { UploadView } from "./views/UploadView.tsx";

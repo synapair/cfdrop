@@ -316,7 +316,7 @@ export const zh: CliMessages = {
   "upload.storageR2": "Cloudflare R2",
   "upload.storageKv": "Workers KV",
   "upload.storageKvFallback": "Workers KV（R2 未启用，自动回退）",
-  "banner.title": "BYOA 静态文件托管",
+  "banner.title": "用您自己的 Cloudflare 账户分享文件",
   "settings.labelLoadedConfigs": "已加载配置",
   "settings.kvAutoResolve": "(按标题自动解析)",
   "files.badgeLocked": "已加密",

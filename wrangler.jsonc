@@ -3,6 +3,7 @@
   // Connect this repository in Cloudflare Dashboard -> Workers & Pages -> Import a repository:
   //   Build command:  npm run build:workers-web
   //   Deploy command: npx wrangler deploy
+  //   Non-production branch deploy command: npx wrangler preview
   "name": "cfdrop-web",
   "main": "src/web/worker.ts",
   "compatibility_date": "2025-01-01",
@@ -13,5 +14,7 @@
     // Every request runs the Worker first, so pages get security headers and absolute
     // og:image / og:url URLs (see withPageHeaders in src/web/worker.ts).
     "run_worker_first": true
-  }
+  },
+  // Required by `wrangler preview`. Empty: the Worker has no variables or bindings of its own.
+  "previews": {}
 }

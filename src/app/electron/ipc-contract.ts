@@ -30,6 +30,9 @@ import type {
   WorkerDiscoveryResult,
 } from "../../shared/adapter.ts";
 import type { ProgressEvent, TrackerSummary, UploadHistoryEntry } from "../../shared/types.ts";
+import type { ShareJob } from "../../native/host/quick-share.ts";
+
+export type { ShareJob };
 
 export const IPC_CHANNELS = {
   invoke: "cfdrop:invoke",
@@ -37,19 +40,6 @@ export const IPC_CHANNELS = {
   filesOpened: "cfdrop:files-opened",
   shareJobs: "cfdrop:share-jobs",
 } as const;
-
-/** One file in the "Share with CF Drop" window (see `quick-share.ts`). */
-export interface ShareJob {
-  id: string;
-  fileName: string;
-  size: number;
-  status: "queued" | "uploading" | "done" | "failed";
-  publicUrl?: string;
-  /** Raw error message from the upload. */
-  error?: string;
-  /** Known failure the renderer translates (takes precedence over `error`). */
-  errorCode?: "notSignedIn";
-}
 
 /** Where the bytes of an upload come from: a file on disk, or in-memory content (e.g. a pasted image). */
 export type UploadSource = { localPath: string } | { content: Uint8Array };

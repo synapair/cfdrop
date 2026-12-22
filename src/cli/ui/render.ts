@@ -84,7 +84,7 @@ export function renderBanner(
   version: string,
   statusLine: string,
   tagline: string = "Cloudflare Workers + R2 + Workers KV  ·  Zero External Server",
-  appTitle: string = "BYOA Static File Hosting",
+  appTitle: string = "Share files from your own Cloudflare account",
 ): string {
   const title = `${style.badgeBrand(APP_DISPLAY_NAME)}  ${style.bold(appTitle)} ${style.gray(`v${version}`)}`;
   const subtitle = style.gray(tagline);

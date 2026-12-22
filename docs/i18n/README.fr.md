@@ -124,13 +124,13 @@ Lancez `cfdrop --help` pour voir toutes les commandes et options.
 
 ## Application de bureau et interface web
 
-L'application de bureau est construite avec Electron et utilise le même cœur TypeScript que la CLI : un envoi fonctionne donc de la même façon depuis l'une ou l'autre.
+L'application de bureau est native sur chaque plateforme (SwiftUI sur macOS, WPF sur Windows, GTK 4 sur Linux) et utilise le même cœur TypeScript que la CLI : un envoi fonctionne donc de la même façon depuis l'une ou l'autre.
 
 | Plateforme | Détails |
 | :--- | :--- |
 | macOS (arm64, x64) | `CF Drop.app` (`.zip` ou `.dmg`). Actions rapides du Finder, glisser-déposer sur la fenêtre ou le Dock, et « Ouvrir avec ». |
 | Windows (x64, arm64) | Installeur (`-setup.exe`). Entrées dans le menu contextuel de l'Explorateur. |
-| Linux (x64, arm64) | `.AppImage` ou `.deb`. Entrées de menu pour Nautilus (GNOME), Nemo (Cinnamon) et Dolphin (KDE). |
+| Linux (x64, arm64) | `.deb`, `.rpm` ou `.tar.gz` ; nécessite GTK 4.14 ou plus récent (Ubuntu 24.04, Debian 13, Fedora 40). Entrées de menu pour Nautilus (GNOME), Nemo (Cinnamon) et Dolphin (KDE). |
 
 ### Partager depuis le clic droit
 
@@ -144,9 +144,8 @@ Où les trouver : sur macOS, Finder > clic droit > **Actions rapides** ; sur Win
 ### Lancer depuis le code source
 
 ```bash
-npm run app        # compiler et lancer l'application de bureau
-npm run dev:app    # application de bureau avec rechargement à chaud
-npm run web        # lancer l'interface web locale sur http://127.0.0.1:4173
+npm run native:mac -- --run   # compiler et lancer l'application de bureau (macOS)
+npm run web                   # lancer l'interface web locale sur http://127.0.0.1:4173
 ```
 
 ## Configuration

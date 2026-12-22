@@ -1,0 +1,33 @@
+# .deb and .rpm of the Linux desktop app. Filled in and run by src/native/scripts/build-linux.mjs.
+name: "cfdrop-app"
+arch: "${ARCH}"
+platform: "linux"
+version: "${VERSION}"
+section: "utils"
+priority: "optional"
+maintainer: "Synapair <https://synapair.com>"
+description: "CF Drop: share files from your own Cloudflare account"
+vendor: "Synapair"
+homepage: "https://github.com/synapair/cfdrop"
+license: "MIT"
+
+# GTK 4.14 or newer: Ubuntu 24.04, Debian 13, Fedora 40, and later.
+overrides:
+  deb:
+    depends: ["python3 (>= 3.11)", "python3-gi", "gir1.2-gtk-4.0 (>= 4.14)"]
+  rpm:
+    depends: ["python3 >= 3.11", "python3-gobject", "gtk4 >= 4.14"]
+
+contents:
+  - src: "${STAGE}/"
+    dst: "/usr/lib/cfdrop-app"
+    type: tree
+  - src: "/usr/lib/cfdrop-app/cfdrop-app"
+    dst: "/usr/bin/cfdrop-app"
+    type: symlink
+  - src: "src/native/linux/packaging/dev.cfdrop.app.desktop"
+    dst: "/usr/share/applications/dev.cfdrop.app.desktop"
+  - src: "src/app/build/icon.png"
+    dst: "/usr/share/icons/hicolor/512x512/apps/cfdrop-app.png"
+  - src: "LICENSE"
+    dst: "/usr/share/doc/cfdrop-app/copyright"

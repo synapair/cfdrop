@@ -199,3 +199,42 @@ landscape, and desktop) and with `curl` after the fix.
 - The desktop app's share window (460 px) and Finder Quick Actions after the latest rebuild.
 - Real mobile browsers (iOS Safari, Android Chrome). Checks used viewport emulation.
 - Screen reader output (VoiceOver / NVDA). Checks used the accessibility tree and DOM attributes.
+
+# Second review: packages, native apps, and details
+
+Date: 2026-12-22. Covers the package manifests, the release workflow, the CLI, the web UI (desktop and
+phone widths), and the macOS app, viewed as rendered screens in English, German, and Japanese (light
+and dark). The Linux and Windows apps were checked by reading the code only.
+
+## Found and fixed
+
+| # | Area | Problem | Fix |
+| --- | --- | --- | --- |
+| P-1 | Release | Tags v0.2.2 to v0.3.1 were made while `package.json` stayed at 0.2.1, so packages carried the wrong version and npm skipped the release | `npm run bump -- <version>` sets every version; the release workflow stops when the tag differs |
+| P-2 | Manifests | Descriptions said "BYOA static file hosting", unlike the app and website; the Homebrew one also started with the product name | One plain description in all manifests, `package.json`, `flake.nix`, and the CLI banner |
+| P-3 | Homebrew cask | Every uninstall deleted Finder workflows that the native app no longer creates; the preferences file was left behind | Both are now removed by `zap` only |
+| P-4 | winget, nFPM | Publisher written "synapair"; no support link; the documented local nFPM command did not fill in the binary path | Corrected; `expand: true` added |
+| P-5 | Docs | Wrong npm package name and Linux package file names in PACKAGING.md; misaligned comments in all READMEs | Corrected; release steps added |
+| C-1 | CLI | A missing file or mistyped command printed a raw `ENOENT` error | "File not found: ..." in the chosen language, with a pointer to `--help` |
+| W-1 | Web | The arrow in select boxes touched the right border | Own arrow with the same inset as the text |
+| W-2 | Web | Buttons beside a field sat 2 px too high; the labels in "Appearance" were not level | Aligned |
+| W-3 | Web | The browser tab title stayed English and was the same on every page | Localized page name, then "CF Drop" |
+| W-4 | Web | Browser bar color followed the system theme, not the one picked in the app | Follows the app |
+| W-5 | Web | The touch icon had transparent corners, which iOS fills in | Artwork fills the square |
+| M-1 | macOS | The drop area hint was cut off, or broke inside Japanese words | Wraps between phrases |
+| M-2 | macOS | The "BYOA" badge shrank to "B" in German | Hidden when there is no room |
+| M-3 | macOS | The expiry date was an unstyled system field and could show the current time | Styled field with a calendar; starts one day ahead |
+| M-4 | All apps | Errors in the share window were cut in the middle | They wrap (macOS: up to three lines) |
+| M-5 | macOS, Windows | The AUTH_SECRET checkbox was indented when it moved to its own line | Aligned |
+| T-1 | Texts | German mixed formal and informal address; "1h" next to "1 Std." (also in Chinese); the token placeholder was cut off | Corrected |
+| T-2 | Texts | "file(s)", "Datei(en)", and similar in English, German, Spanish, and French | Reworded, for example "Files selected: 2" |
+
+## Left as is
+
+- Text buttons such as "Refresh" end a few pixels before the card edge: their hover background uses
+  that space. This is the same in every app.
+
+## Not covered
+
+- The Windows app has not been compiled and the Linux app has not been run. The `native` CI job does both.
+- Sign-in and uploads with a real Cloudflare account, and the macOS `.dmg`.

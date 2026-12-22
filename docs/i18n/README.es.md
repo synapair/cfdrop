@@ -124,13 +124,13 @@ Ejecuta `cfdrop --help` para ver todos los comandos y opciones.
 
 ## App de escritorio e interfaz web
 
-La app de escritorio está hecha con Electron y usa el mismo núcleo en TypeScript que la CLI, así que una subida funciona igual desde cualquiera de las dos.
+La app de escritorio es nativa en cada plataforma (SwiftUI en macOS, WPF en Windows, GTK 4 en Linux) y usa el mismo núcleo en TypeScript que la CLI, así que una subida funciona igual desde cualquiera de las dos.
 
 | Plataforma | Detalles |
 | :--- | :--- |
 | macOS (arm64, x64) | `CF Drop.app` (`.zip` o `.dmg`). Acciones rápidas de Finder, arrastrar y soltar en la ventana o el Dock, y "Abrir con". |
 | Windows (x64, arm64) | Instalador (`-setup.exe`). Entradas en el menú contextual del Explorador. |
-| Linux (x64, arm64) | `.AppImage` o `.deb`. Entradas de menú para Nautilus (GNOME), Nemo (Cinnamon) y Dolphin (KDE). |
+| Linux (x64, arm64) | `.deb`, `.rpm` o `.tar.gz`; requiere GTK 4.14 o posterior (Ubuntu 24.04, Debian 13, Fedora 40). Entradas de menú para Nautilus (GNOME), Nemo (Cinnamon) y Dolphin (KDE). |
 
 ### Compartir desde el menú contextual
 
@@ -144,9 +144,8 @@ Dónde encontrarlas: en macOS, Finder > clic derecho > **Acciones rápidas**; en
 ### Ejecutar desde el código fuente
 
 ```bash
-npm run app        # compila e inicia la app de escritorio
-npm run dev:app    # app de escritorio con recarga en vivo
-npm run web        # inicia la interfaz web local en http://127.0.0.1:4173
+npm run native:mac -- --run   # compila e inicia la app de escritorio (macOS)
+npm run web                   # inicia la interfaz web local en http://127.0.0.1:4173
 ```
 
 ## Configuración

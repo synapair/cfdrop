@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=CF Drop
+GenericName=File Sharing
+Comment=Share files from your own Cloudflare account
+Exec=cfdrop-app %F
+Icon=cfdrop-app
+Terminal=false
+Categories=Utility;Network;FileTransfer;
+MimeType=application/octet-stream;
+StartupNotify=true

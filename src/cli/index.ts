@@ -260,6 +260,12 @@ export async function runCli(
       }
       return 1;
     }
+    const { code, path } = error as NodeJS.ErrnoException;
+    if (command === "upload" && code === "ENOENT" && path !== undefined) {
+      errOut(`${t("common.errorTitle")}: ${t("upload.fileNotFound", { path })}`);
+      errOut(t("cli.runHelp"));
+      return 1;
+    }
     errOut(`${t("common.errorTitle")}: ${error instanceof Error ? error.message : String(error)}`);
     return 1;
   }

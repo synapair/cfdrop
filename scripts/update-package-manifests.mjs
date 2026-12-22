@@ -66,7 +66,7 @@ export function updatePackageManifests({ rootDir = DEFAULT_ROOT, version, checks
     const linuxX64 = hashFor("cfdrop-cli-linux-x64.tar.gz", existingHashes[3]);
 
     const formula = `class Cfdrop < Formula
-  desc "CF Drop — BYOA static file hosting & sharing on Cloudflare Workers, R2, and KV"
+  desc "Share files from your own Cloudflare account"
   homepage "https://github.com/synapair/cfdrop"
   version "${version}"
   license "MIT"
@@ -121,7 +121,7 @@ end
 
   url "https://github.com/synapair/cfdrop/releases/download/v#{version}/cfdrop-app-darwin-#{arch}.app.zip"
   name "CF Drop"
-  desc "BYOA static file hosting & sharing on Cloudflare Workers, R2, and Workers KV"
+  desc "Share files from your own Cloudflare account"
   homepage "https://github.com/synapair/cfdrop"
 
   livecheck do
@@ -129,19 +129,17 @@ end
     strategy :github_latest
   end
 
-  depends_on macos: ">= :monterey"
+  depends_on macos: ">= :ventura"
 
   app "CF Drop.app"
 
-  # Finder Quick Actions the app registers on first launch.
-  uninstall delete: [
-    "~/Library/Services/CF Drop - Open.workflow",
-    "~/Library/Services/CF Drop - Share.workflow",
-  ]
-
+  # The Services entries were created by versions before the native app.
   zap trash: [
     "~/.config/cfdrop",
     "~/Library/Application Support/CF Drop",
+    "~/Library/Preferences/dev.cfdrop.app.plist",
+    "~/Library/Services/CF Drop - Open.workflow",
+    "~/Library/Services/CF Drop - Share.workflow",
   ]
 end
 `;
@@ -213,7 +211,7 @@ end
 
     if (existsSync(aurSrcinfoPath)) {
       const srcinfo = `pkgbase = cfdrop-bin
-\tpkgdesc = CF Drop — BYOA static file hosting & sharing on Cloudflare Workers, R2, and Workers KV
+\tpkgdesc = Share files from your own Cloudflare account
 \tpkgver = ${version}
 \tpkgrel = 1
 \turl = https://github.com/synapair/cfdrop

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Starts CF Drop. Also what the file manager menu entries run.
+dir=$(dirname "$(readlink -f "$0")")
+export CFDROP_LAUNCHER="$dir/cfdrop-app"
+export PYTHONPATH="$dir"
+# -P: never import modules from the current folder, which may hold downloaded files.
+exec python3 -P -m cfdrop_app "$@"

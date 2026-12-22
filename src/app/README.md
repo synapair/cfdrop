@@ -1,5 +1,8 @@
 # CF Drop desktop app
 
+> The desktop app is now native: see [`src/native`](../native/README.md). This Electron version is kept
+> until the native apps have proven themselves, and is no longer released.
+
 Electron app for macOS, Windows, and Linux. The screens come from the shared React UI
 (`src/ui`), and all Cloudflare work is done by the shared TypeScript core (`src/core`), the same
 code the CLI runs.
@@ -25,15 +28,12 @@ src/app/
 │   ├── desktop-adapter.ts    # CfDropAdapter implemented on window.cfdrop
 │   └── share/                # The small "Share with CF Drop" window (share.html)
 ├── public/theme-init.js      # Sets light/dark before first paint
-├── native/macos/             # Finder Quick Action extensions (Swift), built into Contents/PlugIns
 ├── packaging/app-icon.svg    # Icon source: edit it, then run `npm run icons`
 ├── build/                    # Generated icons and the Windows installer script (electron-builder resources)
-├── tests/                    # node --test unit tests
 ├── electron-builder.yml      # Packaging for each OS
 ├── vite.config.ts            # Renderer build (+ Content Security Policy for production)
 └── scripts/
     ├── build-electron.mjs    # Bundles electron/ with esbuild into out/
-    ├── build-mac-extensions.mjs # Compiles and signs the Quick Action extensions (macOS only)
     ├── build-icons.mjs       # Regenerates build/icon.* from packaging/app-icon.svg
     └── dev.mjs               # Vite dev server + Electron with restart on change
 ```
@@ -47,7 +47,6 @@ Run from the repository root:
 | `npm run dev:app` | Start the app with hot reload for the UI; the main process restarts on change. |
 | `npm run app` | Build everything into `out/` and launch it. |
 | `npm run package:app` | Build installers for the current OS into `release/`. |
-| `npm run test:app` | Run the unit tests in `tests/`. |
 
 ## Right-click integration
 
@@ -56,7 +55,7 @@ links, and notifies. "Open in CF Drop" stages them in the main window.
 
 | OS | How | Hands the files to the app |
 | :--- | :--- | :--- |
-| macOS | Finder Quick Action extensions in `Contents/PlugIns` (`native/macos/QuickAction.swift`), titled in the system language | Distributed notification `dev.cfdrop.app.quick-action` (see `parseQuickActionMessage`) |
+| macOS | Finder Quick Action extensions in `Contents/PlugIns` (`src/native/macos/QuickActions/QuickAction.swift`), titled in the system language | Distributed notification `dev.cfdrop.app.quick-action` (see `parseQuickActionMessage`) |
 | Windows | `HKCU\Software\Classes\*\shell\CFDrop.{Share,Open}`, written on launch in the app's language; removed by the uninstaller | `cfdrop-app [--share] <files>` |
 | Linux | Nautilus scripts, Nemo actions, and a Dolphin service menu under `~/.local/share`, in the app's language | `cfdrop-app [--share] <files>` |
 

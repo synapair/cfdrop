@@ -6,6 +6,11 @@ dist/
 src/app/out/
 src/app/release/
 src/web/dist/
+src/native/release/
+src/native/macos/.build/
+src/native/windows/bin/
+src/native/windows/obj/
+__pycache__/
 coverage/
 *.tsbuildinfo
 *.tgz

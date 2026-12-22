@@ -124,13 +124,13 @@ cfdrop config [show | init --global]
 
 ## デスクトップアプリと Web UI
 
-デスクトップアプリは Electron で作られており、CLI と同じ TypeScript のコアを使っています。どちらからアップロードしても、動きは同じです。
+デスクトップアプリは OS ごとのネイティブアプリ（macOS は SwiftUI、Windows は WPF、Linux は GTK 4）で、CLI と同じ TypeScript のコアを使っています。どちらからアップロードしても、動きは同じです。
 
 | プラットフォーム | 内容 |
 | :--- | :--- |
 | macOS（arm64・x64） | `CF Drop.app`（`.zip` または `.dmg`）。Finder のクイックアクション、ウィンドウや Dock へのドラッグ＆ドロップ、「このアプリケーションで開く」に対応。 |
 | Windows（x64・arm64） | インストーラー（`-setup.exe`）。エクスプローラーの右クリックメニューに対応。 |
-| Linux（x64・arm64） | `.AppImage` または `.deb`。Nautilus（GNOME）・Nemo（Cinnamon）・Dolphin（KDE）の右クリックメニューに対応。 |
+| Linux（x64・arm64） | `.deb`・`.rpm`・`.tar.gz`。GTK 4.14 以降が必要です（Ubuntu 24.04・Debian 13・Fedora 40 以降）。Nautilus（GNOME）・Nemo（Cinnamon）・Dolphin（KDE）の右クリックメニューに対応。 |
 
 ### 右クリックから共有
 
@@ -144,9 +144,8 @@ cfdrop config [show | init --global]
 ### ソースから実行
 
 ```bash
-npm run app        # デスクトップアプリをビルドして起動
-npm run dev:app    # ホットリロード付きでデスクトップアプリを起動
-npm run web        # ローカル Web UI を http://127.0.0.1:4173 で起動
+npm run native:mac -- --run   # デスクトップアプリをビルドして起動 (macOS)
+npm run web                   # ローカル Web UI を http://127.0.0.1:4173 で起動
 ```
 
 ## 設定
