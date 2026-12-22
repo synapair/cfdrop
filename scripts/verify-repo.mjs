@@ -134,9 +134,17 @@ for (const wsPkgRel of ["src/ui/package.json", "src/web/package.json", "src/app/
   if (pkg.version !== expectedVersion) {
     errors.push(`[version] ${wsPkgRel} has version "${pkg.version}" (expected "${expectedVersion}")`);
   }
+  const uiVersion = pkg.dependencies?.["@cfdrop/ui"] ?? pkg.devDependencies?.["@cfdrop/ui"];
+  if (uiVersion && uiVersion !== expectedVersion) {
+    errors.push(`[version] ${wsPkgRel} needs @cfdrop/ui "${uiVersion}" (expected "${expectedVersion}")`);
+  }
 }
 
 const versionChecks = [
+  {
+    file: "src/core/generated/worker-bundle.ts",
+    extract: (txt) => txt.match(/APP_VERSION = \\"([^"\\]+)\\"/)?.[1],
+  },
   {
     file: "src/shared/constants.ts",
     extract: (txt) => txt.match(/APP_VERSION\s*=\s*"([^"]+)"/)?.[1],

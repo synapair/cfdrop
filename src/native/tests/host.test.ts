@@ -176,6 +176,13 @@ describe("NativeHost", () => {
       events.some(({ event, data }) => event === "shareJobs" && !(data as { busy: boolean }).busy);
     while (!isIdle() && Date.now() < deadline) await new Promise((done) => setTimeout(done, 5));
 
+    // Never "not busy" while a file still waits: the app may quit when it is not busy.
+    for (const { event, data } of events) {
+      if (event !== "shareJobs") continue;
+      const { busy, jobs } = data as { busy: boolean; jobs: Array<{ status: string }> };
+      if (!busy) assert.ok(jobs.every((job) => job.status !== "queued"));
+    }
+
     const last = events.filter(({ event }) => event === "shareJobs").at(-1)?.data as {
       jobs: Array<{ status: string; errorCode: string; sizeLabel: string }>;
     };

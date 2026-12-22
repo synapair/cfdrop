@@ -50,6 +50,8 @@ export class QuickShareController {
   private pending: Array<{ paths: string[]; cwd?: string }> = [];
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
   private running = false;
+  /** Batches being read from disk or uploaded. */
+  private flushing = 0;
   /** Index of the first job not yet included in a clipboard copy / notification. */
   private reportedUpTo = 0;
 
@@ -72,22 +74,29 @@ export class QuickShareController {
 
   /** True while files are waiting or uploading. */
   isBusy(): boolean {
-    return this.running || this.pending.length > 0 || this.flushTimer !== null;
+    return this.flushing > 0 || this.pending.length > 0 || this.flushTimer !== null;
   }
 
   private async flush(): Promise<void> {
+    this.flushing += 1;
     this.flushTimer = null;
     const requests = this.pending;
     this.pending = [];
 
-    for (const { paths, cwd } of requests) {
-      for (const file of await this.host.stageFiles(paths, cwd)) {
-        this.files.set(file.id, file);
-        this.jobs.push({ id: file.id, fileName: file.fileName, size: file.size, status: "queued" });
+    try {
+      for (const { paths, cwd } of requests) {
+        for (const file of await this.host.stageFiles(paths, cwd)) {
+          this.files.set(file.id, file);
+          this.jobs.push({ id: file.id, fileName: file.fileName, size: file.size, status: "queued" });
+        }
       }
+      this.host.publish(this.jobs);
+      await this.run();
+    } finally {
+      this.flushing -= 1;
     }
-    this.host.publish(this.jobs);
-    await this.run();
+    // Files may have arrived while uploading; they are picked up by their own flush.
+    if (!this.isBusy()) this.host.onIdle();
   }
 
   private update(id: string, patch: Partial<ShareJob>): void {
@@ -124,9 +133,6 @@ export class QuickShareController {
     } finally {
       this.running = false;
     }
-
-    // Files may have arrived while uploading; they are picked up by their own flush.
-    if (!this.isBusy()) this.host.onIdle();
   }
 
   private report(): void {

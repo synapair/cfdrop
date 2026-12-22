@@ -39,7 +39,10 @@ function editJson(file, change) {
 
 function setPackageVersion(pkg) {
   pkg.version = version;
-  if (pkg.dependencies?.["@cfdrop/ui"]) pkg.dependencies["@cfdrop/ui"] = version;
+  // An older version here would make npm look for the workspace package in the registry.
+  for (const list of [pkg.dependencies, pkg.devDependencies]) {
+    if (list?.["@cfdrop/ui"]) list["@cfdrop/ui"] = version;
+  }
 }
 
 for (const dir of ["", ...WORKSPACES]) editJson(join(dir, "package.json"), setPackageVersion);
