@@ -26,7 +26,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           New-Item -ItemType Directory -Force "debug/results/${{ matrix.arch }}" | Out-Null
-          npm run native:windows -- --app-only *>&1 | Tee-Object "debug/results/${{ matrix.arch }}/build.log"
+          cmd /c "npm run native:windows -- --app-only > debug\results\${{ matrix.arch }}\build.log 2>&1"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Use the app
         shell: powershell
