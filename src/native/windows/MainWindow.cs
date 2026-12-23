@@ -49,7 +49,10 @@ internal sealed class MainWindow : Window
     {
         _model = model;
         Title = "CF Drop";
-        (Width, Height, MinWidth, MinHeight) = (1140, 780, 780, 600);
+        // On a small screen a taller window would hide its title bar above the top edge.
+        var screen = SystemParameters.WorkArea;
+        (Width, Height) = (Math.Min(1140, screen.Width), Math.Min(780, screen.Height));
+        (MinWidth, MinHeight) = (780, 600);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         UseLayoutRounding = true;
         AllowDrop = true;
@@ -262,7 +265,7 @@ internal sealed class MainWindow : Window
         }
         var tab = new RadioButton
         {
-            Style = (Style)FindResource("Tab"), GroupName = "tabs", IsChecked = active, Height = 32, FontSize = 14,
+            Style = Ui.StyleOf("Tab"), GroupName = "tabs", IsChecked = active, Height = 32, FontSize = 14,
             Padding = new Thickness(_wide ? 14 : 10, 0, _wide ? 14 : 10, 0), ToolTip = title,
             Content = Ui.Row(8, Ui.Glyph(icon, 15), _wide ? Ui.Label(title) : null, badge),
         }.Named(title);
@@ -319,7 +322,7 @@ internal sealed class MainWindow : Window
     {
         Button Caption(string glyph, string name, Action action, string style = "Caption")
         {
-            var button = new Button { Style = (Style)FindResource(style), Content = glyph, IsTabStop = false }.Named(name);
+            var button = new Button { Style = Ui.StyleOf(style), Content = glyph, IsTabStop = false }.Named(name);
             Ui.SetRadius(button, new CornerRadius(0));
             button.Click += (_, _) => action();
             return button;

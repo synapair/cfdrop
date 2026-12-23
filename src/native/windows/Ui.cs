@@ -192,7 +192,8 @@ internal static class Ui
 
     // Small helpers
 
-    private static Style StyleOf(string key) => (Style)Application.Current.FindResource(key);
+    /// <summary>A style from Styles.xaml by its name without the "Style" ending, for example "Primary".</summary>
+    public static Style StyleOf(string name) => (Style)Application.Current.FindResource(name + "Style");
     private static FontFamily Mono => (FontFamily)Application.Current.FindResource("MonoFont");
 
     /// <summary>Uses a design token for a brush property; it follows theme changes.</summary>

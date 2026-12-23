@@ -13,6 +13,18 @@ test("the generated colors and icons match the web UI's design tokens", () => {
   execFileSync(process.execPath, ["src/native/scripts/generate-design.mjs", "--check"], { cwd: root });
 });
 
+test("no Windows style is hidden by a color with the same resource key", () => {
+  const xaml = readFileSync(`${root}src/native/windows/Styles.xaml`, "utf8");
+  const generated = readFileSync(`${root}src/native/windows/Generated/Design.g.cs`, "utf8");
+  const colors = new Set([...generated.matchAll(/\("(\w+)", 0x/g)].map((match) => match[1]));
+  const keys = [...xaml.matchAll(/x:Key="(\w+)"/g)].map((match) => match[1]);
+  assert.ok(colors.size > 20 && keys.length > 10, `found ${colors.size} colors and ${keys.length} keys`);
+  assert.deepEqual(keys.filter((key) => colors.has(key)), []);
+  // Ui.StyleOf adds the ending, and every reference inside the file needs an existing key.
+  for (const [, key] of xaml.matchAll(/<Style x:Key="(\w+)"/g)) assert.match(key, /Style$/);
+  for (const [, key] of xaml.matchAll(/\{StaticResource (\w+)\}/g)) assert.ok(keys.includes(key), key);
+});
+
 test("the native clients know every method they call", () => {
   const protocol = readFileSync(`${root}src/native/host/protocol.ts`, "utf8");
   const clients = {
