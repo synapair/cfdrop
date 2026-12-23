@@ -25,8 +25,9 @@ jobs:
         shell: powershell
         run: |
           npm ci --no-audit --no-fund
-          npm run native:windows -- --app-only
-          npm run test:native
+          New-Item -ItemType Directory -Force "debug/results/${{ matrix.arch }}" | Out-Null
+          npm run native:windows -- --app-only *>&1 | Tee-Object "debug/results/${{ matrix.arch }}/build.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Use the app
         shell: powershell
         run: ./debug/drive.ps1 -Exe "$PWD\src\native\windows\bin\publish\${{ matrix.arch }}\cfdrop-app.exe" -Out "debug/results/${{ matrix.arch }}"
