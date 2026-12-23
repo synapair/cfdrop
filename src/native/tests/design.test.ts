@@ -21,7 +21,7 @@ test("no Windows style is hidden by a color with the same resource key", () => {
   assert.ok(colors.size > 20 && keys.length > 10, `found ${colors.size} colors and ${keys.length} keys`);
   assert.deepEqual(keys.filter((key) => colors.has(key)), []);
   // Ui.StyleOf adds the ending, and every reference inside the file needs an existing key.
-  for (const [, key] of xaml.matchAll(/<Style x:Key="(\w+)"/g)) assert.match(key, /Style$/);
+  for (const [style] of xaml.matchAll(/<Style x:Key="\w+"/g)) assert.match(style, /Style"$/);
   for (const [, key] of xaml.matchAll(/\{StaticResource (\w+)\}/g)) assert.ok(keys.includes(key), key);
 });
 

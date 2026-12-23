@@ -1,0 +1,128 @@
+# Uses the fixed app like a person would and records every screen, swallowed errors and exits.
+param([string]$Exe, [string]$Out)
+$ErrorActionPreference = "Continue"
+New-Item -ItemType Directory -Force $Out | Out-Null
+$Out = (Resolve-Path $Out).Path
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
+$A = [System.Windows.Automation.AutomationElement]
+$Down = [System.Windows.Automation.TreeScope]::Descendants
+$Any = [System.Windows.Automation.Condition]::TrueCondition
+$script:log = @()
+
+function Say($text) { $script:log += $text; Write-Host $text }
+
+function Shot($name) {
+  $size = [System.Windows.Forms.SystemInformation]::VirtualScreen
+  $bitmap = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+  $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+  try { $graphics.CopyFromScreen($size.Location, [System.Drawing.Point]::Empty, $size.Size); $bitmap.Save("$Out\$name.png") }
+  catch { Say "screenshot failed: $_" }
+}
+
+function Start-Case($name, [string[]]$Arguments = @(), [switch]$SignedIn, [string]$Lang = "en", [string]$HostPath = "") {
+  $script:case = $name
+  Say "== $name"
+  $settings = Join-Path $env:RUNNER_TEMP "cfg-$name"
+  New-Item -ItemType Directory -Force "$settings\cfdrop" | Out-Null
+  $env:XDG_CONFIG_HOME = $settings
+  $env:CFDROP_LANG = $Lang
+  $env:CFDROP_TRACE = "$Out\$name.trace.txt"
+  $env:CFDROP_HOST = $(if ($HostPath) { $HostPath } else { $null })
+  $env:CFDROP_ACCOUNT_ID = $(if ($SignedIn) { "0" * 32 } else { $null })
+  $env:CFDROP_API_TOKEN = $(if ($SignedIn) { "not-a-real-token" } else { $null })
+  if ($SignedIn) {
+    '[{"id":"1","slug":"hello","publicUrl":"https://cfdrop.example.workers.dev/hello","workerName":"cfdrop","fileName":"index.html","contentType":"text/html","size":2095,"storageBackend":"r2","cacheControl":"public, max-age=3600","effectiveCacheControl":"public, max-age=3600","passwordProtected":true,"trackingEnabled":true,"uploadedAt":"2026-12-22T00:00:00.000Z"}]' |
+      Set-Content -Encoding ascii "$settings\cfdrop\history.json"
+  }
+  $options = @{ FilePath = $Exe; PassThru = $true; WorkingDirectory = $env:USERPROFILE }
+  if ($Arguments.Count) { $options.ArgumentList = $Arguments }
+  $script:app = Start-Process @options
+  $null = $script:app.Handle
+  Start-Sleep -Seconds 4
+}
+
+function Root {
+  $script:app.Refresh()
+  if ($script:app.HasExited -or $script:app.MainWindowHandle -eq 0) { return $null }
+  $A::FromHandle($script:app.MainWindowHandle)
+}
+
+function Check($step) {
+  $script:app.Refresh()
+  if ($script:app.HasExited) { Say "  FAIL ${step}: app exited, code $($script:app.ExitCode)"; return }
+  $root = Root
+  if (-not $root) { Say "  FAIL ${step}: no window"; Shot "$script:case-$step"; return }
+  $names = @($root.FindAll($Down, $Any) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -and $_ -match '\w' } | Select-Object -Unique)
+  $box = $root.Current.BoundingRectangle
+  Say "  ok ${step}: responding=$($script:app.Responding) window=$([int]$box.X),$([int]$box.Y) $([int]$box.Width)x$([int]$box.Height) names=$($names.Count): $(($names | Select-Object -First 40) -join ' | ')"
+  Shot "$script:case-$step"
+}
+
+function Press($pattern) {
+  $root = Root
+  if (-not $root) { Say "  FAIL press ${pattern}: no window"; return }
+  $target = $root.FindAll($Down, $Any) |
+    Where-Object { $_.Current.Name -like $pattern -and $_.Current.ControlType.ProgrammaticName -match 'Button$' -and $_.Current.IsEnabled } |
+    Select-Object -First 1
+  if (-not $target) { Say "  FAIL press ${pattern}: not found"; return }
+  $p = $null
+  try {
+    if ($target.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$p)) { $p.Select() }
+    elseif ($target.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke() }
+    else { Say "  FAIL press ${pattern}: cannot be pressed" }
+  } catch { Say "  FAIL press ${pattern}: $_" }
+  Start-Sleep -Milliseconds 1200
+}
+
+function Stop-Case {
+  $script:app.Refresh()
+  if (-not $script:app.HasExited) { Stop-Process -Id $script:app.Id -Force }
+  Start-Sleep -Milliseconds 400
+  Get-Process cfdrop-host -ErrorAction SilentlyContinue | Stop-Process -Force
+  $trace = "$Out\$script:case.trace.txt"
+  if (Test-Path $trace) {
+    Select-String -Path $trace -Pattern '^\[[^\]]+\] (first chance|UNHANDLED|unobserved task): (.*)' |
+      ForEach-Object { "  error: $($_.Matches[0].Groups[1].Value): $($_.Matches[0].Groups[2].Value)" } |
+      Group-Object | ForEach-Object { Say "$($_.Name) x$($_.Count)" }
+  }
+}
+
+$file = "$env:RUNNER_TEMP\hello file.txt"
+"hello" | Set-Content $file
+
+Start-Case "small-screen"; Check "start"; Stop-Case
+
+try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop | Out-Null; Start-Sleep 2 }
+catch { Say "resolution unchanged: $_" }
+
+Start-Case "signed-out"
+Check "upload"
+Press "History & Files"; Check "history"
+Press "Account & Settings"; Check "settings"
+Press "Theme:*"; Press "Theme:*"; Check "settings-dark"
+Press "Upload"; Check "upload-dark"
+Press "Theme:*"
+Stop-Case
+
+Start-Case "signed-in" -SignedIn
+Check "upload"
+Press "History & Files"; Check "history"
+Press "Delete: index.html"; Check "delete-dialog"
+Press "Cancel"; Check "delete-cancelled"
+Press "Account & Settings"; Check "settings"
+Stop-Case
+
+Start-Case "open-file" -SignedIn -Arguments @("`"$file`"")
+Check "queue"
+Press "Clear All"; Check "cleared"
+Stop-Case
+
+Start-Case "quick-share" -Arguments @("--share", "`"$file`""); Check "not-signed-in"; Stop-Case
+Start-Case "japanese" -Lang ja; Check "start"; Stop-Case
+Start-Case "helper-missing" -HostPath "C:\missing\cfdrop-host.exe"; Check "start"; Stop-Case
+
+$bad = "$env:RUNNER_TEMP\bad-host.cmd"
+"@echo {`"id`":1,`"ok`":true,`"data`":{`"version`":5}}`r`n@ping -n 20 127.0.0.1 >nul" | Set-Content -Encoding ascii $bad
+Start-Case "bad-reply" -HostPath $bad; Check "start"; Stop-Case
+
+$script:log | Set-Content -Encoding utf8 "$Out\report.txt"
