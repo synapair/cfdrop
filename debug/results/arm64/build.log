@@ -1,0 +1,11 @@
+
+> cfdrop-cli@0.4.0 native:windows
+> node src/native/scripts/build-windows.mjs --app-only
+
+  Determining projects to restore...
+  Restored D:\a\cfdrop\cfdrop\src\native\windows\CFDrop.csproj (in 14.51 sec).
+  CFDrop -> D:\a\cfdrop\cfdrop\src\native\windows\bin\Release\net10.0-windows\win-arm64\cfdrop-app.dll
+  CFDrop -> D:\a\cfdrop\cfdrop\src\native\windows\bin\publish\arm64\
+Built D:\a\cfdrop\cfdrop\src\native\windows\bin\publish\arm64
+(node:11028) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
