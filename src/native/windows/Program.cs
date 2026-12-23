@@ -29,6 +29,17 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (Environment.GetEnvironmentVariable("CFDROP_TRACE") is { } trace)
+        {
+            var gate = new object();
+            void Log(string kind, object? error)
+            {
+                lock (gate) File.AppendAllText(trace, $"[{DateTime.Now:HH:mm:ss.fff}] {kind}: {error}\n\n");
+            }
+            AppDomain.CurrentDomain.FirstChanceException += (_, e) => Log("first chance", e.Exception + "\n  at: " + new System.Diagnostics.StackTrace(1, false));
+            AppDomain.CurrentDomain.UnhandledException += (_, e) => Log("UNHANDLED", e.ExceptionObject);
+            TaskScheduler.UnobservedTaskException += (_, e) => Log("unobserved task", e.Exception);
+        }
         var launch = new Launch(args, Environment.CurrentDirectory);
         using var mutex = new Mutex(initiallyOwned: true, $@"Local\{InstanceName}", out var first);
         if (!first) return SendToRunningApp(launch) ? 0 : 1;

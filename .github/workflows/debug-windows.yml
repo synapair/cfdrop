@@ -1,0 +1,53 @@
+# Temporary: finds out why the Windows app stays blank. Only on this branch; delete with it.
+name: Debug Windows app
+on:
+  push:
+    branches: [debug/windows-freeze]
+permissions:
+  contents: write
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, arch: x64 }
+          - { os: windows-11-arm, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24", cache: npm }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - name: Released installer
+        shell: powershell
+        continue-on-error: true
+        run: |
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          curl.exe -sSfL -o $setup "https://github.com/synapair/cfdrop/releases/download/v0.4.0/cfdrop-app-windows-${{ matrix.arch }}-setup.exe"
+          Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/DIR=$env:RUNNER_TEMP\installed" -Wait
+          Get-Process cfdrop-app, cfdrop-host -ErrorAction SilentlyContinue | Stop-Process -Force
+          ./debug/probe.ps1 -Exe "$env:RUNNER_TEMP\installed\cfdrop-app.exe" -Out "debug/results/${{ matrix.arch }}" -Name released
+      - name: Build from source with error logging
+        shell: powershell
+        run: |
+          npm ci --no-audit --no-fund
+          npm run native:windows -- --app-only
+      - name: Source build
+        if: always()
+        shell: powershell
+        run: |
+          $exe = "$PWD\src\native\windows\bin\publish\${{ matrix.arch }}\cfdrop-app.exe"
+          ./debug/probe.ps1 -Exe $exe -Out "debug/results/${{ matrix.arch }}" -Name source
+          ./debug/probe.ps1 -Exe $exe -Out "debug/results/${{ matrix.arch }}" -Name source-ja -Lang ja -At 5
+          ./debug/probe.ps1 -Exe $exe -Out "debug/results/${{ matrix.arch }}" -Name source-signed-in -SignedIn -At 6
+      - name: Save the results on this branch
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f debug/results && git commit -qm "debug: results ${{ matrix.arch }}"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin debug/windows-freeze && git push -q origin HEAD:debug/windows-freeze && break; sleep 3; done
