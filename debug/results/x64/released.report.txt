@@ -1,0 +1,5 @@
+﻿== released  D:\a\_temp\installed\cfdrop-app.exe
+t=4s: responding=True cpu=1.28s helpers=1 helperCpu=0.08s window=197144
+  elements=8: Text:CF Drop | Text:BYOA | Button:menu.minimize | Text: | Button:menu.zoom | Text: | Button:common.close | Text:
+t=10s: responding=True cpu=1.41s helpers=1 helperCpu=0.08s window=197144
+  elements=8: Text:CF Drop | Text:BYOA | Button:menu.minimize | Text: | Button:menu.zoom | Text: | Button:common.close | Text:
