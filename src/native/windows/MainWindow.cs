@@ -44,6 +44,8 @@ internal sealed class MainWindow : Window
     private UploadView? _upload;
     private Action? _dialogClosed;
     private bool _wide = true;
+    private bool _labels = true;
+    private double _labeledWidth;
 
     public MainWindow(AppModel model)
     {
@@ -196,19 +198,32 @@ internal sealed class MainWindow : Window
     private void UpdateLayoutMode()
     {
         var wide = ActualWidth >= WideLayout;
-        if (wide == _wide) return;
-        _wide = wide;
-        _upload?.SetWide(wide);
-        RefreshTop();
+        if (wide != _wide)
+        {
+            _wide = wide;
+            _upload?.SetWide(wide);
+        }
+        if (LabelsFit != _labels) RefreshTop();
     }
 
     // Top bar
 
+    private bool LabelsFit => (ActualWidth > 0 ? ActualWidth : Width) >= _labeledWidth;
+
+    /// <summary>Labels differ in length between languages, so the bar itself tells whether they fit.</summary>
     private void RefreshTop()
+    {
+        _labeledWidth = BuildTop(labels: true);
+        _labels = LabelsFit;
+        if (!_labels) BuildTop(labels: false);
+    }
+
+    /// <summary>Returns the width that shows every part of the bar.</summary>
+    private double BuildTop(bool labels)
     {
         var product = Ui.Row(
             10, LogoMark(), Ui.Heading("CF Drop"),
-            _wide ? Ui.Badge("BYOA") : null);
+            labels ? Ui.Badge("BYOA") : null);
         product.Margin = new Thickness(20, 0, 0, 0);
         product.HorizontalAlignment = HorizontalAlignment.Left;
 
@@ -219,7 +234,7 @@ internal sealed class MainWindow : Window
         _tabs.Clear();
         if (_model is { Config: { } config, Info: { } info })
         {
-            foreach (var (name, icon, key) in Tabs) tabs.Children.Add(TabButton(name, icon, _model.T(key)));
+            foreach (var (name, icon, key) in Tabs) tabs.Children.Add(TabButton(name, icon, _model.T(key), labels));
             actions.Fill(ThemeButton(), LanguageMenu(info, config), AccountButton(config));
         }
         actions.Children.Add(CaptionButtons());
@@ -227,7 +242,7 @@ internal sealed class MainWindow : Window
         var layout = new Grid();
         layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         layout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(_wide ? 1.5 : 2.4, GridUnitType.Star) });
+        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(labels ? 1.5 : 2.4, GridUnitType.Star) });
         Grid.SetColumn(tabs, 1);
         Grid.SetColumn(actions, 2);
         layout.Children.Add(product);
@@ -238,6 +253,15 @@ internal sealed class MainWindow : Window
         _top.Child = layout;
         _top.BorderThickness = new Thickness(0, 0, 0, 1);
         _top.SetResourceReference(Border.BorderBrushProperty, "Border");
+
+        // The side columns never get narrower than their content: that would cut off the close button.
+        foreach (var part in new FrameworkElement[] { product, tabs, actions })
+        {
+            part.Measure(new Size(double.PositiveInfinity, TopBarHeight));
+        }
+        layout.ColumnDefinitions[0].MinWidth = product.DesiredSize.Width;
+        layout.ColumnDefinitions[2].MinWidth = actions.DesiredSize.Width;
+        return product.DesiredSize.Width + tabs.DesiredSize.Width + actions.DesiredSize.Width + 24;
     }
 
     private static FrameworkElement LogoMark()
@@ -247,7 +271,7 @@ internal sealed class MainWindow : Window
         return holder;
     }
 
-    private RadioButton TabButton(string name, Symbol icon, string title)
+    private RadioButton TabButton(string name, Symbol icon, string title, bool labels)
     {
         var count = name == "history" ? _model.History.RecentCount : 0;
         var active = name == _model.Tab;
@@ -266,8 +290,8 @@ internal sealed class MainWindow : Window
         var tab = new RadioButton
         {
             Style = Ui.StyleOf("Tab"), GroupName = "tabs", IsChecked = active, Height = 32, FontSize = 14,
-            Padding = new Thickness(_wide ? 14 : 10, 0, _wide ? 14 : 10, 0), ToolTip = title,
-            Content = Ui.Row(8, Ui.Glyph(icon, 15), _wide ? Ui.Label(title) : null, badge),
+            Padding = new Thickness(labels ? 14 : 10, 0, labels ? 14 : 10, 0), ToolTip = title,
+            Content = Ui.Row(8, Ui.Glyph(icon, 15), labels ? Ui.Label(title) : null, badge),
         }.Named(title);
         Ui.SetRadius(tab, new CornerRadius(16));
         tab.Checked += (_, _) =>

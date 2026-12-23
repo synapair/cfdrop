@@ -154,4 +154,30 @@ $bad = "$env:RUNNER_TEMP\bad-host.cmd"
 "@echo {`"id`":1,`"ok`":true,`"data`":{`"version`":5}}`r`n@ping -n 20 127.0.0.1 >nul" | Set-Content -Encoding ascii $bad
 Start-Case "bad-reply" -HostPath $bad; Check "start"; Stop-Case
 
+# Every button of the top bar must be inside the window, in each language and at each width.
+function Check-TopBar($width) {
+  $root = Root
+  $root.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern).Resize($width, 700)
+  Start-Sleep -Milliseconds 700
+  $box = $root.Current.BoundingRectangle; $end = 0; $previous = $null; $bad = @(); $count = 0
+  $bar = $root.FindAll($Down, $Any) | Where-Object { $_.Current.ControlType.ProgrammaticName -match '(Button|ComboBox)$' -and $_.Current.BoundingRectangle.Top -lt $box.Top + 45 } | Sort-Object { $_.Current.BoundingRectangle.Left }
+  foreach ($item in $bar) {
+    $r = $item.Current.BoundingRectangle; $count++
+    if ($r.Right -gt $box.Right + 1 -or $item.Current.IsOffscreen) { $bad += "outside: $($item.Current.Name)" }
+    if ($r.Left -lt $end - 1) { $bad += "overlap: $previous / $($item.Current.Name)" }
+    $end = $r.Right; $previous = $item.Current.Name
+  }
+  $state = $(if ($bad.Count -or $count -ne 9) { "FAIL" } else { "ok" })
+  Say "  $state top bar at ${width}: window=$([int]$box.Width) buttons=$count last ends $([int]($box.Right - $end)) px before the edge $($bad -join '; ')"
+  if ($width -in 780, 1024, 1140) { Shot-Window "$script:case-$width" }
+}
+foreach ($language in "en", "de", "es", "fr", "ja", "ko", "zh") {
+  Start-Case "bar-$language" -Lang $language
+  foreach ($width in 1140, 1100, 1024, 900, 780, 1140) { Check-TopBar $width }
+  Stop-Case
+}
+Start-Case "bar-signed-in" -Lang de -SignedIn
+foreach ($width in 1140, 1024, 780) { Check-TopBar $width }
+Stop-Case
+
 $script:log | Set-Content -Encoding utf8 "$Out\report.txt"
