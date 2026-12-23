@@ -178,7 +178,8 @@
           <TextBlock x:Name="Placeholder" Text="{Binding Path=(local:Ui.Placeholder), RelativeSource={RelativeSource TemplatedParent}}"
                      Foreground="{DynamicResource FaintForeground}" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
                      TextTrimming="CharacterEllipsis" IsHitTestVisible="False" Visibility="Collapsed" />
-          <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+          <!-- The control itself applies its padding here; the margin takes back the text's own 2 px inset. -->
+          <ScrollViewer x:Name="PART_ContentHost" Margin="-2,0" VerticalAlignment="Center" />
         </Grid>
       </Border>
     </Grid>

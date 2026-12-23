@@ -19,6 +19,31 @@ function Shot($name) {
   catch { Say "screenshot failed: $_" }
 }
 
+Add-Type -ReferencedAssemblies System.Drawing @"
+using System; using System.Drawing; using System.Runtime.InteropServices;
+public static class Window {
+  [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
+  public static void Save(IntPtr window, int width, int height, string file) {
+    using (var bitmap = new Bitmap(width, height)) {
+      using (var g = Graphics.FromImage(bitmap)) { var dc = g.GetHdc(); PrintWindow(window, dc, 2); g.ReleaseHdc(dc); }
+      bitmap.Save(file);
+    }
+  }
+}
+"@
+# Only the app's window, also when something else covers it.
+function Shot-Window($name) {
+  $box = (Root).Current.BoundingRectangle
+  try { [Window]::Save($script:app.MainWindowHandle, [int]$box.Width, [int]$box.Height, "$Out\$name.png") } catch { Say "  FAIL window picture: $_" }
+}
+function Enter-Text($pattern, $value) {
+  $field = (Root).FindAll($Down, $Any) | Where-Object { $_.Current.Name -like $pattern -and $_.Current.ControlType.ProgrammaticName -match 'Edit$' } | Select-Object -First 1
+  if (-not $field) { Say "  FAIL enter ${pattern}: not found"; return }
+  try { $field.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($value) } catch { Say "  FAIL enter ${pattern}: $_" }
+  Start-Sleep -Milliseconds 600
+}
+function Maximize { (Root).GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized); Start-Sleep 1 }
+
 function Start-Case($name, [string[]]$Arguments = @(), [switch]$SignedIn, [string]$Lang = "en", [string]$HostPath = "") {
   $script:case = $name
   Say "== $name"
@@ -55,7 +80,7 @@ function Check($step) {
   $names = @($root.FindAll($Down, $Any) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -and $_ -match '\w' } | Select-Object -Unique)
   $box = $root.Current.BoundingRectangle
   Say "  ok ${step}: responding=$($script:app.Responding) window=$([int]$box.X),$([int]$box.Y) $([int]$box.Width)x$([int]$box.Height) names=$($names.Count): $(($names | Select-Object -First 40) -join ' | ')"
-  Shot "$script:case-$step"
+  Shot-Window "$script:case-$step"
 }
 
 function Press($pattern) {
@@ -102,6 +127,10 @@ Press "Account & Settings"; Check "settings"
 Press "Theme:*"; Press "Theme:*"; Check "settings-dark"
 Press "Upload"; Check "upload-dark"
 Press "Theme:*"
+Press "Account & Settings"; Maximize
+Enter-Text "Account ID" "test account"; Enter-Text "API Token*" "test-token"; Enter-Text "Custom Domain*" "https://files.example.com"
+Check "settings-filled"
+Press "History & Files"; Enter-Text "Search*" "hello"; Check "history-search"
 Stop-Case
 
 Start-Case "signed-in" -SignedIn
