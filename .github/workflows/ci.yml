@@ -96,6 +96,12 @@ jobs:
       - name: Build the app
         run: ${{ matrix.build }}
 
+      - name: Start the Windows app and open its pages
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: powershell
+        run: ./src/native/windows/tests/smoke.ps1 -Exe src/native/windows/bin/publish/x64/cfdrop-app.exe
+
       - name: Open the disk images and check the apps in them
         if: runner.os == 'macOS'
         timeout-minutes: 5

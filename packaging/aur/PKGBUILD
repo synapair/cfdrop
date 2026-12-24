@@ -1,6 +1,6 @@
 # Maintainer: Synapair <https://synapair.com>
 pkgname=cfdrop-bin
-pkgver=0.4.0
+pkgver=0.4.1
 pkgrel=1
 pkgdesc="Share files from your own Cloudflare account"
 arch=('x86_64' 'aarch64')

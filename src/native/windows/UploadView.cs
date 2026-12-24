@@ -133,7 +133,7 @@ internal sealed class UploadView : ContentControl
         }.Paint(Border.BackgroundProperty, "Surface").Paint(Border.BorderBrushProperty, "Input");
         var area = new Button
         {
-            Style = (Style)Application.Current.FindResource("DropZone"),
+            Style = Ui.StyleOf("DropZone"),
             Content = Ui.Column(0, Ui.Round(Icon.CloudUpload, 26, "Brand", "Surface"), title, hint, pick),
         };
         area.Click += (_, _) => ChooseFiles(_model);
