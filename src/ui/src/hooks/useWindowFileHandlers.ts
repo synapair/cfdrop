@@ -93,12 +93,13 @@ export function useWindowFileHandlers({
 
     const onDrop = (ev: DragEvent) => {
       if (!hasDraggedFiles(ev)) return;
+      // The Dropzone runs first and calls preventDefault() on drops it handles
+      const handledByDropzone = ev.defaultPrevented;
       ev.preventDefault();
       dragDepth = 0;
       onDraggingChange(false);
       // If drop occurred outside the Dropzone card itself, stage files and switch to Upload tab
-      const target = ev.target as HTMLElement | null;
-      if (target?.closest(".cfdropzone")) return;
+      if (handledByDropzone) return;
       if (ev.dataTransfer?.files && ev.dataTransfer.files.length > 0) {
         onAddFiles(browserFilesToStaged(ev.dataTransfer.files));
         onSelectTab("upload");

@@ -79,6 +79,7 @@ internal sealed class App : Application
     private AppModel _model = null!;
     private MainWindow? _main;
     private ShareWindow? _share;
+    private bool _failed;
     private System.Windows.Forms.NotifyIcon? _tray;
     private readonly DispatcherTimer _hideTray = new() { Interval = TimeSpan.FromSeconds(8) };
 
@@ -95,6 +96,7 @@ internal sealed class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += ShowFatalError;
         Theme.Start();
         _model = new AppModel();
         _model.Listen(SyncExplorerMenu, Topic.Language);
@@ -159,9 +161,21 @@ internal sealed class App : Application
                 QuitIfDone();
             };
             MainWindow = _main;
-            _ = _model.Ready();
+            LoadModel();
         }
         BringForward(_main);
+    }
+
+    /// <summary>`async void` on purpose: an unexpected error ends in ShowFatalError, not in a blank window.</summary>
+    private async void LoadModel() => await _model.Ready();
+
+    private void ShowFatalError(object sender, DispatcherUnhandledExceptionEventArgs failure)
+    {
+        failure.Handled = true;
+        if (_failed) return;
+        _failed = true;
+        MessageBox.Show(failure.Exception.Message, "CF Drop", MessageBoxButton.OK, MessageBoxImage.Error);
+        Shutdown(1);
     }
 
     private void ShowShare()

@@ -4,7 +4,7 @@
 name: "cfdrop"
 arch: "${NFPM_ARCH}"
 platform: "linux"
-version: "0.4.0"
+version: "0.4.1"
 section: "utils"
 priority: "optional"
 maintainer: "Synapair <https://synapair.com>"
