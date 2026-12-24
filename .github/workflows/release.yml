@@ -137,6 +137,12 @@ jobs:
       - name: Build and package the desktop app
         run: ${{ matrix.build }}
 
+      - name: Start the Windows app and open its pages
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: powershell
+        run: ./src/native/windows/tests/smoke.ps1 -Exe src/native/windows/bin/publish/x64/cfdrop-app.exe
+
       - name: Upload desktop app artifacts
         uses: actions/upload-artifact@v4
         with:

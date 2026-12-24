@@ -32,7 +32,9 @@ internal sealed class SettingsView : ContentControl
     {
         _model = model;
         Focusable = false;
-        _rotate = new CheckBox { Content = model.T("settings.rotateSecretLabel"), FontSize = 12.5 };
+        // In a plain string, the underscore of AUTH_SECRET would mark a keyboard shortcut and disappear.
+        var rotate = model.T("settings.rotateSecretLabel");
+        _rotate = new CheckBox { Content = Ui.Label(rotate), FontSize = 12.5 }.Named(rotate);
         _storageOptions =
         [
             ("auto", model.T("settings.storageAuto")), ("r2", model.T("settings.storageR2")),
