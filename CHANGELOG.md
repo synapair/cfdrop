@@ -4,6 +4,16 @@ All notable changes to **CF Drop** (`cfdrop`) are documented in this file.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-24
+
+### Fixed
+- Dropping a file on the upload box in the web UI adds it once instead of twice.
+- **Windows app**: the window no longer stays empty below the title bar. Two button styles had the same resource names as two colors, which stopped the app while it built its first screen. Unexpected errors now show a message instead of a blank window, the window fits on small screens, and its close button stays visible at every width. Text in fields lines up with its placeholder, and the AUTH_SECRET option shows its underscore.
+- The Homebrew cask no longer prints a deprecation warning about `depends_on macos:`.
+
+### Changed
+- CI and the release workflow start the Windows app and open its three pages, so a version whose window stays blank is not released.
+
 ## [0.4.0] - 2026-12-22
 
 ### Changed
