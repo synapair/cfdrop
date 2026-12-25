@@ -1,7 +1,7 @@
 {
   "name": "@cfdrop/app",
   "productName": "CF Drop",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "CF Drop desktop app: share files from your own Cloudflare account.",
   "author": "Synapair (https://synapair.com)",
   "license": "MIT",
@@ -22,7 +22,7 @@
     "build:mac-extensions": "node ../native/scripts/build-mac-extensions.mjs --out=out/mac-extensions"
   },
   "devDependencies": {
-    "@cfdrop/ui": "0.4.1",
+    "@cfdrop/ui": "0.4.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",

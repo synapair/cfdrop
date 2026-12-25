@@ -38,7 +38,9 @@ struct RootView: View {
     } else if let config = model.config {
       ZStack {
         VStack(spacing: 0) {
-          TopBar(config: config)
+          // In front of the scroll view: it reaches up behind the title bar, where macOS 26 adds a
+          // view for its edge effect that would take every click meant for the top bar.
+          TopBar(config: config).zIndex(1)
           ScrollView {
             VStack(spacing: 0) {
               switch model.tab {
@@ -147,6 +149,11 @@ private struct WindowDragGuard: NSViewRepresentable {
 
 struct TopBar: View {
   static let height: CGFloat = 52
+  /// The close, minimize, and zoom buttons are larger from macOS 26 on.
+  private static var windowButtonsWidth: CGFloat {
+    if #available(macOS 26.0, *) { return 96 }
+    return 86
+  }
   @EnvironmentObject private var model: AppModel
   @Environment(\.wideLayout) private var wide
   let config: SafeConfig
@@ -188,9 +195,10 @@ struct TopBar: View {
       }
       .background(WindowDragGuard())
     }
-    .padding(.leading, 86)  // The window buttons.
+    .padding(.leading, Self.windowButtonsWidth)
     .padding(.trailing, 20)
     .frame(height: Self.height)
+    .background(Palette.background)  // The page scrolls behind it.
     .overlay(alignment: .bottom) { Hairline() }
   }
 
