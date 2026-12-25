@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Regenerates the app icons in `build/` from `packaging/app-icon.svg`:
- *   build/icon.icns (macOS), build/icon.ico (Windows), build/icon.png (Linux, 512 px).
+ *   build/icon.icns (macOS), build/icon.ico (Windows), build/icon.png (Linux, 512 px),
+ *   ../web/public/icon-*.png (the installed web app).
  *
  * macOS gets the artwork fitted to Apple's icon grid: an 824 px body with continuous
  * ("squircle") corners on a 1024 px canvas. macOS 26 puts icons that do not match this shape
@@ -24,6 +25,7 @@ import { fileURLToPath } from "node:url";
 const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const source = join(appDir, "packaging", "app-icon.svg");
 const buildDir = join(appDir, "build");
+const webDir = join(appDir, "..", "web", "public");
 const nativeDir = join(appDir, "..", "native", "macos", "QuickActions");
 /** The CF Drop mark (cloud with a drop cut out), shared with assets/logo.svg. */
 const markSource = join(appDir, "..", "..", "assets", "logo.svg");
@@ -129,9 +131,36 @@ try {
     ]);
   }
   run("iconutil", ["-c", "icns", iconset, "-o", join(buildDir, "icon.icns")]);
-  run("sips", ["-z", "512", "512", master, "--out", join(buildDir, "icon.png")]);
+  // Linux, Windows, and the installed web app show the artwork as it is. Quick Look draws it on
+  // white, so make the corners transparent; the mask is 1 px smaller to leave no white edge.
+  const cutout = join(work, "cutout.png");
   run("magick", [
     master,
+    "(",
+    "-size",
+    "1024x1024",
+    "xc:black",
+    "-fill",
+    "white",
+    "-draw",
+    "roundrectangle 65,65 958,958 205,205",
+    ")",
+    "-alpha",
+    "off",
+    "-compose",
+    "CopyOpacity",
+    "-composite",
+    cutout,
+  ]);
+  for (const [size, target] of [
+    [512, join(buildDir, "icon.png")],
+    [192, join(webDir, "icon-192.png")],
+    [512, join(webDir, "icon-512.png")],
+  ]) {
+    run("magick", [cutout, "-resize", `${size}x${size}`, "-strip", target]);
+  }
+  run("magick", [
+    cutout,
     "-define",
     "icon:auto-resize=256,128,64,48,32,24,16",
     join(buildDir, "icon.ico"),

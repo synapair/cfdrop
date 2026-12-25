@@ -45,6 +45,7 @@ Además:
 | Ejecutar sin instalar | `npx cfdrop-cli` |
 | CLI con Homebrew (macOS, Linux) | `brew install synapair/tap/cfdrop` |
 | App de escritorio con Homebrew (macOS) | `brew install --cask synapair/tap/cfdrop` |
+| Aplicación de escritorio (Linux: Ubuntu, Debian, Fedora, openSUSE) | `curl -fsSL https://cfdrop.synapair.com/install.sh \| sh` |
 | Scoop (Windows) | `scoop bucket add synapair https://github.com/synapair/scoop-bucket`<br />`scoop install synapair/cfdrop` |
 | Nix | `nix run github:synapair/cfdrop` |
 

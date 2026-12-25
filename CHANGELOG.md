@@ -6,7 +6,12 @@ All notable changes to **CF Drop** (`cfdrop`) are documented in this file.
 
 ## [0.4.2] - 2026-12-25
 
+### Added
+- **Linux app**: `curl -fsSL https://cfdrop.synapair.com/install.sh | sh` installs or updates it on Ubuntu, Debian, Fedora, and openSUSE. It checks the download and waits for running system updates.
+
 ### Fixed
+- **Linux app**: the text of the sign-in button on the upload page is white again, and the navigation no longer touches the controls next to it. In a narrow window it now shows icons only, so the window can be made as small as intended.
+- The app icon has transparent corners on Linux, on Windows, and in the installed web app instead of white ones.
 - **macOS app**: the tabs and the other controls in the title bar can be clicked on macOS 26. The system put an invisible view for its scroll effect over them, which 0.4.1 did not account for.
 - **macOS app**: a scrolled page no longer shows through the title bar, and the logo keeps its distance from the window buttons on macOS 26.
 

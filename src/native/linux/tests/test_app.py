@@ -78,9 +78,17 @@ async def check(app):
     assert model.config["language"] == "ja"
     model.set_tab("history")
     await snapshot(window, "history-ja")
-    window.set_default_size(800, 700)
     model.set_tab("upload")
+    # In steps, like dragging the edge: the form changes to one column on the way.
+    for width in (1000, 800):
+        window.set_default_size(width, 700)
+        await sleep(0.5)
+    assert window._width < 850, f"The window stays {window._width} px wide"
+    assert not window._wide and window._top_bar_widths[window._top_bar_style] <= window._width
     await snapshot(window, "upload-narrow-ja")
+    window.set_default_size(1500, 780)
+    await sleep(0.5)
+    assert window._wide and window._top_bar_style == 0
 
     window.confirm("Title", "Message", "Delete", model.clear_history)
     await snapshot(window, "dialog")
