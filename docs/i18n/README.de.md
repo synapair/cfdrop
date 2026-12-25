@@ -32,7 +32,7 @@ Ihre Dateien landen in einem Worker, einem R2-Bucket und einem KV-Namespace, die
 
 Außerdem:
 
-- Anmeldung per Cloudflare-OAuth im Browser (PKCE) oder per Gerätecode in SSH-Sitzungen, VMs und Containern. Für CI funktioniert ein API-Token mit eingeschränkten Rechten.
+- Anmeldung per Cloudflare-OAuth im Browser (PKCE) oder mit einem eingefügten Code in SSH-Sitzungen, VMs und Containern. Für CI funktioniert ein API-Token mit eingeschränkten Rechten.
 - CLI, interaktive TUI, Desktop-App (macOS, Windows, Linux) und lokale Web-UI mit gemeinsamer Konfiguration und gemeinsamem Upload-Verlauf.
 - Englisch, Deutsch, Spanisch, Französisch, Japanisch, Koreanisch und vereinfachtes Chinesisch, auch auf den Seiten, die Empfänger Ihrer Links sehen.
 - Technische Details: gesalzenes PBKDF2-SHA256 mit signierten `HttpOnly`-Cookies, `Cache-Control`-Voreinstellungen, `ETag` / `304`, `?dl=1` für erzwungene Downloads und Tracking nach der Antwort (`ctx.waitUntil`).
@@ -69,7 +69,7 @@ Beim ersten Upload werden Worker, KV-Namespace und (falls R2 aktiviert ist) der 
 
 ```bash
 cfdrop login              # Anmeldung im Browser (PKCE, Callback auf http://127.0.0.1:8976)
-cfdrop login --device     # Gerätecode für SSH-Sitzungen, VMs und Container
+cfdrop login --remote     # auf beliebigem Gerät bestätigen und Code einfügen, für SSH-Sitzungen, VMs und Container
 cfdrop whoami             # aktuelle Sitzung anzeigen
 cfdrop logout             # Tokens widerrufen und abmelden
 ```

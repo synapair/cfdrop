@@ -41,11 +41,6 @@ struct UploadView: View {
         title: model.t("auth.signInOAuth"), variant: .primary, size: .small,
         loading: model.authBusy, action: model.signIn
       ).fixedSize()
-      AppButton(
-        title: model.t("auth.signInDevice"), size: .small, action: model.startDeviceSignIn
-      )
-      .fixedSize()
-      .disabled(model.authBusy)
     }
   }
 

@@ -16,7 +16,7 @@ namespace CFDrop;
 
 internal enum Topic
 {
-    Language, Config, Workers, Files, Progress, Form, FormInfo, History, Tab, Theme, Dialog, Share,
+    Language, Config, Workers, Files, Progress, Form, FormInfo, History, Tab, Theme, Share,
 }
 
 internal enum ToastKind { Info, Success, Error }
@@ -41,7 +41,6 @@ internal sealed class AppModel
 
     public bool AuthBusy { get; private set; }
     public List<Account> Accounts { get; private set; } = [];
-    public DeviceSession? DeviceSession { get; private set; }
     public WorkerDiscovery Discovery { get; private set; } = new([]);
     public bool LoadingWorkers { get; private set; }
 
@@ -267,53 +266,6 @@ internal sealed class AppModel
         Publish(Topic.Config);
         Toast(T("auth.signedInToast"), ToastKind.Success);
         SignedInFromBrowser?.Invoke();
-    }
-
-    public void StartDeviceSignIn() => RunAuth(async () =>
-    {
-        DeviceSession = await Host.Call<DeviceSession>("startDeviceFlow");
-        Publish(Topic.Dialog);
-        PollDevice(DeviceSession);
-    });
-
-    private async void PollDevice(DeviceSession session)
-    {
-        while (true)
-        {
-            await Task.Delay(TimeSpan.FromSeconds(Math.Max(1.5, session.Interval)));
-            if (DeviceSession != session) return;
-            DeviceStatus status;
-            try
-            {
-                status = await Host.Call<DeviceStatus>("pollDeviceFlow", new { sessionId = session.SessionId });
-            }
-            catch (HostException error)
-            {
-                status = new("error", null, null, error.Message);
-            }
-            if (DeviceSession != session) return;
-            if (status.Status == "pending") continue;
-            DeviceSession = null;
-            Publish(Topic.Dialog);
-            if (status is { Status: "completed", Config: { } config }) FinishSignIn(new(config, status.Accounts));
-            else if (status.Status == "error") Toast(status.Error ?? T("auth.deviceFailed"), ToastKind.Error, 5);
-            return;
-        }
-    }
-
-    public async void CancelDeviceSignIn()
-    {
-        if (DeviceSession is not { } session) return;
-        DeviceSession = null;
-        Publish(Topic.Dialog);
-        try
-        {
-            await Host.Call("cancelDeviceFlow", new { sessionId = session.SessionId });
-        }
-        catch (HostException)
-        {
-            // The code expires by itself.
-        }
     }
 
     public void SignOut() => RunAuth(async () =>
