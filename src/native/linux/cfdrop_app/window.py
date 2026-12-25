@@ -14,8 +14,10 @@ from .widgets import (
 
 TABS = (("upload", "cloud-upload", "nav.upload"), ("history", "history", "nav.history"),
         ("settings", "settings", "nav.settings"))
-# Below this width the navigation shows icons only and the upload form uses one column.
+# Below this width the upload form uses one column.
 WIDE = 1024
+# What the top bar shows, from the most to the least: (the BYOA badge, titles in the navigation).
+TOP_BARS = ((True, True), (False, True), (False, False))
 
 
 class MainWindow(Gtk.ApplicationWindow):
@@ -27,6 +29,9 @@ class MainWindow(Gtk.ApplicationWindow):
         self._model = model
         self._theme = theme
         self._wide = True
+        self._width = 1140
+        self._top_bar_style = 0
+        self._top_bar_widths = {}
 
         self._top = Gtk.Box()
         # An empty title bar widget turns off the desktop's own one; the top bar replaces it.
@@ -34,7 +39,10 @@ class MainWindow(Gtk.ApplicationWindow):
         self._stack = Gtk.Stack(vhomogeneous=False)
         self._scrollers = {}
         self._views = []
-        self._content = column(Gtk.WindowHandle(child=self._top), self._stack, spacing=0)
+        self._content = column(
+            Gtk.WindowHandle(child=clamp(self._top, 100_000, shrink=True, overflow=Gtk.Overflow.HIDDEN)),
+            self._stack, spacing=0,
+        )
         self._stack.set_vexpand(True)
         self._top.set_hexpand(True)
 
@@ -69,7 +77,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if model.boot_error or not model.config:
             notice = banner("danger", text(model.boot_error, wrap=True)) if model.boot_error else loading_state("")
             self._stack.add_child(clamp(notice, 520, margin_top=80))
-            replace_children(self._top, [self._top_bar([], [])])
+            replace_children(self._top, [self._top_bar([], [], badge=True)])
             return
 
         self._upload = UploadView(model, self)
@@ -113,32 +121,48 @@ class MainWindow(Gtk.ApplicationWindow):
             toggle.set_active(tab == name)
 
     def _width_changed(self, width):
+        self._width = width
         wide = width >= WIDE
+        ready = self._model.config and not self._model.boot_error
         if wide != self._wide:
             self._wide = wide
-            if self._model.config:
+            if ready:
                 self._upload.set_wide(wide)
+        if ready and self._top_bar_widths:
+            style, widths = self._top_bar_style, self._top_bar_widths
+            if width < widths[style] or (style > 0 and width >= widths[style - 1]):
                 self._refresh_top()
 
     # Top bar
 
-    def _top_bar(self, tabs, actions):
+    def _top_bar(self, tabs, actions, badge):
         name = text("CF Drop", "heading")
-        product = row(Icon("logo", 22, "logo"), name, text("BYOA", "badge neutral", valign=CENTER) if self._wide else None, spacing=10)
+        product = row(Icon("logo", 22, "logo"), name, text("BYOA", "badge neutral", valign=CENTER) if badge else None, spacing=10)
         bar = Gtk.CenterBox(css_classes=["topbar"], hexpand=True)
         bar.set_start_widget(row(Gtk.WindowControls(side=Gtk.PackType.START), product, spacing=10, valign=CENTER))
-        bar.set_center_widget(row(*tabs, spacing=4, valign=CENTER))
+        bar.set_center_widget(row(*tabs, spacing=4, valign=CENTER, margin_start=16, margin_end=16))
         bar.set_end_widget(row(*actions, Gtk.WindowControls(side=Gtk.PackType.END), valign=CENTER))
         return bar
 
     def _refresh_top(self):
+        """Shows as much as fits: the titles are longer in some languages than in others."""
+        for style, (badge, titles) in enumerate(TOP_BARS):
+            bar = self._build_top_bar(badge, titles)
+            # Styles apply only inside the window, so it is measured there.
+            replace_children(self._top, [bar])
+            self._top_bar_style = style
+            self._top_bar_widths[style] = bar.measure(Gtk.Orientation.HORIZONTAL, -1)[0]
+            if self._top_bar_widths[style] <= self._width:
+                break
+
+    def _build_top_bar(self, badge, titles):
         model = self._model
         t, config = model.t, model.config
         self._tabs = {}
         for name, icon, key in TABS:
             count = model.history["recentCount"] if name == "history" else 0
             content = row(
-                Icon(icon, 15), text(t(key)) if self._wide else None,
+                Icon(icon, 15), text(t(key)) if titles else None,
                 text(str(count), "count", valign=CENTER, xalign=0.5) if count else None,
             )
             toggle = Gtk.ToggleButton(child=content, css_classes=["tab"], active=name == model.tab, tooltip_text=t(key))
@@ -162,7 +186,7 @@ class MainWindow(Gtk.ApplicationWindow):
             account.connect("clicked", lambda _button: model.set_tab("settings"))
         else:
             account = button(t("auth.signInOAuth"), model.sign_in, css="primary small", busy=model.auth_busy)
-        replace_children(self._top, [self._top_bar(self._tabs.values(), [theme, language, account])])
+        return self._top_bar(self._tabs.values(), [theme, language, account], badge)
 
     def _tab_clicked(self, toggle, name):
         toggle.set_active(True)  # Clicking the current tab must not turn it off.

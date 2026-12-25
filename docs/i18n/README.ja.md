@@ -45,6 +45,7 @@ CF Drop は、**あなた自身の**アカウントの Cloudflare Workers・R2�
 | インストールせずに実行 | `npx cfdrop-cli` |
 | Homebrew で CLI（macOS・Linux） | `brew install synapair/tap/cfdrop` |
 | Homebrew でデスクトップアプリ（macOS） | `brew install --cask synapair/tap/cfdrop` |
+| デスクトップアプリ（Linux: Ubuntu・Debian・Fedora・openSUSE） | `curl -fsSL https://cfdrop.synapair.com/install.sh \| sh` |
 | Scoop（Windows） | `scoop bucket add synapair https://github.com/synapair/scoop-bucket`<br />`scoop install synapair/cfdrop` |
 | Nix | `nix run github:synapair/cfdrop` |
 

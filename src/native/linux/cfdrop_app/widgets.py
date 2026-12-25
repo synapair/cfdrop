@@ -78,9 +78,10 @@ class Clamp(Gtk.LayoutManager):
 
     __gtype_name__ = "CFDropClamp"
 
-    def __init__(self, maximum, on_width=None):
+    def __init__(self, maximum, on_width=None, shrink=False):
         super().__init__()
         self._maximum = maximum
+        self._shrink = shrink
         self._on_width = on_width
         self._width = -1
 
@@ -96,6 +97,8 @@ class Clamp(Gtk.LayoutManager):
         minimum, natural, _, _ = child.measure(orientation, for_size)
         if orientation == HORIZONTAL:
             natural = max(minimum, min(natural, self._maximum))
+            if self._shrink:
+                minimum = 0
         return minimum, natural, -1, -1
 
     def do_allocate(self, widget, width, height, _baseline):
@@ -170,9 +173,11 @@ class Wrap(Gtk.LayoutManager):
             y += tallest + self._row_spacing
 
 
-def clamp(child, maximum, on_width=None, **properties):
+def clamp(child, maximum, on_width=None, shrink=False, **properties):
+    """With `shrink` the child does not limit how narrow the window can get; `on_width` has to
+    replace it with one that fits."""
     widget = Gtk.Box(**properties)
-    widget.set_layout_manager(Clamp(maximum, on_width))
+    widget.set_layout_manager(Clamp(maximum, on_width, shrink))
     widget.append(child)
     return widget
 
@@ -225,9 +230,10 @@ def copy_button(model, content, label, css="primary small", tooltip=None, silent
 def badge(label, tone="neutral", mono=False, icon=None, dot=False):
     marker = text("\u25cf", "small") if dot else Icon(icon, 11) if icon else None
     content = text(label)
-    content.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
     # Ellipsizing makes the minimum width tiny; keep short badges whole.
-    content.set_width_chars(min(len(label), 12))
+    if len(label) > 24:
+        content.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+        content.set_width_chars(12)
     return row(
         marker, content, spacing=6, css=f"badge {tone}" + (" mono" if mono else ""), valign=CENTER, halign=START
     )
@@ -292,6 +298,8 @@ def page_header(title, subtitle, actions=None):
 def empty_state(icon, message, action=None):
     circle = row(Icon(icon, 24), css="round plain", halign=CENTER)
     circle.get_first_child().set_hexpand(True)
+    if action:
+        action.set_halign(CENTER)
     return column(
         circle, text(message, "hint", wrap=True, xalign=0.5), action,
         spacing=12, halign=CENTER, margin_top=40, margin_bottom=40,

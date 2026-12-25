@@ -45,6 +45,7 @@ CF Drop 将文件上传到**你自己**账户中的 Cloudflare Workers、R2 和 
 | 免安装直接运行 | `npx cfdrop-cli` |
 | Homebrew 安装 CLI（macOS、Linux） | `brew install synapair/tap/cfdrop` |
 | Homebrew 安装桌面应用（macOS） | `brew install --cask synapair/tap/cfdrop` |
+| 桌面应用（Linux：Ubuntu、Debian、Fedora、openSUSE） | `curl -fsSL https://cfdrop.synapair.com/install.sh \| sh` |
 | Scoop（Windows） | `scoop bucket add synapair https://github.com/synapair/scoop-bucket`<br />`scoop install synapair/cfdrop` |
 | Nix | `nix run github:synapair/cfdrop` |
 

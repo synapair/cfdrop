@@ -54,8 +54,7 @@ window.cfdrop { background: @background; color: @foreground; font-size: 14px; }
 .cfdrop .row.hoverable:hover { border-color: @input; }
 .cfdrop .share-row { padding: 12px 16px; border-bottom: 1px solid @border; }
 .cfdrop .banner { border: 1px solid; border-radius: 12px; padding: 14px 16px; font-size: 13.5px; }
-.cfdrop .banner label { color: @foreground; }
-.cfdrop .banner label.muted { color: @muted_foreground; }
+.cfdrop .banner > label, .cfdrop .banner > box:not(.badge) > label:not(.muted) { color: @foreground; }
 .cfdrop .badge { border: 1px solid; border-radius: 99px; padding: 0 10px; min-height: 20px;
   font-size: 12px; font-weight: 600; }
 .cfdrop .badge.mono { font-family: monospace; font-size: 11px; }
