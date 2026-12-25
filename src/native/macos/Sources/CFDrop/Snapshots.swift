@@ -77,6 +77,15 @@
       await settle()
       await click(window, x: 480, fromTop: TopBar.height / 2)
       print("Title bar click opens History: \(model.tab == .history)")
+      // Events sent by hand skip the system's own handling of the title bar, so also check which
+      // view is under the pointer: the drag area belongs in the gaps only.
+      if let frame = window.contentView?.superview {
+        let dragged = stride(from: CGFloat(90), to: frame.bounds.width, by: 10).filter { x in
+          let point = NSPoint(x: x, y: frame.bounds.height - TopBar.height / 2)
+          return frame.hitTest(point).map { String(describing: type(of: $0)) } == "DragView"
+        }
+        print("Title bar drag area: \(dragged.map { Int($0) })")
+      }
 
       if let item = model.history.items.first {
         model.dialog = .delete(slug: item.slug, fileName: item.fileName)

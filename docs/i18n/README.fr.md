@@ -32,7 +32,7 @@ Vos fichiers sont stockés dans un Worker, un bucket R2 et un namespace KV que C
 
 Et aussi :
 
-- Connexion via Cloudflare OAuth dans le navigateur (PKCE) ou par code d'appareil dans les sessions SSH, les VM et les conteneurs. Pour la CI, un jeton d'API aux droits limités fonctionne aussi.
+- Connexion via Cloudflare OAuth dans le navigateur (PKCE) ou en collant un code dans les sessions SSH, les VM et les conteneurs. Pour la CI, un jeton d'API aux droits limités fonctionne aussi.
 - Une CLI, une TUI interactive, une application de bureau (macOS, Windows, Linux) et une interface web locale, avec la même configuration et le même historique d'envois.
 - Anglais, allemand, espagnol, français, japonais, coréen et chinois simplifié, y compris sur les pages que voient les personnes qui ouvrent vos liens.
 - Côté technique : PBKDF2-SHA256 salé avec cookies `HttpOnly` signés, préréglages `Cache-Control`, `ETag` / `304`, `?dl=1` pour forcer le téléchargement et suivi exécuté après la réponse (`ctx.waitUntil`).
@@ -69,7 +69,7 @@ Lancez `cfdrop` sans argument pour ouvrir le tableau de bord interactif. Vous po
 
 ```bash
 cfdrop login              # connexion dans le navigateur (PKCE, callback sur http://127.0.0.1:8976)
-cfdrop login --device     # code d'appareil, pour SSH, VM et conteneurs
+cfdrop login --remote     # autoriser sur n'importe quel appareil et coller un code, pour SSH, VM et conteneurs
 cfdrop whoami             # afficher la session en cours
 cfdrop logout             # révoquer les jetons et se déconnecter
 ```

@@ -54,8 +54,8 @@ export async function runGuidedSetupWizard(
   updated.language = await promptLanguagePicker(updated.language, t);
   t = createTranslator(updated.language);
 
-  // Step 1: Choose authentication method (OAuth PKCE / Device Flow / Static API Token)
-  const authMethod = await selectPrompt<"browser" | "device" | "api-token">({
+  // Step 1: Choose authentication method (browser / pasted code / API token)
+  const authMethod = await selectPrompt<"browser" | "remote" | "api-token">({
     message: t("oauth.methodPrompt"),
     hint: t("common.navHint"),
     options: [
@@ -65,9 +65,9 @@ export async function runGuidedSetupWizard(
         hint: t("oauth.methodBrowserHint"),
       },
       {
-        value: "device",
-        label: t("oauth.methodDevice"),
-        hint: t("oauth.methodDeviceHint"),
+        value: "remote",
+        label: t("oauth.methodRemote"),
+        hint: t("oauth.methodRemoteHint"),
       },
       {
         value: "api-token",
@@ -77,7 +77,7 @@ export async function runGuidedSetupWizard(
     ],
   });
 
-  if (authMethod === "browser" || authMethod === "device") {
+  if (authMethod === "browser" || authMethod === "remote") {
     updated = await runOAuthLoginFlow(updated, ctx, { flow: authMethod });
     if (!updated.accountId) {
       updated.accountId = await textPrompt({
@@ -286,7 +286,7 @@ export async function runSettingsMenu(
           {
             value: "oauth-login",
             label: t("settings.optOAuthLogin"),
-            hint: config.oauth.clientId || "PKCE / Device Code",
+            hint: config.oauth.clientId || "PKCE",
           },
           ...(config.oauthTokens
             ? [

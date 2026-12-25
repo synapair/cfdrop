@@ -77,8 +77,6 @@ struct SettingsView: View {
           AppButton(
             title: model.t("auth.signInOAuth"), variant: .primary, loading: model.authBusy,
             action: model.signIn)
-          AppButton(title: model.t("auth.signInDevice"), action: model.startDeviceSignIn)
-            .disabled(model.authBusy)
           if config.authMode != "none" {
             AppButton(title: model.t("auth.signOut"), variant: .danger, action: model.signOut)
               .disabled(model.authBusy)

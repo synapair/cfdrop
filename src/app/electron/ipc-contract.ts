@@ -18,8 +18,6 @@ import type {
   AppUploadResponse,
   ConnectionDiagnostics,
   DeployWorkerResponse,
-  DeviceFlowStartResult,
-  DeviceFlowStatusResult,
   HostedFilesResult,
   OAuthLoginResult,
   RuntimeInfo,
@@ -64,9 +62,6 @@ export interface DesktopRpc {
   listWorkers(): WorkerDiscoveryResult;
 
   loginWithBrowserPkce(options?: { clientId?: string }): OAuthLoginResult;
-  startDeviceFlow(options?: { clientId?: string }): DeviceFlowStartResult;
-  pollDeviceFlow(sessionId: string): DeviceFlowStatusResult;
-  cancelDeviceFlow(sessionId: string): void;
   logout(): SafeConfigSnapshot;
 
   uploadFile(taskId: string, request: DesktopUploadRequest): AppUploadResponse;

@@ -30,7 +30,6 @@ class Model:
 
         self.auth_busy = False
         self.accounts = []
-        self.device_session = None
         self.workers = []
         self.subdomain = None
         self.loading_workers = False
@@ -207,41 +206,6 @@ class Model:
         self.accounts = result.get("accounts") or []
         self.toast(self.t("auth.signedInToast"), "success")
         self.publish("config signed-in")
-
-    def start_device_sign_in(self):
-        async def work():
-            self.device_session = await self.host.call("startDeviceFlow")
-            self.publish("dialog")
-            spawn(self._poll_device(self.device_session))
-
-        self._run_auth(work)
-
-    async def _poll_device(self, session):
-        while True:
-            await sleep(max(1.5, session["interval"]))
-            if self.device_session is not session:
-                return
-            try:
-                status = await self.host.call("pollDeviceFlow", sessionId=session["sessionId"])
-            except HostError as error:
-                status = {"status": "error", "error": str(error)}
-            if self.device_session is not session:
-                return
-            if status["status"] == "pending":
-                continue
-            self.device_session = None
-            self.publish("dialog")
-            if status["status"] == "completed":
-                self._finish_sign_in(status)
-            elif status["status"] == "error":
-                self.toast(status.get("error") or self.t("auth.deviceFailed"), "error", 5)
-            return
-
-    def cancel_device_sign_in(self):
-        session, self.device_session = self.device_session, None
-        self.publish("dialog")
-        if session:
-            self.host.call("cancelDeviceFlow", sessionId=session["sessionId"])
 
     def sign_out(self):
         async def work():

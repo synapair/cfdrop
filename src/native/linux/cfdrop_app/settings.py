@@ -82,7 +82,6 @@ class SettingsView(Gtk.Box):
             text(t("settings.oauthSectionDesc"), "hint", wrap=True),
             wrap(
                 button(t("auth.signInOAuth"), model.sign_in, css="primary", busy=not idle),
-                button(t("auth.signInDevice"), model.start_device_sign_in, sensitive=idle),
                 sign_out,
             ),
             account, title=t("settings.authSection"), actions=status,

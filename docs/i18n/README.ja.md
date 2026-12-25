@@ -32,7 +32,7 @@ CF Drop は、**あなた自身の**アカウントの Cloudflare Workers・R2�
 
 ほかにも:
 
-- Cloudflare OAuth でログインできます。ブラウザ（PKCE）のほか、SSH・VM・コンテナではデバイスコードを使います。CI では権限を絞った API トークンも使えます。
+- Cloudflare OAuth でログインできます。ブラウザ（PKCE）のほか、SSH・VM・コンテナでは、別の端末のブラウザに表示されたコードを貼り付けます。CI では権限を絞った API トークンも使えます。
 - CLI、対話型 TUI、デスクトップアプリ（macOS・Windows・Linux）、ローカル Web UI。設定とアップロード履歴は共通です。
 - 英語・ドイツ語・スペイン語・フランス語・日本語・韓国語・簡体字中国語。リンクを開いた人が見るページも含みます。
 - 中身について: ソルト付き PBKDF2-SHA256 と署名付き `HttpOnly` Cookie、`Cache-Control` のプリセット、`ETag` / `304`、`?dl=1` での強制ダウンロード、応答のあとに実行するアクセス記録（`ctx.waitUntil`）。
@@ -69,7 +69,7 @@ cfdrop ./report.pdf       # ファイルをアップロード（公開 URL が�
 
 ```bash
 cfdrop login              # ブラウザでログイン（PKCE、コールバック先 http://127.0.0.1:8976）
-cfdrop login --device     # デバイスコード方式（SSH・VM・コンテナ向け）
+cfdrop login --remote     # 別の端末で承認し、コードを貼り付け（SSH・VM・コンテナ向け）
 cfdrop whoami             # 現在のセッションを表示
 cfdrop logout             # トークンを取り消してサインアウト
 ```

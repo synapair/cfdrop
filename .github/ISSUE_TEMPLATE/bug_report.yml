@@ -85,6 +85,6 @@ body:
       label: Sign-in method
       options:
         - OAuth (browser)
-        - OAuth (device code)
+        - OAuth (cfdrop login --remote)
         - API token
         - Not signed in

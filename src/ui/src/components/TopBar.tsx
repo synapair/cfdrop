@@ -139,7 +139,7 @@ export function TopBar({
           })}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2 [-webkit-app-region:no-drag]">
+        <div className="flex min-w-0 items-center gap-2 [-webkit-app-region:no-drag]">
           <Button
             variant="secondary"
             size="icon"
@@ -176,7 +176,7 @@ export function TopBar({
             <Button
               variant="secondary"
               size="sm"
-              className="max-w-[9.5rem] md:max-w-none"
+              className="max-w-[9.5rem] min-w-0 shrink md:max-w-none"
               onClick={() => onSelectTab("settings")}
             >
               <StatusDot color="success" />

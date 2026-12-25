@@ -268,25 +268,6 @@ async function handleAuthRoute(
     return true;
   }
 
-  if (method === "POST" && pathname === "/api/auth/oauth/device/start") {
-    const body = await readJsonBody<{ clientId?: string }>(req);
-    sendJson(res, 200, await service.startDeviceFlow({ clientId: body.clientId }));
-    return true;
-  }
-
-  if (method === "GET" && pathname.startsWith("/api/auth/oauth/device/status/")) {
-    const sessionId = decodeURIComponent(pathname.slice("/api/auth/oauth/device/status/".length));
-    sendJson(res, 200, service.pollDeviceFlow(sessionId));
-    return true;
-  }
-
-  if (method === "POST" && pathname.startsWith("/api/auth/oauth/device/cancel/")) {
-    const sessionId = decodeURIComponent(pathname.slice("/api/auth/oauth/device/cancel/".length));
-    service.cancelDeviceFlow(sessionId);
-    sendJson(res, 200, { ok: true });
-    return true;
-  }
-
   if (method === "POST" && pathname === "/api/auth/logout") {
     sendJson(res, 200, await service.logout());
     return true;
