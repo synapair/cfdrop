@@ -4,6 +4,15 @@ All notable changes to **CF Drop** (`cfdrop`) are documented in this file.
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-25
+
+### Fixed
+- **macOS app**: the tabs and the other controls in the title bar can be clicked on macOS 26. The system put an invisible view for its scroll effect over them, which 0.4.1 did not account for.
+- **macOS app**: a scrolled page no longer shows through the title bar, and the logo keeps its distance from the window buttons on macOS 26.
+
+### Changed
+- CI starts the Mac app, clicks in its title bar, and draws its screens.
+
 ## [0.4.1] - 2026-12-25
 
 ### Fixed

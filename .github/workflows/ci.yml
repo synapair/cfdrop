@@ -102,6 +102,11 @@ jobs:
         shell: powershell
         run: ./src/native/windows/tests/smoke.ps1 -Exe src/native/windows/bin/publish/x64/cfdrop-app.exe
 
+      - name: Draw the Mac app's screens and click in its title bar
+        if: runner.os == 'macOS'
+        timeout-minutes: 10
+        run: src/native/macos/tests/smoke.sh snapshots
+
       - name: Open the disk images and check the apps in them
         if: runner.os == 'macOS'
         timeout-minutes: 5
@@ -126,8 +131,8 @@ jobs:
           CFDROP_SNAPSHOTS="$PWD/snapshots" xvfb-run -a /usr/bin/python3 src/native/linux/tests/test_app.py
 
       - name: Upload screenshots
-        if: always() && runner.os == 'Linux'
+        if: always() && runner.os != 'Windows'
         uses: actions/upload-artifact@v4
         with:
-          name: linux-screenshots
+          name: ${{ matrix.name }}-screenshots
           path: snapshots
