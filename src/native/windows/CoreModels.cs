@@ -38,9 +38,6 @@ internal sealed record ServiceStatus(
 internal sealed record Diagnostics(ServiceStatus Workers, ServiceStatus Kv, ServiceStatus R2);
 
 internal sealed record LoginResult(SafeConfig Config, List<Account>? Accounts);
-internal sealed record DeviceSession(
-    string SessionId, string UserCode, string VerificationUri, string? VerificationUriComplete, double Interval);
-internal sealed record DeviceStatus(string Status, SafeConfig? Config, List<Account>? Accounts, string? Error);
 
 internal sealed record StagedFile(
     string Id, string Path, string FileName, long Size, string SizeLabel, string TypeLabel, string Category,

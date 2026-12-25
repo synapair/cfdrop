@@ -100,10 +100,6 @@ class UploadView(Gtk.Box):
                 spacing=2, hexpand=True,
             ),
             button(t("auth.signInOAuth"), self._model.sign_in, css="primary small", busy=self._model.auth_busy),
-            button(
-                t("auth.signInDevice"), self._model.start_device_sign_in, css="small",
-                sensitive=not self._model.auth_busy,
-            ),
         )
 
     def _open_with_banner(self):

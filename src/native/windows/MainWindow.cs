@@ -42,7 +42,6 @@ internal sealed class MainWindow : Window
     private readonly Grid _root;
     private object[] _views = [];
     private UploadView? _upload;
-    private Action? _dialogClosed;
     private bool _wide = true;
     private bool _labels = true;
     private double _labeledWidth;
@@ -161,7 +160,6 @@ internal sealed class MainWindow : Window
 
         _model.Listen(RefreshTop, Topic.Config, Topic.History, Topic.Theme);
         _model.Listen(ShowTab, Topic.Tab);
-        _model.Listen(ShowDeviceDialog, Topic.Dialog);
         _upload.SetWide(_wide);
         RefreshTop();
         ShowTab();
@@ -471,7 +469,7 @@ internal sealed class MainWindow : Window
 
     // Dialogs
 
-    private void ShowDialogPanel(string title, Action? closed, params UIElement?[] children)
+    private void ShowDialogPanel(string title, params UIElement?[] children)
     {
         var header = Ui.Row(
             8, Ui.Text(title, 17, FontWeights.Bold, wrap: true).Grow(),
@@ -485,7 +483,6 @@ internal sealed class MainWindow : Window
             Effect = new DropShadowEffect { BlurRadius = 48, ShadowDepth = 16, Direction = 270, Opacity = 0.25 },
             Child = Ui.Column(18, all),
         }.Paint(Border.BackgroundProperty, "Surface").Paint(Border.BorderBrushProperty, "Border"));
-        _dialogClosed = closed;
         SetDialogVisible(true);
         _dialog.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
     }
@@ -502,10 +499,7 @@ internal sealed class MainWindow : Window
     private void CloseDialog()
     {
         if (_dialog.Visibility != Visibility.Visible) return;
-        var closed = _dialogClosed;
-        _dialogClosed = null;
         SetDialogVisible(false);
-        closed?.Invoke();
     }
 
     /// <summary>The dialog closes unless `work` returns false.</summary>
@@ -523,7 +517,7 @@ internal sealed class MainWindow : Window
             else Show(false);
         }
         Show(false);
-        ShowDialogPanel(title, null, Ui.Text(message, 15, color: "MutedForeground", wrap: true), buttons);
+        ShowDialogPanel(title, Ui.Text(message, 15, color: "MutedForeground", wrap: true), buttons);
     }
 
     public async void ShowStats(string slug)
@@ -531,34 +525,7 @@ internal sealed class MainWindow : Window
         var body = Ui.Column(18, Ui.LoadingState(_model.T("common.loading")));
         var done = Ui.Button(_model.T("common.close"), CloseDialog, size: ButtonSize.Small);
         done.HorizontalAlignment = HorizontalAlignment.Right;
-        ShowDialogPanel(_model.T("history.statsTitle", ("slug", slug)), null, body, done);
+        ShowDialogPanel(_model.T("history.statsTitle", ("slug", slug)), body, done);
         body.Fill(HistoryView.StatsContent(_model, await _model.LoadStats(slug)));
-    }
-
-    private void ShowDeviceDialog()
-    {
-        if (_model.DeviceSession is not { } session)
-        {
-            _dialogClosed = null;
-            CloseDialog();
-            return;
-        }
-        var code = Ui.Selectable(session.UserCode, 28, mono: true);
-        code.FontWeight = FontWeights.Bold;
-        code.HorizontalAlignment = HorizontalAlignment.Center;
-        var codeBox = Ui.Box(code, 16, 16).Paint(Border.BackgroundProperty, "Muted");
-        ShowDialogPanel(
-            _model.T("auth.deviceTitle"), _model.CancelDeviceSignIn,
-            Ui.Text(_model.T("auth.deviceDesc"), 15, color: "MutedForeground", wrap: true), codeBox,
-            Ui.Row(
-                12, Ui.CopyButton(_model, session.UserCode, _model.T("auth.deviceCopyCode"), "Secondary", ButtonSize.Medium),
-                Ui.Spacer(),
-                Ui.Button(
-                    _model.T("auth.deviceOpenLink"),
-                    () => _model.OpenLink(session.VerificationUriComplete ?? session.VerificationUri), "Primary",
-                    icon: Symbol.ExternalLink)),
-            Ui.Row(
-                8, Ui.Spinner(), Ui.Text(_model.T("auth.deviceWaiting"), color: "MutedForeground").Grow(),
-                Ui.Button(_model.T("common.cancel"), CloseDialog, "Ghost", ButtonSize.Small)));
     }
 }

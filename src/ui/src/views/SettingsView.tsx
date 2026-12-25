@@ -76,7 +76,6 @@ export function SettingsView({
   accounts,
   authBusy,
   onStartOAuthPkce,
-  onStartDeviceFlow,
   onLogout,
   onConfigChanged,
   hosted = false,
@@ -86,7 +85,6 @@ export function SettingsView({
   accounts: SafeAccountInfo[];
   authBusy: boolean;
   onStartOAuthPkce: () => void;
-  onStartDeviceFlow: () => void;
   onLogout: () => void;
   onConfigChanged: (next: SafeConfigSnapshot) => void;
   /** Hosted web app: credentials live in browser storage rather than on disk. */
@@ -233,9 +231,6 @@ export function SettingsView({
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" loading={authBusy} onClick={onStartOAuthPkce}>
               {t("auth.signInOAuth")}
-            </Button>
-            <Button variant="secondary" disabled={authBusy} onClick={onStartDeviceFlow}>
-              {t("auth.signInDevice")}
             </Button>
             {config.authMode !== "none" && (
               <Button variant="danger" disabled={authBusy} onClick={onLogout}>

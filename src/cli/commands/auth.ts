@@ -7,7 +7,7 @@ export async function handleLogin(ctx: CliCommandContext): Promise<number> {
   const { config, t, values, interactive, interactiveCtx, out } = ctx;
   try {
     const updated = await runOAuthLoginFlow(config, interactiveCtx, {
-      flow: values.device ? "device" : interactive ? undefined : "browser",
+      flow: values.remote || values.device ? "remote" : interactive ? undefined : "browser",
       clientId: values["client-id"],
       noBrowser: values["no-browser"],
       autoSaveConfig: true,

@@ -140,22 +140,6 @@ export interface AppUploadResponse {
   historyEntry: UploadHistoryEntry;
 }
 
-export interface DeviceFlowStartResult {
-  sessionId: string;
-  userCode: string;
-  verificationUri: string;
-  verificationUriComplete?: string;
-  expiresIn: number;
-  interval: number;
-}
-
-export interface DeviceFlowStatusResult {
-  status: "pending" | "completed" | "error" | "cancelled";
-  config?: SafeConfigSnapshot;
-  accounts?: SafeAccountInfo[];
-  error?: string;
-}
-
 export interface OAuthLoginResult {
   config: SafeConfigSnapshot;
   accounts: SafeAccountInfo[];
@@ -185,10 +169,10 @@ export interface CfDropAdapter {
   listWorkers(): Promise<WorkerDiscoveryResult>;
 
   // OAuth 2.0 flows
-  loginWithBrowserPkce(options?: { clientId?: string }): Promise<OAuthLoginResult>;
-  startDeviceFlow(options?: { clientId?: string }): Promise<DeviceFlowStartResult>;
-  pollDeviceFlow(sessionId: string): Promise<DeviceFlowStatusResult>;
-  cancelDeviceFlow(sessionId: string): Promise<void>;
+  /** Null: the page leaves for Cloudflare; `resumeSignIn` finishes when it is back. */
+  loginWithBrowserPkce(options?: { clientId?: string }): Promise<OAuthLoginResult | null>;
+  /** Finishes a sign-in that left the page. Null: there is none. */
+  resumeSignIn?(): Promise<OAuthLoginResult | null>;
   logout(): Promise<SafeConfigSnapshot>;
 
   // Upload & Gateway operations

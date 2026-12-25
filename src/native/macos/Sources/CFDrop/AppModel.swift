@@ -41,7 +41,6 @@ final class AppModel: ObservableObject {
   // Sign-in and account
   @Published private(set) var authBusy = false
   @Published private(set) var accounts: [Account] = []
-  @Published private(set) var deviceSession: DeviceSession?
   @Published private(set) var discovery = WorkerDiscovery(workers: [])
   @Published private(set) var loadingWorkers = false
 
@@ -80,7 +79,6 @@ final class AppModel: ObservableObject {
   private var bootTask: Task<Void, Never>?
   private var describeTask: Task<Void, Never>?
   private var historyTask: Task<Void, Never>?
-  private var deviceTask: Task<Void, Never>?
   private var uploadTaskID = ""
   private var deployTaskID = ""
 
@@ -218,49 +216,6 @@ final class AppModel: ObservableObject {
     accounts = result.accounts
     toast(t("auth.signedInToast"), .success)
     onSignedIn()
-  }
-
-  func startDeviceSignIn() {
-    guard !authBusy else { return }
-    authBusy = true
-    Task {
-      defer { authBusy = false }
-      do {
-        let session: DeviceSession = try await host.call("startDeviceFlow")
-        deviceSession = session
-        deviceTask = Task { await pollDeviceSignIn(session) }
-      } catch { report(error) }
-    }
-  }
-
-  private func pollDeviceSignIn(_ session: DeviceSession) async {
-    while !Task.isCancelled {
-      try? await Task.sleep(nanoseconds: UInt64(max(1.5, session.interval) * 1_000_000_000))
-      guard !Task.isCancelled else { return }
-      do {
-        let status: DeviceStatus = try await host.call(
-          "pollDeviceFlow", ["sessionId": session.sessionId])
-        guard !Task.isCancelled else { return }
-        if status.status == "pending" { continue }
-        deviceSession = nil
-        if status.status == "completed", let config = status.config {
-          finishSignIn(LoginResult(config: config, accounts: status.accounts ?? []))
-        } else if status.status == "error" {
-          toast(status.error ?? t("auth.deviceFailed"), .error, seconds: 5)
-        }
-      } catch {
-        deviceSession = nil
-        report(error)
-      }
-      return
-    }
-  }
-
-  func cancelDeviceSignIn() {
-    guard let session = deviceSession else { return }
-    deviceTask?.cancel()
-    deviceSession = nil
-    Task { _ = try? await host.call("cancelDeviceFlow", ["sessionId": session.sessionId], as: Ignored.self) }
   }
 
   func signOut() {

@@ -22,8 +22,6 @@
 import type {
   ConnectionDiagnostics,
   DeployWorkerResponse,
-  DeviceFlowStartResult,
-  DeviceFlowStatusResult,
   OAuthLoginResult,
   SafeAccountInfo,
   SafeConfigSnapshot,
@@ -171,9 +169,6 @@ export interface HostRpc {
 
   /** Emits `openUrl` with the sign-in page, then waits for the browser to come back. */
   loginWithBrowser(): OAuthLoginResult;
-  startDeviceFlow(): DeviceFlowStartResult;
-  pollDeviceFlow(params: { sessionId: string }): DeviceFlowStatusResult;
-  cancelDeviceFlow(params: { sessionId: string }): null;
   logout(): SafeConfigSnapshot;
 
   stageFiles(params: { paths: string[]; openedFromOs?: boolean; cwd?: string }): StagedFileView[];

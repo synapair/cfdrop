@@ -13,8 +13,9 @@ import {
   loadConfig,
   loadOAuthTokens,
   loginWithBrowserPkce,
-  loginWithDeviceFlow,
+  loginWithPastedCode,
   logoutOAuth,
+  parsePastedCode,
   resolveValidAuthConfig,
   saveOAuthTokens,
 } from "../src/core/index.ts";
@@ -149,67 +150,62 @@ describe("core/oauth", () => {
     );
   });
 
-  it("completes Device Authorization Grant flow with polling", async () => {
-    const issuer = "https://mock-device.example.test";
-    let pollCount = 0;
-    let receivedCode = "";
-
-    const mockFetch: typeof fetch = async (input, init) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-
-      if (url.endsWith("/.well-known/openid-configuration")) {
-        return Response.json({
-          device_authorization_endpoint: `${issuer}/oauth2/device/auth`,
-          token_endpoint: `${issuer}/oauth2/token`,
-          userinfo_endpoint: `${issuer}/oauth2/userinfo`,
-        });
-      }
-
-      if (url === `${issuer}/oauth2/device/auth`) {
-        return Response.json({
-          device_code: "dev-code-999",
-          user_code: "WXYZ-1234",
-          verification_uri: `${issuer}/oauth2/device`,
-          expires_in: 600,
-          interval: 0.05, // fast test interval
-        });
-      }
-
-      if (url === `${issuer}/oauth2/token`) {
-        const body = new URLSearchParams(String(init?.body ?? ""));
-        assert.equal(body.get("grant_type"), "urn:ietf:params:oauth:grant-type:device_code");
-        pollCount++;
-        if (pollCount === 1) {
-          return Response.json({ error: "authorization_pending" }, { status: 400 });
-        }
-        return Response.json({
-          access_token: "device-access-token",
-          refresh_token: "device-refresh-token",
-          expires_in: 1800,
-        });
-      }
-
-      if (url === `${issuer}/oauth2/userinfo`) {
-        return Response.json({ email: "vm-user@example.com" });
-      }
-
-      return new Response("Not Found", { status: 404 });
-    };
-
-    const tokens = await loginWithDeviceFlow({
-      clientId: "device-client",
-      issuerUrl: issuer,
-      fetchImpl: mockFetch,
-      onDeviceCode: (info) => {
-        receivedCode = info.userCode;
-      },
-    });
-
-    assert.equal(receivedCode, "WXYZ-1234");
-    assert.equal(pollCount, 2);
-    assert.equal(tokens.accessToken, "device-access-token");
-    assert.equal(tokens.userEmail, "vm-user@example.com");
+  it("reads a pasted code or the address of the page that could not load", () => {
+    const expected = { code: "abc", state: "s1" };
+    assert.deepEqual(parsePastedCode(" abc#s1\n"), expected);
+    assert.deepEqual(parsePastedCode("http://127.0.0.1:8976/oauth/callback?code=abc&state=s1"), expected);
+    for (const input of ["", "abc", "abc#", "#s1", "a#b#c", "http://127.0.0.1:8976/?code=abc", "http://"]) {
+      assert.equal(parsePastedCode(input), null, input);
+    }
   });
+
+  for (const bundled of [true, false]) {
+    it(`signs in with a pasted code (${bundled ? "bundled" : "custom"} OAuth client)`, async () => {
+      const clientId = bundled ? CF_OAUTH_DEFAULTS.CLIENT_ID : "custom-client";
+      const redirectUri = bundled
+        ? "https://cfdrop.synapair.com/api/auth/oauth/callback"
+        : "http://127.0.0.1:8976/oauth/callback";
+      let challenge = "";
+      const mockFetch: typeof fetch = async (input, init) => {
+        const url = String(input instanceof Request ? input.url : input);
+        if (url.endsWith("/oauth2/token")) {
+          const body = new URLSearchParams(String(init?.body ?? ""));
+          assert.equal(body.get("grant_type"), "authorization_code");
+          assert.equal(body.get("code"), "the-code");
+          assert.equal(body.get("redirect_uri"), redirectUri);
+          const verifier = body.get("code_verifier") ?? "";
+          assert.equal(createHash("sha256").update(verifier).digest("base64url"), challenge);
+          return Response.json({ access_token: "pasted-token", expires_in: 1800 });
+        }
+        if (url.endsWith("/oauth2/userinfo")) return Response.json({ email: "vm@example.com" });
+        return new Response("Not Found", { status: 404 });
+      };
+
+      const signIn = (answer: (state: string) => string) =>
+        loginWithPastedCode({
+          clientId,
+          fetchImpl: mockFetch,
+          readCode: async ({ authorizeUrl, showsCode, isValid }) => {
+            const params = new URL(authorizeUrl).searchParams;
+            const state = params.get("state") ?? "";
+            challenge = params.get("code_challenge") ?? "";
+            assert.equal(showsCode, bundled);
+            assert.equal(state.startsWith("cli."), bundled);
+            assert.equal(params.get("redirect_uri"), redirectUri);
+            assert.equal(isValid("the-code#other"), false);
+            assert.equal(isValid(answer(state)), !answer(state).endsWith("other"));
+            return answer(state);
+          },
+        });
+
+      const tokens = await signIn((state) =>
+        bundled ? `the-code#${state}` : `${redirectUri}?code=the-code&state=${state}`,
+      );
+      assert.equal(tokens.accessToken, "pasted-token");
+      assert.equal(tokens.userEmail, "vm@example.com");
+      await assert.rejects(signIn(() => "the-code#other"), /does not belong/);
+    });
+  }
 
   it("silently refreshes expiring OAuth tokens, persists them, and revokes on logout", async () => {
     const tmp = await mkdtemp(join(tmpdir(), "cfdrop-oauth-"));

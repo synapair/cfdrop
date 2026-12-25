@@ -14,8 +14,6 @@ import type {
   CfDropAdapter,
   ConnectionDiagnostics,
   DeployWorkerResponse,
-  DeviceFlowStartResult,
-  DeviceFlowStatusResult,
   HostedFilesResult,
   OAuthLoginResult,
   ProgressEvent,
@@ -28,6 +26,8 @@ import type {
   UploadHistoryEntry,
   WorkerDiscoveryResult,
 } from "../../shared/index.ts";
+import { clearPendingSignIn, savePendingSignIn, takeAnsweredSignIn } from "../pending-sign-in.ts";
+import type { PendingSignIn } from "../pending-sign-in.ts";
 import { localeFromPath, pathForLocale } from "../seo.ts";
 
 const HOSTED_CONFIG_KEY = "cfdrop.hosted.config.v1";
@@ -205,11 +205,58 @@ async function generateBrowserPkce(): Promise<{
   return { codeVerifier, codeChallenge, state };
 }
 
+/** Whether sign-in leaves this page and comes back, instead of using a popup window. */
+function signsInSameWindow(): boolean {
+  const installed =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return installed || window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+}
+
 export function createWebAdapter(apiBase: string = "/api"): CfDropAdapter {
   const normalizedBase = apiBase.replace(/\/+$/, "");
   let runtimePromise: Promise<RuntimeInfo> | null = null;
   let isHostedMode = false;
-  let activeHostedClientId = "";
+
+  /** Exchanges the authorization code and stores the session in this browser. */
+  const finishSignIn = async (pending: PendingSignIn, code: string): Promise<OAuthLoginResult> => {
+    const res = await fetch(`${normalizedBase}/auth/oauth/exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        code,
+        codeVerifier: pending.codeVerifier,
+        redirectUri: pending.redirectUri,
+        clientId: pending.clientId,
+      }),
+    });
+    const data = (await res.json()) as {
+      tokens: {
+        accessToken: string;
+        refreshToken?: string;
+        expiresAt?: string;
+        userEmail?: string;
+        clientId?: string;
+      };
+      accounts: SafeAccountInfo[];
+      error?: string;
+    };
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+    const latest = readHostedConfig();
+    const next: HostedStoredConfig = {
+      ...latest,
+      accountId: latest.accountId || data.accounts[0]?.id || "",
+      apiToken: "",
+      oauthAccessToken: data.tokens.accessToken,
+      oauthRefreshToken: data.tokens.refreshToken,
+      oauthExpiresAt: data.tokens.expiresAt,
+      oauthUserEmail: data.tokens.userEmail,
+      oauthClientId: data.tokens.clientId || pending.clientId,
+    };
+    writeHostedConfig(next);
+    return { config: toSafeSnapshot(next), accounts: data.accounts };
+  };
 
   const baseAdapter = createHttpAdapter({
     apiBase: normalizedBase,
@@ -217,15 +264,11 @@ export function createWebAdapter(apiBase: string = "/api"): CfDropAdapter {
 
     async loginWithBrowserPkce(client, options) {
       if (isHostedMode) {
-        // Open popup synchronously inside the click handler so browsers never block it
-        const popup = window.open(
-          "about:blank",
-          "cfdrop_oauth",
-          "width=560,height=720,noopener=no",
-        );
-        if (!popup) {
-          throw new Error("Popup was blocked by the browser. Please allow popups for this site and try again.");
-        }
+        // Installed on a phone, the app has no second window that could report back.
+        // Opened synchronously inside the click handler so browsers do not block it.
+        const popup = signsInSameWindow()
+          ? null
+          : window.open("about:blank", "cfdrop_oauth", "width=560,height=720,noopener=no");
         try {
           const cur = readHostedConfig();
           const requestedClientId = options?.clientId?.trim() || cur.oauthClientId || "";
@@ -249,6 +292,21 @@ export function createWebAdapter(apiBase: string = "/api"): CfDropAdapter {
           authUrl.searchParams.set("code_challenge", codeChallenge);
           authUrl.searchParams.set("code_challenge_method", "S256");
 
+          const pending: PendingSignIn = {
+            state,
+            codeVerifier,
+            redirectUri: pkceCfg.redirectUri,
+            clientId: pkceCfg.clientId,
+            returnTo: window.location.pathname + window.location.search + window.location.hash,
+            startedAt: Date.now(),
+          };
+          // Also with a popup: it finishes on its own if it lost the link to this window.
+          savePendingSignIn(pending);
+
+          if (!popup) {
+            window.location.assign(authUrl.toString());
+            return null;
+          }
           popup.location.href = authUrl.toString();
 
           const callback = await new Promise<{ code: string; state: string }>((resolve, reject) => {
@@ -295,44 +353,11 @@ export function createWebAdapter(apiBase: string = "/api"): CfDropAdapter {
             window.addEventListener("message", onMessage);
           });
 
-          const exchanged = await client.apiJson<{
-            tokens: {
-              accessToken: string;
-              refreshToken?: string;
-              expiresAt?: string;
-              userEmail?: string;
-              clientId?: string;
-            };
-            accounts: SafeAccountInfo[];
-          }>("/auth/oauth/exchange", {
-            method: "POST",
-            body: JSON.stringify({
-              code: callback.code,
-              codeVerifier,
-              redirectUri: pkceCfg.redirectUri,
-              clientId: pkceCfg.clientId,
-            }),
-          });
-
-          const latest = readHostedConfig();
-          const next: HostedStoredConfig = {
-            ...latest,
-            accountId: latest.accountId || exchanged.accounts[0]?.id || "",
-            apiToken: "",
-            oauthAccessToken: exchanged.tokens.accessToken,
-            oauthRefreshToken: exchanged.tokens.refreshToken,
-            oauthExpiresAt: exchanged.tokens.expiresAt,
-            oauthUserEmail: exchanged.tokens.userEmail,
-            oauthClientId: exchanged.tokens.clientId || pkceCfg.clientId,
-          };
-          writeHostedConfig(next);
-          return {
-            config: toSafeSnapshot(next),
-            accounts: exchanged.accounts,
-          };
+          clearPendingSignIn();
+          return await finishSignIn(pending, callback.code);
         } catch (err) {
           try {
-            if (!popup.closed) popup.close();
+            if (popup && !popup.closed) popup.close();
           } catch {
             // Ignore
           }
@@ -491,93 +516,12 @@ export function createWebAdapter(apiBase: string = "/api"): CfDropAdapter {
       return toSafeSnapshot(next);
     },
 
-    async startDeviceFlow(options?: { clientId?: string }): Promise<DeviceFlowStartResult> {
-      const rt = await ensureRuntime();
-      if (!rt.hosted) return baseAdapter.startDeviceFlow(options);
-      const cfg = readHostedConfig();
-      const clientId = options?.clientId?.trim() || cfg.oauthClientId || undefined;
-      const res = await fetch(`${normalizedBase}/auth/oauth/device/start`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(clientId ? { clientId } : {}),
-      });
-      const data = (await res.json()) as DeviceFlowStartResult & {
-        clientId?: string;
-        error?: string;
-      };
-      if (!res.ok) {
-        throw new Error(data.error || `HTTP ${res.status}`);
-      }
-      activeHostedClientId = data.clientId || clientId || "";
-      return {
-        sessionId: data.sessionId,
-        userCode: data.userCode,
-        verificationUri: data.verificationUri,
-        ...(data.verificationUriComplete
-          ? { verificationUriComplete: data.verificationUriComplete }
-          : {}),
-        expiresIn: data.expiresIn,
-        interval: data.interval,
-      };
-    },
-
-    async pollDeviceFlow(sessionId: string): Promise<DeviceFlowStatusResult> {
-      const rt = await ensureRuntime();
-      if (!rt.hosted) return baseAdapter.pollDeviceFlow(sessionId);
-      const res = await fetch(`${normalizedBase}/auth/oauth/device/poll`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          deviceCode: sessionId,
-          ...(activeHostedClientId ? { clientId: activeHostedClientId } : {}),
-        }),
-      });
-      const data = (await res.json()) as {
-        status: "pending" | "completed" | "error" | "cancelled";
-        tokens?: {
-          accessToken: string;
-          refreshToken?: string;
-          expiresAt?: string;
-          userEmail?: string;
-          clientId?: string;
-        };
-        accounts?: SafeAccountInfo[];
-        error?: string;
-      };
-      if (!res.ok) {
-        return { status: "error", error: data.error || `HTTP ${res.status}` };
-      }
-      if (data.status === "completed" && data.tokens) {
-        const cur = readHostedConfig();
-        const discoveredAccountId =
-          cur.accountId || data.accounts?.[0]?.id || "";
-        const next: HostedStoredConfig = {
-          ...cur,
-          accountId: discoveredAccountId,
-          apiToken: "",
-          oauthAccessToken: data.tokens.accessToken,
-          oauthRefreshToken: data.tokens.refreshToken,
-          oauthExpiresAt: data.tokens.expiresAt,
-          oauthUserEmail: data.tokens.userEmail,
-          oauthClientId: data.tokens.clientId || cur.oauthClientId,
-        };
-        writeHostedConfig(next);
-        return {
-          status: "completed",
-          config: toSafeSnapshot(next),
-          accounts: data.accounts ?? [],
-        };
-      }
-      return {
-        status: data.status,
-        ...(data.error ? { error: data.error } : {}),
-      };
-    },
-
-    async cancelDeviceFlow(sessionId: string): Promise<void> {
-      const rt = await ensureRuntime();
-      if (!rt.hosted) return baseAdapter.cancelDeviceFlow(sessionId);
-      // Stateless Workers device flow requires no server-side cancellation.
+    async resumeSignIn(): Promise<OAuthLoginResult | null> {
+      const pending = takeAnsweredSignIn();
+      if (!pending?.answer) return null;
+      const { code, error } = pending.answer;
+      if (!code) throw new Error(error || "Authorization failed.");
+      return finishSignIn(pending, code);
     },
 
     async logout(): Promise<SafeConfigSnapshot> {

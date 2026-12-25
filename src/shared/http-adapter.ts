@@ -11,8 +11,6 @@ import type {
   CfDropAdapter,
   ConnectionDiagnostics,
   DeployWorkerResponse,
-  DeviceFlowStartResult,
-  DeviceFlowStatusResult,
   HostedFilesResult,
   OAuthLoginResult,
   RuntimeInfo,
@@ -46,7 +44,7 @@ export interface CreateHttpAdapterOptions {
   loginWithBrowserPkce: (
     client: HttpAdapterClient,
     options?: { clientId?: string },
-  ) => Promise<OAuthLoginResult>;
+  ) => Promise<OAuthLoginResult | null>;
   copyText: (client: HttpAdapterClient, text: string) => Promise<void>;
   openExternalUrl: (client: HttpAdapterClient, url: string) => Promise<void>;
   extras?: (client: HttpAdapterClient) => Partial<CfDropAdapter>;
@@ -175,21 +173,6 @@ export function createHttpAdapter(options: CreateHttpAdapterOptions): CfDropAdap
     listWorkers: () => apiJson<WorkerDiscoveryResult>("/workers"),
 
     loginWithBrowserPkce: (opts) => options.loginWithBrowserPkce(client, opts),
-    startDeviceFlow: (opts?: { clientId?: string }) =>
-      apiJson<DeviceFlowStartResult>("/auth/oauth/device/start", {
-        method: "POST",
-        body: JSON.stringify(opts ?? {}),
-      }),
-    pollDeviceFlow: (sessionId: string) =>
-      apiJson<DeviceFlowStatusResult>(
-        `/auth/oauth/device/status/${encodeURIComponent(sessionId)}`,
-      ),
-    cancelDeviceFlow: async (sessionId: string) => {
-      await apiJson<{ ok: boolean }>(
-        `/auth/oauth/device/cancel/${encodeURIComponent(sessionId)}`,
-        { method: "POST" },
-      );
-    },
     logout: () => apiJson<SafeConfigSnapshot>("/auth/logout", { method: "POST" }),
 
     async uploadFile(

@@ -4,7 +4,7 @@
  * - Local/Self-hosted Web App API Bridge (`src/web/server`)
  * - Custom Node.js / SDK integrations
  *
- * Encapsulates config loading/sanitization, OAuth PKCE & Device Flow sessions,
+ * Encapsulates config loading/sanitization, OAuth PKCE sign-in,
  * Worker discovery, upload execution with local history persistence, and Gateway operations
  * so GUI and Web behave identically while keeping secrets strictly in the local process.
  */
@@ -15,8 +15,6 @@ import type {
   AppUploadResponse,
   ConnectionDiagnostics,
   DeployWorkerResponse,
-  DeviceFlowStartResult,
-  DeviceFlowStatusResult,
   HostedFilesResult,
   OAuthLoginResult,
   SafeAccountInfo,
@@ -53,7 +51,6 @@ import {
 } from "./history.ts";
 import {
   loginWithBrowserPkce,
-  loginWithDeviceFlow,
   logoutOAuth,
   saveOAuthTokens,
 } from "./oauth.ts";
@@ -68,11 +65,6 @@ export interface CoreServiceOptions {
   fetchImpl?: typeof fetch;
   /** Optional callback to open the browser during OAuth PKCE flow. */
   openExternalUrl?: (url: string) => void | Promise<void>;
-}
-
-interface DeviceSessionState {
-  controller: AbortController;
-  status: DeviceFlowStatusResult;
 }
 
 function maskToken(token: string): string | undefined {
@@ -103,7 +95,6 @@ export class CfDropCoreService {
   private readonly historyPath: string;
   private readonly fetchImpl?: typeof fetch;
   private readonly openExternalUrl?: (url: string) => void | Promise<void>;
-  private readonly deviceSessions = new Map<string, DeviceSessionState>();
 
   constructor(options: CoreServiceOptions = {}) {
     this.cwd = options.cwd ?? process.cwd();
@@ -264,7 +255,7 @@ export class CfDropCoreService {
   }
 
   // ---------------------------------------------------------------------------
-  // OAuth 2.0 Flows (Browser PKCE + Device Authorization Grant)
+  // OAuth 2.0 sign-in (browser PKCE)
   // ---------------------------------------------------------------------------
 
   private async finalizeOAuthSession(
@@ -320,90 +311,6 @@ export class CfDropCoreService {
       },
     });
     return this.finalizeOAuthSession(tokenSet, config.oauthTokenPath);
-  }
-
-  async startDeviceFlow(options: { clientId?: string } = {}): Promise<DeviceFlowStartResult> {
-    const config = await this.loadResolvedConfig();
-    const clientId = options.clientId?.trim() || config.oauth.clientId;
-    const sessionId = crypto.randomUUID();
-    const controller = new AbortController();
-
-    const state: DeviceSessionState = {
-      controller,
-      status: { status: "pending" },
-    };
-    this.deviceSessions.set(sessionId, state);
-
-    let resolvePrompt!: (info: DeviceFlowStartResult) => void;
-    let rejectPrompt!: (err: Error) => void;
-    const promptReady = new Promise<DeviceFlowStartResult>((resolve, reject) => {
-      resolvePrompt = resolve;
-      rejectPrompt = reject;
-    });
-
-    let promptResolved = false;
-
-    void loginWithDeviceFlow({
-      clientId,
-      clientSecret: config.oauth.clientSecret,
-      scopes: config.oauth.scopes,
-      issuerUrl: config.oauth.issuerUrl,
-      fetchImpl: this.fetchImpl,
-      signal: controller.signal,
-      onDeviceCode: (info) => {
-        promptResolved = true;
-        resolvePrompt({
-          sessionId,
-          userCode: info.userCode,
-          verificationUri: info.verificationUri,
-          verificationUriComplete: info.verificationUriComplete,
-          expiresIn: info.expiresIn,
-          interval: info.interval,
-        });
-      },
-    })
-      .then(async (tokenSet) => {
-        const result = await this.finalizeOAuthSession(tokenSet, config.oauthTokenPath);
-        state.status = {
-          status: "completed",
-          config: result.config,
-          accounts: result.accounts,
-        };
-      })
-      .catch((err) => {
-        const message = err instanceof Error ? err.message : String(err);
-        if (!promptResolved) {
-          rejectPrompt(err instanceof Error ? err : new Error(message));
-          this.deviceSessions.delete(sessionId);
-          return;
-        }
-        state.status = controller.signal.aborted
-          ? { status: "cancelled" }
-          : { status: "error", error: message };
-      });
-
-    return promptReady;
-  }
-
-  pollDeviceFlow(sessionId: string): DeviceFlowStatusResult {
-    const session = this.deviceSessions.get(sessionId);
-    if (!session) {
-      return { status: "error", error: "Device login session not found or expired." };
-    }
-    if (session.status.status !== "pending") {
-      const snapshot = session.status;
-      this.deviceSessions.delete(sessionId);
-      return snapshot;
-    }
-    return session.status;
-  }
-
-  cancelDeviceFlow(sessionId: string): void {
-    const session = this.deviceSessions.get(sessionId);
-    if (!session) return;
-    session.controller.abort();
-    session.status = { status: "cancelled" };
-    this.deviceSessions.delete(sessionId);
   }
 
   async logout(): Promise<SafeConfigSnapshot> {

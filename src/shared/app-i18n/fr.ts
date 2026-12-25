@@ -16,16 +16,10 @@ export const fr: AppMessages = {
   "auth.connectedToken": "Jeton API",
   "auth.notConnected": "Déconnecté",
   "auth.signInOAuth": "Se connecter avec Cloudflare",
-  "auth.signInDevice": "Code d'appareil",
   "auth.signOut": "Se déconnecter",
   "auth.signingIn": "En attente de l'autorisation Cloudflare...",
   "auth.signedInToast": "Connecté à Cloudflare",
   "auth.signedOutToast": "Déconnecté de Cloudflare",
-  "auth.deviceTitle": "Autorisation d'appareil Cloudflare",
-  "auth.deviceDesc": "Ouvrez la page de vérification Cloudflare et saisissez ce code :",
-  "auth.deviceOpenLink": "Ouvrir la page de vérification",
-  "auth.deviceCopyCode": "Copier le code",
-  "auth.deviceWaiting": "En attente de validation dans votre navigateur...",
   "auth.connectPromptTitle": "Connectez votre compte Cloudflare",
   "auth.connectPromptDesc":
     "Connectez-vous à Cloudflare ou configurez un jeton API pour téléverser des fichiers.",
@@ -205,7 +199,6 @@ export const fr: AppMessages = {
   "common.cancel": "Annuler",
   "common.close": "Fermer",
   "common.loading": "Chargement...",
-  "auth.deviceFailed": "La connexion n'a pas abouti. Veuillez réessayer.",
 
   // Quick share (right-click) & OS integration
   "share.windowTitle": "Partager avec CF Drop",

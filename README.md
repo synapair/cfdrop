@@ -47,7 +47,7 @@ Your files go to a Worker, an R2 bucket, and a KV namespace that CF Drop sets up
 
 Also included:
 
-- Sign-in with Cloudflare OAuth in the browser (PKCE), or with a device code in SSH sessions, VMs, and containers. A scoped API token works for CI.
+- Sign-in with Cloudflare OAuth in the browser (PKCE), or with a pasted code in SSH sessions, VMs, and containers. A scoped API token works for CI.
 - A CLI, an interactive TUI, a desktop app (macOS, Windows, Linux), and a local web UI, sharing one config and upload history.
 - English, German, Spanish, French, Japanese, Korean, and Simplified Chinese, including the pages people see when they open your links.
 - Under the hood: salted PBKDF2-SHA256 with signed `HttpOnly` cookies, `Cache-Control` presets, `ETag` / `304`, `?dl=1` for forced downloads, and view tracking that runs after the response (`ctx.waitUntil`).
@@ -84,7 +84,7 @@ Run `cfdrop` with no arguments to open the interactive dashboard. From there you
 
 ```bash
 cfdrop login              # browser sign-in (PKCE, callback on http://127.0.0.1:8976)
-cfdrop login --device     # device code, for SSH sessions, VMs, and containers
+cfdrop login --remote     # approve on any device and paste a code, for SSH sessions, VMs, and containers
 cfdrop whoami             # show the current session
 cfdrop logout             # revoke tokens and sign out
 ```

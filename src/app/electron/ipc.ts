@@ -72,9 +72,6 @@ function createHandlers({
       showMainWindow();
       return result;
     },
-    startDeviceFlow: (_event, options) => service.startDeviceFlow(options ?? {}),
-    pollDeviceFlow: (_event, sessionId) => service.pollDeviceFlow(sessionId),
-    cancelDeviceFlow: (_event, sessionId) => service.cancelDeviceFlow(sessionId),
     logout: () => service.logout(),
 
     uploadFile: (event, taskId, request) => {

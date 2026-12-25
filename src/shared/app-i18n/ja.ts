@@ -16,16 +16,10 @@ export const ja: AppMessages = {
   "auth.connectedToken": "API トークン",
   "auth.notConnected": "未ログイン",
   "auth.signInOAuth": "Cloudflare でログイン",
-  "auth.signInDevice": "デバイスコードでログイン",
   "auth.signOut": "ログアウト",
   "auth.signingIn": "Cloudflare の認証を待機しています...",
   "auth.signedInToast": "Cloudflare にログインしました",
   "auth.signedOutToast": "Cloudflare からログアウトしました",
-  "auth.deviceTitle": "Cloudflare デバイス認証",
-  "auth.deviceDesc": "Cloudflare の認証ページを開き、以下のワンタイムコードを入力してください:",
-  "auth.deviceOpenLink": "認証ページを開く",
-  "auth.deviceCopyCode": "コードをコピー",
-  "auth.deviceWaiting": "ブラウザでの承認を待機中...",
   "auth.connectPromptTitle": "Cloudflare アカウントを接続",
   "auth.connectPromptDesc":
     "アップロードを開始するには、Cloudflare でログインするか API トークンを設定してください。",
@@ -207,7 +201,6 @@ export const ja: AppMessages = {
   "common.cancel": "キャンセル",
   "common.close": "閉じる",
   "common.loading": "読み込み中...",
-  "auth.deviceFailed": "ログインを完了できませんでした。もう一度お試しください。",
 
   // Quick share (right-click) & OS integration
   "share.windowTitle": "CF Drop で共有",

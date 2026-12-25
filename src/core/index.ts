@@ -43,15 +43,15 @@ export {
   isTokenExpiringSoon,
   loadOAuthTokens,
   loginWithBrowserPkce,
-  loginWithDeviceFlow,
+  loginWithPastedCode,
   logoutOAuth,
   refreshOAuthTokens,
+  parsePastedCode,
   saveOAuthTokens,
   type BrowserPkceLoginOptions,
-  type DeviceCodePromptInfo,
-  type DeviceFlowLoginOptions,
   type OAuthEndpoints,
   type OAuthLoginCommonOptions,
+  type PastedCodeLoginOptions,
   type PkcePair,
 } from "./oauth.ts";
 

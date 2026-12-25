@@ -51,9 +51,6 @@ export function createDesktopAdapter(): CfDropAdapter {
     listWorkers: () => bridge.invoke("listWorkers"),
 
     loginWithBrowserPkce: (options) => bridge.invoke("loginWithBrowserPkce", options),
-    startDeviceFlow: (options) => bridge.invoke("startDeviceFlow", options),
-    pollDeviceFlow: (sessionId) => bridge.invoke("pollDeviceFlow", sessionId),
-    cancelDeviceFlow: (sessionId) => bridge.invoke("cancelDeviceFlow", sessionId),
     logout: () => bridge.invoke("logout"),
 
     async uploadFile(request, onProgress) {

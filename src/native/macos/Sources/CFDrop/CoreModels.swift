@@ -81,21 +81,6 @@ struct LoginResult: Decodable {
   var accounts: [Account]
 }
 
-struct DeviceSession: Decodable, Equatable {
-  var sessionId: String
-  var userCode: String
-  var verificationUri: String
-  var verificationUriComplete: String?
-  var interval: Double
-}
-
-struct DeviceStatus: Decodable {
-  var status: String
-  var config: SafeConfig?
-  var accounts: [Account]?
-  var error: String?
-}
-
 enum FileCategory: String, Decodable {
   case image, video, audio, document, archive, code, binary
 }

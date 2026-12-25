@@ -168,7 +168,6 @@ internal sealed class SettingsView : ContentControl
             _model.T("settings.authSection"), status, Ui.Hint(_model.T("settings.oauthSectionDesc")),
             Ui.Wrap(
                 8, 8, Ui.Button(_model.T("auth.signInOAuth"), _model.SignIn, "Primary", busy: !idle),
-                Ui.Button(_model.T("auth.signInDevice"), _model.StartDeviceSignIn, enabled: idle),
                 connected ? Ui.Button(_model.T("auth.signOut"), _model.SignOut, "Danger", enabled: idle) : null),
             account);
     }
