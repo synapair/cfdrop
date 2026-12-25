@@ -394,10 +394,13 @@ function readRawLine(opts: RawLineInternalOptions): Promise<string> {
         opts.defaultValue !== undefined && opts.defaultValue !== ""
           ? ` ${style.gray(`[${opts.defaultValue}]`)}`
           : "";
+      // Only the end of a long value: a wrapped line would break the redraw. Wide characters take
+      // two columns.
+      const columns = Math.max(20, (process.stdout.columns ?? 80) - 8);
+      const visible = Array.from(opts.masked ? "•".repeat(buffer.length) : buffer);
+      const limit = /^[\x20-\x7e]*$/.test(buffer) ? columns : Math.floor(columns / 2);
       const shownValue = buffer
-        ? opts.masked
-          ? "•".repeat(buffer.length)
-          : buffer
+        ? visible.slice(-limit).join("")
         : opts.placeholder
           ? style.gray(opts.placeholder)
           : "";

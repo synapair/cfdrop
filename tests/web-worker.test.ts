@@ -156,54 +156,24 @@ describe("web/worker stateless Cloudflare Workers backend", () => {
     assert.equal(r2Store.size, 0);
   });
 
-  it("handles stateless OAuth Device Flow start, poll, refresh, and revoke", async () => {
-    let pollAttempt = 0;
+  it("refreshes and revokes OAuth sessions, and has no device code sign-in", async () => {
     const mockFetch: typeof fetch = async (input, init) => {
       const url =
         typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
       if (url.endsWith("/.well-known/openid-configuration")) {
         return Response.json({
-          device_authorization_endpoint: "https://dash.cloudflare.com/oauth2/device/auth",
           token_endpoint: "https://dash.cloudflare.com/oauth2/token",
           userinfo_endpoint: "https://dash.cloudflare.com/oauth2/userinfo",
           revocation_endpoint: "https://dash.cloudflare.com/oauth2/revoke",
         });
       }
-      if (url.endsWith("/oauth2/device/auth")) {
-        return Response.json({
-          device_code: "dev-code-web",
-          user_code: "ABCD-1234",
-          verification_uri: "https://dash.cloudflare.com/oauth2/device",
-          expires_in: 600,
-          interval: 5,
-        });
-      }
       if (url.endsWith("/oauth2/token")) {
         const body = new URLSearchParams(String(init?.body ?? ""));
-        if (body.get("grant_type") === "refresh_token") {
-          return Response.json({
-            access_token: "fresh-web-token",
-            refresh_token: "fresh-web-refresh",
-            expires_in: 3600,
-          });
-        }
-        pollAttempt++;
-        if (pollAttempt === 1) {
-          return Response.json({ error: "authorization_pending" }, { status: 400 });
-        }
+        assert.equal(body.get("grant_type"), "refresh_token");
         return Response.json({
-          access_token: "web-oauth-access",
-          refresh_token: "web-oauth-refresh",
+          access_token: "fresh-web-token",
+          refresh_token: "fresh-web-refresh",
           expires_in: 3600,
-        });
-      }
-      if (url.endsWith("/oauth2/userinfo")) {
-        return Response.json({ email: "webuser@example.com" });
-      }
-      if (url.includes("/accounts?per_page=50")) {
-        return Response.json({
-          success: true,
-          result: [{ id: "acc-auto-1", name: "My Account" }],
         });
       }
       if (url.endsWith("/oauth2/revoke")) {
@@ -227,38 +197,7 @@ describe("web/worker stateless Cloudflare Workers backend", () => {
       }),
       env,
     );
-    assert.equal(startRes.status, 200);
-    const started = (await startRes.json()) as { sessionId: string; userCode: string };
-    assert.equal(started.sessionId, "dev-code-web");
-    assert.equal(started.userCode, "ABCD-1234");
-
-    const poll1 = await handler(
-      new Request("https://cfdrop-web.workers.dev/api/auth/oauth/device/poll", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ deviceCode: started.sessionId }),
-      }),
-      env,
-    );
-    assert.equal(((await poll1.json()) as { status: string }).status, "pending");
-
-    const poll2 = await handler(
-      new Request("https://cfdrop-web.workers.dev/api/auth/oauth/device/poll", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ deviceCode: started.sessionId }),
-      }),
-      env,
-    );
-    const completed = (await poll2.json()) as {
-      status: string;
-      tokens: { accessToken: string; userEmail: string };
-      accounts: Array<{ id: string }>;
-    };
-    assert.equal(completed.status, "completed");
-    assert.equal(completed.tokens.accessToken, "web-oauth-access");
-    assert.equal(completed.tokens.userEmail, "webuser@example.com");
-    assert.equal(completed.accounts[0]?.id, "acc-auto-1");
+    assert.equal(startRes.status, 404);
 
     const refreshRes = await handler(
       new Request("https://cfdrop-web.workers.dev/api/auth/oauth/refresh", {
@@ -280,6 +219,31 @@ describe("web/worker stateless Cloudflare Workers backend", () => {
       env,
     );
     assert.equal(revokeRes.status, 200);
+  });
+
+  it("shows the code of a CLI sign-in on the callback page, in the browser's language", async () => {
+    const handler = createHostedWebHandler();
+    const open = async (query: string, language = "en") =>
+      (
+        await handler(
+          new Request(`https://cfdrop.synapair.com/api/auth/oauth/callback?${query}`, {
+            headers: { "Accept-Language": language },
+          }),
+          {},
+        )
+      ).text();
+
+    const page = await open("code=abc&state=cli.xyz", "de-CH,de;q=0.9");
+    assert.match(page, /<html lang="de">/);
+    assert.match(page, /<code id="code">abc#cli\.xyz<\/code>/);
+    assert.doesNotMatch(page, /postMessage/);
+
+    const hostile = await open(
+      `code=${encodeURIComponent("</script><img src=x>")}&state=${encodeURIComponent("cli.<b>")}`,
+    );
+    assert.doesNotMatch(hostile, /<img|<b>/);
+    const hostileWeb = await open(`code=${encodeURIComponent("</script><img src=x>")}&state=s`);
+    assert.doesNotMatch(hostileWeb, /<img/);
   });
 
   it("handles stateless Browser PKCE config, cross-site redirect callback, and token exchange", async () => {
@@ -344,6 +308,7 @@ describe("web/worker stateless Cloudflare Workers backend", () => {
     const cbHtml = await cbRes.text();
     assert.match(cbHtml, /cfdrop-oauth-callback/);
     assert.match(cbHtml, /pkce-code-123/);
+    assert.match(cbRes.headers.get("Content-Security-Policy") ?? "", /script-src 'self' 'sha256-/);
 
     const exRes = await handler(
       new Request("https://cfdrop-web.workers.dev/api/auth/oauth/exchange", {

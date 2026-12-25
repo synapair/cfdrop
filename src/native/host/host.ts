@@ -265,12 +265,6 @@ export class NativeHost {
       listWorkers: () => service.listWorkers(),
 
       loginWithBrowser: () => service.loginWithBrowserPkce(),
-      startDeviceFlow: () => service.startDeviceFlow(),
-      pollDeviceFlow: ({ sessionId }) => service.pollDeviceFlow(sessionId),
-      cancelDeviceFlow: ({ sessionId }) => {
-        service.cancelDeviceFlow(sessionId);
-        return null;
-      },
       logout: () => service.logout(),
 
       stageFiles: async ({ paths, openedFromOs = false, cwd }) =>

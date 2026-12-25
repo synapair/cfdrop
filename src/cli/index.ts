@@ -47,7 +47,7 @@ function buildHelpText(t: Translator): string {
   return `${banner}
 ${style.bold(t("help.usageHeader"))}
   ${style.brand("cfdrop")}                              ${t("help.cmdInteractive")}
-  ${style.brand("cfdrop login")} [--device]             ${t("help.cmdLogin")}
+  ${style.brand("cfdrop login")} [--remote]             ${t("help.cmdLogin")}
   ${style.brand("cfdrop logout")}                       ${t("help.cmdLogout")}
   ${style.brand("cfdrop whoami")}                       ${t("help.cmdWhoami")}
   ${style.brand("cfdrop setup")}                        ${t("help.cmdSetup")}
@@ -73,7 +73,7 @@ ${style.bold(t("help.uploadOptsHeader"))}
 
 ${style.bold(t("help.generalOptsHeader"))}
   --lang <code>            ${t("help.optLang", { locales })}
-  --device                 ${t("help.optDevice")}
+  --remote                 ${t("help.optRemote")}
   --client-id <id>         ${t("help.optClientId")}
   --no-browser             ${t("help.optNoBrowser")}
   --rotate-secret          ${t("help.optRotate")}
@@ -109,6 +109,8 @@ const PARSE_OPTIONS = {
   "emit-worker": { type: "string" },
   "client-id": { type: "string" },
   lang: { type: "string" },
+  remote: { type: "boolean", default: false },
+  // The former name of --remote.
   device: { type: "boolean", default: false },
   "no-browser": { type: "boolean", default: false },
   track: { type: "boolean", default: false },

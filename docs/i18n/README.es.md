@@ -32,7 +32,7 @@ Tus archivos se guardan en un Worker, un bucket de R2 y un namespace de KV que C
 
 Además:
 
-- Inicio de sesión con Cloudflare OAuth en el navegador (PKCE) o con un código de dispositivo en sesiones SSH, máquinas virtuales y contenedores. Para CI sirve un token de API con permisos limitados.
+- Inicio de sesión con Cloudflare OAuth en el navegador (PKCE) o pegando un código en sesiones SSH, máquinas virtuales y contenedores. Para CI sirve un token de API con permisos limitados.
 - CLI, TUI interactiva, aplicación de escritorio (macOS, Windows, Linux) e interfaz web local, con la misma configuración e historial de subidas.
 - Inglés, alemán, español, francés, japonés, coreano y chino simplificado, también en las páginas que ve quien abre tus enlaces.
 - Detalles técnicos: PBKDF2-SHA256 con sal y cookies `HttpOnly` firmadas, ajustes predefinidos de `Cache-Control`, `ETag` / `304`, `?dl=1` para forzar la descarga y registro de visitas después de la respuesta (`ctx.waitUntil`).
@@ -69,7 +69,7 @@ Ejecuta `cfdrop` sin argumentos para abrir el panel interactivo. Desde ahí pued
 
 ```bash
 cfdrop login              # inicio de sesión en el navegador (PKCE, callback en http://127.0.0.1:8976)
-cfdrop login --device     # código de dispositivo, para SSH, máquinas virtuales y contenedores
+cfdrop login --remote     # autoriza en cualquier dispositivo y pega un código, para SSH, máquinas virtuales y contenedores
 cfdrop whoami             # muestra la sesión actual
 cfdrop logout             # revoca los tokens y cierra la sesión
 ```

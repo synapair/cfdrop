@@ -27,7 +27,6 @@ class MainWindow(Gtk.ApplicationWindow):
         self._model = model
         self._theme = theme
         self._wide = True
-        self._close_dialog = None
 
         self._top = Gtk.Box()
         # An empty title bar widget turns off the desktop's own one; the top bar replaces it.
@@ -104,7 +103,6 @@ class MainWindow(Gtk.ApplicationWindow):
         self._model.forget(self)
         self._model.listen("language", self._build)
         self._model.listen("toast", self._show_toast)
-        self._model.listen("dialog", self._show_device_dialog)
 
     def _show_tab(self):
         name = self._model.tab
@@ -240,7 +238,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     # Dialogs
 
-    def show_dialog(self, title, children, on_close=None):
+    def show_dialog(self, title, children):
         header = row(
             text(title, "heading", wrap=True, hexpand=True),
             button(action=self.close_dialog, icon="close", css="ghost icon", tooltip=self._model.t("common.close")),
@@ -248,7 +246,6 @@ class MainWindow(Gtk.ApplicationWindow):
         panel = column(header, *children, spacing=18, css="dialog")
         panel.set_size_request(520, -1)
         replace_children(self._dialog, [clamp(panel, 520)])
-        self._close_dialog = on_close
         self._set_dialog_visible(True)
         self._dialog.child_focus(Gtk.DirectionType.TAB_FORWARD)
 
@@ -259,10 +256,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def close_dialog(self):
         if self._dialog.get_visible():
-            on_close, self._close_dialog = self._close_dialog, None
             self._set_dialog_visible(False)
-            if on_close:
-                on_close()
 
     def confirm(self, title, message, action, work):
         """`work` is an async function; the dialog closes unless it returns False."""
@@ -294,32 +288,6 @@ class MainWindow(Gtk.ApplicationWindow):
             replace_children(body, stats_content(model, await model.load_stats(slug)))
 
         spawn(load())
-
-    def _show_device_dialog(self):
-        model = self._model
-        session = model.device_session
-        if session is None:
-            self._close_dialog = None
-            self.close_dialog()
-            return
-        t = model.t
-        address = session.get("verificationUriComplete") or session["verificationUri"]
-        self.show_dialog(
-            t("auth.deviceTitle"),
-            [
-                text(t("auth.deviceDesc"), "subtitle", wrap=True),
-                text(session["userCode"], "code", selectable=True, xalign=0.5),
-                row(
-                    copy_button(model, session["userCode"], t("auth.deviceCopyCode"), css=""), spacer(),
-                    button(t("auth.deviceOpenLink"), lambda: model.open_link(address), icon="external-link", css="primary"),
-                ),
-                row(
-                    Gtk.Spinner(spinning=True), text(t("auth.deviceWaiting"), "muted"), spacer(),
-                    button(t("common.cancel"), self.close_dialog, css="ghost small"),
-                ),
-            ],
-            on_close=model.cancel_device_sign_in,
-        )
 
 
 class ShareWindow(Gtk.ApplicationWindow):

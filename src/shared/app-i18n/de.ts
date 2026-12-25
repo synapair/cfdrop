@@ -16,16 +16,10 @@ export const de: AppMessages = {
   "auth.connectedToken": "API-Token",
   "auth.notConnected": "Nicht angemeldet",
   "auth.signInOAuth": "Mit Cloudflare anmelden",
-  "auth.signInDevice": "Gerätecode-Anmeldung",
   "auth.signOut": "Abmelden",
   "auth.signingIn": "Warte auf Cloudflare-Autorisierung...",
   "auth.signedInToast": "Bei Cloudflare angemeldet",
   "auth.signedOutToast": "Von Cloudflare abgemeldet",
-  "auth.deviceTitle": "Cloudflare Geräteautorisierung",
-  "auth.deviceDesc": "Öffne die Cloudflare-Bestätigungsseite und gib diesen Code ein:",
-  "auth.deviceOpenLink": "Bestätigungsseite öffnen",
-  "auth.deviceCopyCode": "Code kopieren",
-  "auth.deviceWaiting": "Warte auf Freigabe im Browser...",
   "auth.connectPromptTitle": "Cloudflare-Konto verbinden",
   "auth.connectPromptDesc":
     "Melde dich bei Cloudflare an oder gib ein API-Token ein, um Dateien hochzuladen.",
@@ -205,7 +199,6 @@ export const de: AppMessages = {
   "common.cancel": "Abbrechen",
   "common.close": "Schließen",
   "common.loading": "Laden...",
-  "auth.deviceFailed": "Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.",
 
   // Quick share (right-click) & OS integration
   "share.windowTitle": "Mit CF Drop teilen",

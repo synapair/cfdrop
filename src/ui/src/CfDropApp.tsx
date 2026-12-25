@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import type {
   CfDropAdapter,
-  DeviceFlowStartResult,
   Locale,
+  OAuthLoginResult,
   RuntimeInfo,
   SafeAccountInfo,
   SafeConfigSnapshot,
@@ -11,7 +11,6 @@ import type {
   WorkerDiscoveryResult,
 } from "../../shared/index.ts";
 import { AppFooter } from "./components/AppFooter.tsx";
-import { DeviceLoginModal } from "./components/DeviceLoginModal.tsx";
 import { CloudUploadIcon } from "./components/Icons.tsx";
 import { TopBar } from "./components/TopBar.tsx";
 import { Banner, Spinner } from "./components/ui/index.ts";
@@ -64,7 +63,6 @@ function CfDropShell({
   const [history, setHistory] = useState<UploadHistoryEntry[]>([]);
 
   const [authBusy, setAuthBusy] = useState(false);
-  const [deviceSession, setDeviceSession] = useState<DeviceFlowStartResult | null>(null);
   const [windowDragging, setWindowDragging] = useState(false);
 
   const refreshWorkers = useCallback(async () => {
@@ -151,66 +149,38 @@ function CfDropShell({
     onDraggingChange: setWindowDragging,
   });
 
-  // Poll Device Authorization Grant while modal is open
-  useEffect(() => {
-    if (!deviceSession) return;
-    let active = true;
-    const intervalMs = Math.max(1500, deviceSession.interval * 1000);
-    const timer = window.setInterval(async () => {
-      if (!active) return;
+  // Sign-in takes a while, and the language may be set in between.
+  const latestT = useRef(t);
+  latestT.current = t;
+
+  const runSignIn = useCallback(
+    async (signIn: () => Promise<OAuthLoginResult | null>) => {
+      setAuthBusy(true);
       try {
-        const status = await adapter.pollDeviceFlow(deviceSession.sessionId);
-        if (!active) return;
-        if (status.status === "completed") {
-          setDeviceSession(null);
-          if (status.config) setConfig(status.config);
-          if (status.accounts) setAccounts(status.accounts);
-          pushToast(t("auth.signedInToast"), "success");
-        } else if (status.status === "error") {
-          setDeviceSession(null);
-          pushToast(status.error || t("auth.deviceFailed"), "error", 5000);
-        } else if (status.status === "cancelled") {
-          setDeviceSession(null);
-        }
+        const res = await signIn();
+        if (!res) return;
+        setConfig(res.config);
+        setAccounts(res.accounts);
+        pushToast(latestT.current("auth.signedInToast"), "success");
       } catch (err) {
-        if (!active) return;
-        setDeviceSession(null);
-        pushToast(err instanceof Error ? err.message : String(err), "error");
+        pushToast(err instanceof Error ? err.message : String(err), "error", 5000);
+      } finally {
+        setAuthBusy(false);
       }
-    }, intervalMs);
+    },
+    [pushToast, setConfig],
+  );
 
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [adapter, deviceSession, pushToast, setConfig, t]);
-
-  const handleStartOAuthPkce = async () => {
-    setAuthBusy(true);
+  const handleStartOAuthPkce = () => {
     pushToast(t("auth.signingIn"), "info", 4000);
-    try {
-      const res = await adapter.loginWithBrowserPkce();
-      setConfig(res.config);
-      setAccounts(res.accounts);
-      pushToast(t("auth.signedInToast"), "success");
-    } catch (err) {
-      pushToast(err instanceof Error ? err.message : String(err), "error", 5000);
-    } finally {
-      setAuthBusy(false);
-    }
+    return runSignIn(() => adapter.loginWithBrowserPkce());
   };
 
-  const handleStartDeviceFlow = async () => {
-    setAuthBusy(true);
-    try {
-      const session = await adapter.startDeviceFlow();
-      setDeviceSession(session);
-    } catch (err) {
-      pushToast(err instanceof Error ? err.message : String(err), "error", 5000);
-    } finally {
-      setAuthBusy(false);
-    }
-  };
+  // Back from a sign-in that left the page
+  useEffect(() => {
+    if (adapter.resumeSignIn) void runSignIn(() => adapter.resumeSignIn!());
+    // Once per page load; the answer can only be taken once.
+  }, [adapter]);
 
   const handleLogout = async () => {
     setAuthBusy(true);
@@ -293,7 +263,6 @@ function CfDropShell({
                 void refreshWorkers();
               }}
               onStartOAuthPkce={() => void handleStartOAuthPkce()}
-              onStartDeviceFlow={() => void handleStartDeviceFlow()}
               authBusy={authBusy}
             />
           )}
@@ -318,7 +287,6 @@ function CfDropShell({
               accounts={accounts}
               authBusy={authBusy}
               onStartOAuthPkce={() => void handleStartOAuthPkce()}
-              onStartDeviceFlow={() => void handleStartDeviceFlow()}
               onLogout={() => void handleLogout()}
               onConfigChanged={(updated) => setConfig(updated)}
               hosted={Boolean(runtimeInfo?.hosted)}
@@ -328,21 +296,6 @@ function CfDropShell({
           <AppFooter adapter={adapter} version={runtimeInfo?.version} />
         </main>
       </div>
-
-      <DeviceLoginModal
-        session={deviceSession}
-        onOpenVerification={(url) => void adapter.openExternalUrl(url)}
-        onCopyCode={async (code) => {
-          await adapter.copyText(code);
-          pushToast(t("common.copied"), "success");
-        }}
-        onCancel={() => {
-          if (deviceSession) {
-            void adapter.cancelDeviceFlow(deviceSession.sessionId);
-          }
-          setDeviceSession(null);
-        }}
-      />
 
       {windowDragging && (
         <div

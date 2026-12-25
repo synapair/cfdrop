@@ -19,6 +19,7 @@ export interface CliFlags {
   "emit-worker"?: string;
   "client-id"?: string;
   lang?: string;
+  remote: boolean;
   device: boolean;
   "no-browser": boolean;
   track: boolean;

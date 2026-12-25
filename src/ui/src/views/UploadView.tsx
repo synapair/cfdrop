@@ -49,7 +49,6 @@ export function UploadView({
   onDismissOpenWithNotice,
   onUploadCompleted,
   onStartOAuthPkce,
-  onStartDeviceFlow,
   authBusy,
 }: {
   adapter: CfDropAdapter;
@@ -65,7 +64,6 @@ export function UploadView({
   onDismissOpenWithNotice: () => void;
   onUploadCompleted: (results: AppUploadResponse[]) => void;
   onStartOAuthPkce: () => void;
-  onStartDeviceFlow: () => void;
   authBusy: boolean;
 }) {
   const { t } = useI18n();
@@ -217,9 +215,6 @@ export function UploadView({
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" size="sm" loading={authBusy} onClick={onStartOAuthPkce}>
               {t("auth.signInOAuth")}
-            </Button>
-            <Button variant="secondary" size="sm" disabled={authBusy} onClick={onStartDeviceFlow}>
-              {t("auth.signInDevice")}
             </Button>
           </div>
         </Banner>

@@ -32,7 +32,7 @@ CF Drop은 **내** 계정의 Cloudflare Workers, R2, Workers KV에 파일을 업
 
 그 밖에:
 
-- Cloudflare OAuth로 로그인할 수 있습니다. 브라우저(PKCE) 외에 SSH 세션, VM, 컨테이너에서는 디바이스 코드를 사용합니다. CI에서는 권한을 제한한 API 토큰도 쓸 수 있습니다.
+- Cloudflare OAuth로 로그인할 수 있습니다. 브라우저(PKCE) 외에 SSH 세션, VM, 컨테이너에서는 다른 기기의 브라우저에 표시된 코드를 붙여넣습니다. CI에서는 권한을 제한한 API 토큰도 쓸 수 있습니다.
 - CLI, 대화형 TUI, 데스크톱 앱(macOS, Windows, Linux), 로컬 웹 UI. 설정과 업로드 기록은 모두 공유됩니다.
 - 영어, 독일어, 스페인어, 프랑스어, 일본어, 한국어, 중국어 간체. 링크를 연 사람이 보는 페이지도 포함됩니다.
 - 기술적인 내용: 솔트를 적용한 PBKDF2-SHA256과 서명된 `HttpOnly` 쿠키, `Cache-Control` 프리셋, `ETag` / `304`, `?dl=1` 강제 다운로드, 응답 이후에 실행되는 접속 기록(`ctx.waitUntil`).
@@ -69,7 +69,7 @@ cfdrop ./report.pdf       # 파일 업로드; 공개 URL이 출력되고 복사�
 
 ```bash
 cfdrop login              # 브라우저 로그인 (PKCE, 콜백 주소 http://127.0.0.1:8976)
-cfdrop login --device     # 기기 코드 로그인 (SSH, VM, 컨테이너용)
+cfdrop login --remote     # 다른 기기에서 승인하고 코드 붙여넣기 (SSH, VM, 컨테이너용)
 cfdrop whoami             # 현재 세션 표시
 cfdrop logout             # 토큰을 폐기하고 로그아웃
 ```

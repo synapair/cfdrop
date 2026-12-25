@@ -100,9 +100,7 @@ internal sealed class UploadView : ContentControl
         Ui.Column(
             2, Ui.Strong(_model.T("auth.connectPromptTitle")),
             Ui.Text(_model.T("auth.connectPromptDesc"), 12.5, color: "MutedForeground", wrap: true)).Grow(),
-        Ui.Button(_model.T("auth.signInOAuth"), _model.SignIn, "Primary", ButtonSize.Small, busy: _model.AuthBusy),
-        Ui.Button(
-            _model.T("auth.signInDevice"), _model.StartDeviceSignIn, size: ButtonSize.Small, enabled: !_model.AuthBusy));
+        Ui.Button(_model.T("auth.signInOAuth"), _model.SignIn, "Primary", ButtonSize.Small, busy: _model.AuthBusy));
 
     private Border? OpenWithBanner()
     {

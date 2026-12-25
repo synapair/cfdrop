@@ -32,7 +32,7 @@ CF Drop 将文件上传到**你自己**账户中的 Cloudflare Workers、R2 和 
 
 此外：
 
-- 使用 Cloudflare OAuth 登录：在浏览器中（PKCE），或在 SSH 会话、虚拟机和容器中使用设备码。CI 中也可以使用权限受限的 API 令牌。
+- 使用 Cloudflare OAuth 登录：在浏览器中（PKCE），或在 SSH 会话、虚拟机和容器中粘贴代码。CI 中也可以使用权限受限的 API 令牌。
 - CLI、交互式 TUI、桌面应用（macOS、Windows、Linux）和本地 Web 界面，共用同一份配置和上传历史。
 - 英语、德语、西班牙语、法语、日语、韩语和简体中文，打开您链接的人看到的页面也包括在内。
 - 技术细节：加盐的 PBKDF2-SHA256 与签名的 `HttpOnly` Cookie、`Cache-Control` 预设、`ETag` / `304`、用 `?dl=1` 强制下载，以及在响应之后执行的访问记录（`ctx.waitUntil`）。
@@ -69,7 +69,7 @@ cfdrop ./report.pdf       # 上传文件；公开 URL 会被打印并复制
 
 ```bash
 cfdrop login              # 浏览器登录（PKCE，回调地址 http://127.0.0.1:8976）
-cfdrop login --device     # 设备码登录，适用于 SSH、虚拟机和容器
+cfdrop login --remote     # 在任意设备上批准并粘贴代码，适用于 SSH、虚拟机和容器
 cfdrop whoami             # 显示当前会话
 cfdrop logout             # 吊销令牌并退出登录
 ```

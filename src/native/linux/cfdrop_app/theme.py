@@ -42,8 +42,6 @@ window.cfdrop { background: @background; color: @foreground; font-size: 14px; }
 .cfdrop .dot { color: @success; }
 .cfdrop .metric { font-size: 24px; font-weight: 800; letter-spacing: -0.7px; }
 .cfdrop .total { font-size: 28px; font-weight: 800; }
-.cfdrop .code { font-family: monospace; font-size: 28px; font-weight: 700; letter-spacing: 4.5px;
-  padding: 16px; border-radius: 12px; background: @muted; border: 1px solid @border; }
 
 .cfdrop .topbar { min-height: 52px; padding: 0 12px; border-bottom: 1px solid @border; }
 .cfdrop .logo { color: #f47d20; }

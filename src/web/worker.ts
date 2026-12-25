@@ -22,12 +22,14 @@ import {
   KV_PREFIX,
   buildPublicUrl,
   createFileMetadataRecord,
+  detectPreferredLocale,
   isValidR2BucketName,
   isValidWorkerName,
   normalizeLocale,
   normalizeSlug,
   prepareUploadMetadata,
 } from "../shared/index.ts";
+import { renderCallbackPage } from "./callback-page.ts";
 import { BASE_SECURITY_HEADERS, buildContentSecurityPolicy } from "./security.ts";
 import { absoluteUrls, robotsTxt, sitemapXml } from "./seo.ts";
 import type {
@@ -88,7 +90,6 @@ const CF_OAUTH_SCOPES = [
 
 interface DiscoveredOAuth {
   authorizationEndpoint: string;
-  deviceAuthorizationEndpoint: string;
   tokenEndpoint: string;
   revocationEndpoint: string;
   userinfoEndpoint?: string;
@@ -97,7 +98,6 @@ interface DiscoveredOAuth {
 async function discoverCloudflareOAuth(fetchImpl: typeof fetch): Promise<DiscoveredOAuth> {
   const defaults: DiscoveredOAuth = {
     authorizationEndpoint: `${CF_OAUTH_ISSUER}/oauth2/auth`,
-    deviceAuthorizationEndpoint: `${CF_OAUTH_ISSUER}/oauth2/device/auth`,
     tokenEndpoint: `${CF_OAUTH_ISSUER}/oauth2/token`,
     revocationEndpoint: `${CF_OAUTH_ISSUER}/oauth2/revoke`,
     userinfoEndpoint: `${CF_OAUTH_ISSUER}/oauth2/userinfo`,
@@ -113,10 +113,6 @@ async function discoverCloudflareOAuth(fetchImpl: typeof fetch): Promise<Discove
         typeof doc.authorization_endpoint === "string"
           ? doc.authorization_endpoint
           : defaults.authorizationEndpoint,
-      deviceAuthorizationEndpoint:
-        typeof doc.device_authorization_endpoint === "string"
-          ? doc.device_authorization_endpoint
-          : defaults.deviceAuthorizationEndpoint,
       tokenEndpoint:
         typeof doc.token_endpoint === "string" ? doc.token_endpoint : defaults.tokenEndpoint,
       revocationEndpoint:
@@ -131,60 +127,6 @@ async function discoverCloudflareOAuth(fetchImpl: typeof fetch): Promise<Discove
   } catch {
     return defaults;
   }
-}
-
-function renderOAuthPopupCallbackHtml(payload: {
-  code?: string;
-  state?: string;
-  error?: string;
-  errorDescription?: string;
-}): string {
-  const safeJson = JSON.stringify({ type: "cfdrop-oauth-callback", ...payload }).replace(
-    /</g,
-    "\\u003c",
-  );
-  const success = Boolean(payload.code && !payload.error);
-  const title = success ? "Authentication Successful" : "Authentication Failed";
-  const subtitle = success
-    ? "You can close this window and return to CF Drop."
-    : payload.errorDescription || payload.error || "Authorization failed.";
-  const safeSub = subtitle
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CF Drop — OAuth</title>
-  <style>
-    body { margin:0; min-height:100vh; display:grid; place-items:center; background:#090b10; color:#f1f5f9;
-           font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; padding:24px; text-align:center; }
-    .card { max-width:400px; background:#121722; border:1px solid rgba(148,163,184,0.16); border-radius:18px; padding:28px; }
-    h1 { margin:0 0 8px; font-size:18px; }
-    p { margin:0; font-size:13.5px; color:#94a3b8; }
-  </style>
-</head>
-<body>
-  <main class="card">
-    <h1>${title}</h1>
-    <p>${safeSub}</p>
-  </main>
-  <script>
-    (function () {
-      var msg = ${safeJson};
-      try {
-        if (window.opener && !window.opener.closed) {
-          window.opener.postMessage(msg, window.location.origin);
-          window.close();
-        }
-      } catch (_) {}
-    })();
-  </script>
-</body>
-</html>`;
 }
 
 function jsonResponse(data: unknown, status: number = 200): Response {
@@ -480,19 +422,28 @@ export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {
     // OAuth redirect callback is a top-level navigation from dash.cloudflare.com,
     // so it runs before the same-origin API CSRF check (protected by OAuth `state` + origin postMessage).
     if (method === "GET" && pathname === "/api/auth/oauth/callback") {
-      const html = renderOAuthPopupCallbackHtml({
-        code: url.searchParams.get("code") ?? undefined,
-        state: url.searchParams.get("state") ?? undefined,
-        error: url.searchParams.get("error") ?? undefined,
-        errorDescription: url.searchParams.get("error_description") ?? undefined,
-      });
+      const param = (name: string) => url.searchParams.get(name) ?? undefined;
+      const languages = (request.headers.get("Accept-Language") ?? "")
+        .split(",")
+        .map((entry) => entry.split(";")[0]);
+      const html = renderCallbackPage(
+        {
+          code: param("code"),
+          state: param("state"),
+          error: param("error"),
+          errorDescription: param("error_description"),
+        },
+        detectPreferredLocale(languages),
+      );
       return new Response(html, {
         status: 200,
         headers: {
+          ...BASE_SECURITY_HEADERS,
+          // Keeps the link to the window that opened this one.
+          "Cross-Origin-Opener-Policy": "unsafe-none",
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
-          "X-Content-Type-Options": "nosniff",
-          "Referrer-Policy": "no-referrer",
+          "Content-Security-Policy": await buildContentSecurityPolicy(html),
         },
       });
     }
@@ -602,140 +553,6 @@ export function createHostedWebHandler(options: { fetchImpl?: typeof fetch } = {
             clientId,
           },
           accounts,
-        });
-      }
-
-      if (method === "POST" && pathname === "/api/auth/oauth/device/start") {
-        const netFetch = fetchImpl;
-        const body = (await request.json().catch(() => ({}))) as { clientId?: string };
-        const clientId = body.clientId?.trim() || CF_OAUTH_CLIENT_ID;
-        const endpoints = await discoverCloudflareOAuth(netFetch);
-        const form = new URLSearchParams({
-          client_id: clientId,
-          scope: CF_OAUTH_SCOPES.join(" "),
-        });
-        const res = await netFetch(endpoints.deviceAuthorizationEndpoint, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-            Accept: "application/json",
-          },
-          body: form.toString(),
-        });
-        const data = (await res.json()) as {
-          device_code?: string;
-          user_code?: string;
-          verification_uri?: string;
-          verification_uri_complete?: string;
-          expires_in?: number;
-          interval?: number;
-          error?: string;
-          error_description?: string;
-        };
-        if (!res.ok || data.error || !data.device_code || !data.user_code) {
-          return errorResponse(
-            400,
-            data.error_description || data.error || `OAuth device authorization failed (${res.status})`,
-          );
-        }
-        return jsonResponse({
-          sessionId: data.device_code,
-          userCode: data.user_code,
-          verificationUri: data.verification_uri || `${CF_OAUTH_ISSUER}/oauth2/device`,
-          ...(data.verification_uri_complete
-            ? { verificationUriComplete: data.verification_uri_complete }
-            : {}),
-          expiresIn: data.expires_in ?? 600,
-          interval: data.interval ?? 5,
-          clientId,
-        });
-      }
-
-      if (method === "POST" && pathname === "/api/auth/oauth/device/poll") {
-        const netFetch = fetchImpl;
-        const body = (await request.json().catch(() => ({}))) as {
-          deviceCode?: string;
-          clientId?: string;
-        };
-        if (!body.deviceCode) {
-          return errorResponse(400, "Missing deviceCode.");
-        }
-        const clientId = body.clientId?.trim() || CF_OAUTH_CLIENT_ID;
-        const endpoints = await discoverCloudflareOAuth(netFetch);
-        const form = new URLSearchParams({
-          grant_type: "urn:ietf:params:oauth:grant-type:device_code",
-          device_code: body.deviceCode,
-          client_id: clientId,
-        });
-        const res = await netFetch(endpoints.tokenEndpoint, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-            Accept: "application/json",
-          },
-          body: form.toString(),
-        });
-        const raw = (await res.json()) as {
-          access_token?: string;
-          refresh_token?: string;
-          expires_in?: number;
-          error?: string;
-          error_description?: string;
-        };
-        if (res.ok && raw.access_token) {
-          const expiresAt = raw.expires_in
-            ? new Date(Date.now() + raw.expires_in * 1000).toISOString()
-            : undefined;
-          let userEmail: string | undefined;
-          if (endpoints.userinfoEndpoint) {
-            try {
-              const uRes = await netFetch(endpoints.userinfoEndpoint, {
-                headers: {
-                  Authorization: `Bearer ${raw.access_token}`,
-                  Accept: "application/json",
-                },
-              });
-              if (uRes.ok) {
-                const u = (await uRes.json()) as { email?: string };
-                if (typeof u.email === "string" && u.email) userEmail = u.email;
-              }
-            } catch {
-              // Optional
-            }
-          }
-          const accounts = await CloudflareClient.listAccountsWithToken(raw.access_token, {
-            fetchImpl,
-          }).catch(() => []);
-          return jsonResponse({
-            status: "completed",
-            tokens: {
-              accessToken: raw.access_token,
-              ...(raw.refresh_token ? { refreshToken: raw.refresh_token } : {}),
-              ...(expiresAt ? { expiresAt } : {}),
-              ...(userEmail ? { userEmail } : {}),
-              clientId,
-            },
-            accounts,
-          });
-        }
-        if (raw.error === "authorization_pending" || raw.error === "slow_down") {
-          return jsonResponse({ status: "pending" });
-        }
-        if (raw.error === "expired_token") {
-          return jsonResponse({
-            status: "error",
-            error: "Device authorization code expired. Please sign in again.",
-          });
-        }
-        if (raw.error === "access_denied") {
-          return jsonResponse({
-            status: "error",
-            error: "OAuth authorization was denied.",
-          });
-        }
-        return jsonResponse({
-          status: "error",
-          error: raw.error_description || raw.error || `OAuth polling failed (${res.status})`,
         });
       }
 

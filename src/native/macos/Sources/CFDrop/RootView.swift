@@ -70,12 +70,10 @@ struct RootView: View {
     }
   }
 
-  private var hasDialog: Bool { model.dialog != nil || model.deviceSession != nil }
+  private var hasDialog: Bool { model.dialog != nil }
 
   @ViewBuilder private var dialogs: some View {
-    if let session = model.deviceSession {
-      DeviceSignInDialog(session: session)
-    } else if let dialog = model.dialog {
+    if let dialog = model.dialog {
       switch dialog {
       case .stats(let slug): StatsDialog(slug: slug) { model.dialog = nil }
       case .delete(let slug, let name):
@@ -127,6 +125,26 @@ private struct WindowDragArea: NSViewRepresentable {
   func updateNSView(_ view: NSView, context: Context) {}
 }
 
+/// Goes behind the controls of the top bar. macOS lets the whole title bar area drag the window,
+/// also where the app draws buttons, so moving is off while the pointer is over them.
+private struct WindowDragGuard: NSViewRepresentable {
+  final class GuardView: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func updateTrackingAreas() {
+      super.updateTrackingAreas()
+      trackingAreas.forEach(removeTrackingArea)
+      addTrackingArea(
+        NSTrackingArea(
+          rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+          owner: self))
+    }
+    override func mouseEntered(with event: NSEvent) { window?.isMovable = false }
+    override func mouseExited(with event: NSEvent) { window?.isMovable = true }
+  }
+  func makeNSView(context: Context) -> NSView { GuardView() }
+  func updateNSView(_ view: NSView, context: Context) {}
+}
+
 struct TopBar: View {
   static let height: CGFloat = 52
   @EnvironmentObject private var model: AppModel
@@ -150,7 +168,7 @@ struct TopBar: View {
           }
         }
       }
-      Spacer(minLength: 0)
+      dragArea
       HStack(spacing: 4) {
         tabButton(.upload, icon: .cloudUpload, key: "nav.upload")
         tabButton(.history, icon: .history, key: "nav.history", count: model.history.recentCount)
@@ -158,7 +176,8 @@ struct TopBar: View {
       }
       .accessibilityElement(children: .contain)
       .accessibilityLabel(model.t("nav.ariaLabel"))
-      Spacer(minLength: 0)
+      .background(WindowDragGuard())
+      dragArea
       HStack(spacing: 8) {
         AppButton(
           icon: model.theme.icon, size: .icon,
@@ -167,12 +186,17 @@ struct TopBar: View {
         languageMenu
         account
       }
+      .background(WindowDragGuard())
     }
     .padding(.leading, 86)  // The window buttons.
     .padding(.trailing, 20)
     .frame(height: Self.height)
-    .background(WindowDragArea())
     .overlay(alignment: .bottom) { Hairline() }
+  }
+
+  /// Only the gaps: behind the whole bar, the drag area would take the clicks meant for the controls.
+  private var dragArea: some View {
+    Spacer(minLength: 0).frame(maxHeight: .infinity).background(WindowDragArea())
   }
 
   private func tabButton(_ tab: AppTab, icon: IconName, key: String, count: Int = 0) -> some View {
@@ -419,41 +443,6 @@ private struct DeleteDialog: View {
         if await model.deleteFile(slug: slug) { onClose() }
         busy = false
       }
-    }
-  }
-}
-
-private struct DeviceSignInDialog: View {
-  @EnvironmentObject private var model: AppModel
-  let session: DeviceSession
-
-  var body: some View {
-    ModalPanel(title: model.t("auth.deviceTitle"), onClose: model.cancelDeviceSignIn) {
-      Text(model.t("auth.deviceDesc")).font(.ui(15)).foregroundStyle(Palette.mutedForeground)
-        .fixedSize(horizontal: false, vertical: true)
-      Text(session.userCode).font(.mono(28, .bold)).tracking(4.5).textSelection(.enabled)
-        .padding(16)
-        .frame(maxWidth: .infinity)
-        .background(Palette.muted, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border))
-      HStack(spacing: 12) {
-        CopyButton(
-          text: session.userCode, label: model.t("auth.deviceCopyCode"), variant: .secondary,
-          size: .medium)
-        Spacer(minLength: 0)
-        AppButton(title: model.t("auth.deviceOpenLink"), icon: .externalLink, variant: .primary) {
-          model.openLink(session.verificationUriComplete ?? session.verificationUri)
-        }
-      }
-      HStack(spacing: 8) {
-        Spinner()
-        Text(model.t("auth.deviceWaiting"))
-        Spacer()
-        AppButton(
-          title: model.t("common.cancel"), variant: .ghost, size: .small,
-          action: model.cancelDeviceSignIn)
-      }
-      .foregroundStyle(Palette.mutedForeground)
     }
   }
 }
