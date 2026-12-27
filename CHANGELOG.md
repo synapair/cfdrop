@@ -7,6 +7,9 @@ All notable changes to **CF Drop** (`cfdrop`) are documented in this file.
 ### Changed
 - Dark mode uses a calmer, less saturated navy in every app and on the share pages. Cards are slightly lighter than the background, so they stand out from it.
 
+### Fixed
+- **Linux app**: the example text in empty fields is easier to read.
+
 ## [0.4.2] - 2026-12-25
 
 ### Added
