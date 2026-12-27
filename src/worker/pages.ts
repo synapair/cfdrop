@@ -107,7 +107,7 @@ function renderLayout(options: {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0b0f24" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#0f1220" media="(prefers-color-scheme: dark)" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="${escapeHtml(siteTitle)}" />
   <meta property="og:title" content="${escapeHtml(fullTitle)}" />
@@ -145,15 +145,15 @@ function renderLayout(options: {
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg-canvas: #0b0f24;
-        --bg-surface: #0b0f24;
-        --bg-elevated: #121733;
-        --bg-input: #0b0f24;
-        --border-subtle: #1f2647;
-        --border-default: #2a3256;
-        --text-primary: #eef0fa;
-        --text-secondary: #a3aac6;
-        --text-muted: #7f87a8;
+        --bg-canvas: #0f1220;
+        --bg-surface: #161a2b;
+        --bg-elevated: #1d2236;
+        --bg-input: #161a2b;
+        --border-subtle: #292f47;
+        --border-default: #383f5b;
+        --text-primary: #eceef5;
+        --text-secondary: #a8aec3;
+        --text-muted: #888ea6;
         --accent: #fb923c;
         --accent-fill: #c2410c;
         --accent-fill-hover: #9a3412;
@@ -169,7 +169,7 @@ function renderLayout(options: {
         --danger-soft: rgba(239, 68, 68, 0.1);
         --danger-border: rgba(239, 68, 68, 0.34);
         --danger-text: #ff9a9a;
-        --focus-ring: 0 0 0 2px #0b0f24, 0 0 0 4px #fb923c;
+        --focus-ring: 0 0 0 2px #161a2b, 0 0 0 4px #fb923c;
       }
     }
     *, *::before, *::after { box-sizing: border-box; }

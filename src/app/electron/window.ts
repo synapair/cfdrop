@@ -17,7 +17,7 @@ import {
 import type { AppPage } from "./paths.ts";
 
 /** Matches `--background` in `src/ui/src/styles/index.css` so windows never flash. */
-const BACKGROUND = { light: "#ffffff", dark: "#0b0f24" } as const;
+const BACKGROUND = { light: "#ffffff", dark: "#0f1220" } as const;
 
 const isMac = process.platform === "darwin";
 

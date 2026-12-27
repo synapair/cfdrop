@@ -37,17 +37,17 @@ LIGHT = {
 }
 
 DARK = {
-    "background": "#0B0F24",
-    "surface": "#0B0F24",
-    "muted": "#121733",
-    "hover": "#161C3B",
-    "overlay": "rgba(4,6,18,0.659)",
-    "foreground": "#EEF0FA",
-    "muted_foreground": "#A3AAC6",
-    "faint_foreground": "#7F87A8",
-    "border": "#1F2647",
-    "input": "#2A3256",
-    "border_strong": "#3A4370",
+    "background": "#0F1220",
+    "surface": "#161A2B",
+    "muted": "#1D2236",
+    "hover": "#262C43",
+    "overlay": "rgba(6,8,16,0.659)",
+    "foreground": "#ECEEF5",
+    "muted_foreground": "#A8AEC3",
+    "faint_foreground": "#888EA6",
+    "border": "#292F47",
+    "input": "#383F5B",
+    "border_strong": "#4A5272",
     "primary": "#C2410C",
     "primary_hover": "#9A3412",
     "primary_foreground": "#FFFFFF",
@@ -69,7 +69,7 @@ DARK = {
     "cat_document": "#F5B04A",
     "cat_archive": "#2FDCAE",
     "cat_code": "#5FD3EA",
-    "cat_binary": "#A3AAC6",
+    "cat_binary": "#A8AEC3",
 }
 
 # name: (path data, view box size, stroke width; 0 = filled)

@@ -2,17 +2,17 @@
 
 extension Palette {
   /// Colors are 0xAARRGGBB.
-  static let background = make(light: 0xFFFFFFFF, dark: 0xFF0B0F24)
-  static let surface = make(light: 0xFFFFFFFF, dark: 0xFF0B0F24)
-  static let muted = make(light: 0xFFF7F8FB, dark: 0xFF121733)
-  static let hover = make(light: 0xFFF2F4F9, dark: 0xFF161C3B)
-  static let overlay = make(light: 0x520E1330, dark: 0xA8040612)
-  static let foreground = make(light: 0xFF0E1330, dark: 0xFFEEF0FA)
-  static let mutedForeground = make(light: 0xFF525B7A, dark: 0xFFA3AAC6)
-  static let faintForeground = make(light: 0xFF6B7391, dark: 0xFF7F87A8)
-  static let border = make(light: 0xFFE6E9F2, dark: 0xFF1F2647)
-  static let input = make(light: 0xFFDDE1EC, dark: 0xFF2A3256)
-  static let borderStrong = make(light: 0xFFC9CEDD, dark: 0xFF3A4370)
+  static let background = make(light: 0xFFFFFFFF, dark: 0xFF0F1220)
+  static let surface = make(light: 0xFFFFFFFF, dark: 0xFF161A2B)
+  static let muted = make(light: 0xFFF7F8FB, dark: 0xFF1D2236)
+  static let hover = make(light: 0xFFF2F4F9, dark: 0xFF262C43)
+  static let overlay = make(light: 0x520E1330, dark: 0xA8060810)
+  static let foreground = make(light: 0xFF0E1330, dark: 0xFFECEEF5)
+  static let mutedForeground = make(light: 0xFF525B7A, dark: 0xFFA8AEC3)
+  static let faintForeground = make(light: 0xFF6B7391, dark: 0xFF888EA6)
+  static let border = make(light: 0xFFE6E9F2, dark: 0xFF292F47)
+  static let input = make(light: 0xFFDDE1EC, dark: 0xFF383F5B)
+  static let borderStrong = make(light: 0xFFC9CEDD, dark: 0xFF4A5272)
   static let primary = make(light: 0xFFC2410C, dark: 0xFFC2410C)
   static let primaryHover = make(light: 0xFF9A3412, dark: 0xFF9A3412)
   static let primaryForeground = make(light: 0xFFFFFFFF, dark: 0xFFFFFFFF)
@@ -34,7 +34,7 @@ extension Palette {
   static let catDocument = make(light: 0xFFA15C00, dark: 0xFFF5B04A)
   static let catArchive = make(light: 0xFF007A5C, dark: 0xFF2FDCAE)
   static let catCode = make(light: 0xFF0E7490, dark: 0xFF5FD3EA)
-  static let catBinary = make(light: 0xFF525B7A, dark: 0xFFA3AAC6)
+  static let catBinary = make(light: 0xFF525B7A, dark: 0xFFA8AEC3)
 }
 
 enum IconName: String, CaseIterable {

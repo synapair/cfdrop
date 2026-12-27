@@ -8,17 +8,17 @@ internal static class Tokens
 {
     public static readonly (string Name, uint Light, uint Dark)[] All =
     {
-        ("Background", 0xFFFFFFFF, 0xFF0B0F24),
-        ("Surface", 0xFFFFFFFF, 0xFF0B0F24),
-        ("Muted", 0xFFF7F8FB, 0xFF121733),
-        ("Hover", 0xFFF2F4F9, 0xFF161C3B),
-        ("Overlay", 0x520E1330, 0xA8040612),
-        ("Foreground", 0xFF0E1330, 0xFFEEF0FA),
-        ("MutedForeground", 0xFF525B7A, 0xFFA3AAC6),
-        ("FaintForeground", 0xFF6B7391, 0xFF7F87A8),
-        ("Border", 0xFFE6E9F2, 0xFF1F2647),
-        ("Input", 0xFFDDE1EC, 0xFF2A3256),
-        ("BorderStrong", 0xFFC9CEDD, 0xFF3A4370),
+        ("Background", 0xFFFFFFFF, 0xFF0F1220),
+        ("Surface", 0xFFFFFFFF, 0xFF161A2B),
+        ("Muted", 0xFFF7F8FB, 0xFF1D2236),
+        ("Hover", 0xFFF2F4F9, 0xFF262C43),
+        ("Overlay", 0x520E1330, 0xA8060810),
+        ("Foreground", 0xFF0E1330, 0xFFECEEF5),
+        ("MutedForeground", 0xFF525B7A, 0xFFA8AEC3),
+        ("FaintForeground", 0xFF6B7391, 0xFF888EA6),
+        ("Border", 0xFFE6E9F2, 0xFF292F47),
+        ("Input", 0xFFDDE1EC, 0xFF383F5B),
+        ("BorderStrong", 0xFFC9CEDD, 0xFF4A5272),
         ("Primary", 0xFFC2410C, 0xFFC2410C),
         ("PrimaryHover", 0xFF9A3412, 0xFF9A3412),
         ("PrimaryForeground", 0xFFFFFFFF, 0xFFFFFFFF),
@@ -40,7 +40,7 @@ internal static class Tokens
         ("CatDocument", 0xFFA15C00, 0xFFF5B04A),
         ("CatArchive", 0xFF007A5C, 0xFF2FDCAE),
         ("CatCode", 0xFF0E7490, 0xFF5FD3EA),
-        ("CatBinary", 0xFF525B7A, 0xFFA3AAC6),
+        ("CatBinary", 0xFF525B7A, 0xFFA8AEC3),
     };
 }
 

@@ -25,15 +25,15 @@ const escapeHtml = (text: string) =>
 const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 
 const STYLE = `
-    :root { color-scheme: light dark; --bg: #ffffff; --muted: #f6f8fc; --border: #e6e9f2; --text: #0e1330;
+    :root { color-scheme: light dark; --bg: #ffffff; --surface: #ffffff; --muted: #f6f8fc; --border: #e6e9f2; --text: #0e1330;
             --text-2: #525b7a; --primary: #c2410c; }
     @media (prefers-color-scheme: dark) {
-      :root { --bg: #0b0f24; --muted: #121735; --border: #1f2647; --text: #eef0fa; --text-2: #a3aac6; }
+      :root { --bg: #0f1220; --surface: #161a2b; --muted: #1d2236; --border: #292f47; --text: #eceef5; --text-2: #a8aec3; }
     }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px;
            background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
-    main { width: 100%; max-width: 440px; padding: 32px 28px; border: 1px solid var(--border); border-radius: 14px;
+    main { width: 100%; max-width: 440px; padding: 32px 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
            text-align: center; }
     h1 { margin: 0 0 10px; font-size: 21px; line-height: 1.35; }
     p { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }

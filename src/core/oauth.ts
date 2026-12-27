@@ -311,16 +311,18 @@ function callbackHtml(success: boolean, message: string): string {
     :root {
       color-scheme: light dark;
       --bg-canvas: #ffffff;
+      --bg-surface: #ffffff;
       --border-subtle: #e6e9f2;
       --text-primary: #0e1330;
       --text-secondary: #525b7a;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg-canvas: #0b0f24;
-        --border-subtle: #1f2647;
-        --text-primary: #eef0fa;
-        --text-secondary: #a3aac6;
+        --bg-canvas: #0f1220;
+        --bg-surface: #161a2b;
+        --border-subtle: #292f47;
+        --text-primary: #eceef5;
+        --text-secondary: #a8aec3;
       }
     }
     * { box-sizing: border-box; }
@@ -328,7 +330,7 @@ function callbackHtml(success: boolean, message: string): string {
            background:var(--bg-canvas); color:var(--text-primary);
            font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif; padding:24px; -webkit-font-smoothing:antialiased; }
     .brand { display:flex; align-items:center; gap:10px; margin-bottom:24px; font-weight:700; font-size:17px; letter-spacing:-0.01em; }
-    .card { max-width:420px; width:100%; background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:14px;
+    .card { max-width:420px; width:100%; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:14px;
             padding:32px 28px; text-align:center; }
     .dot { width:48px; height:48px; border-radius:50%; background:${accent}14; border:1px solid ${accent}59;
            color:${accent}; display:grid; place-items:center; font-size:1.4rem; font-weight:700; margin:0 auto 18px; }
