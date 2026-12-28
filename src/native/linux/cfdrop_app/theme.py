@@ -118,7 +118,7 @@ window.cfdrop { background: @background; color: @foreground; font-size: 14px; }
 .cfdrop entry.invalid:focus-within { box-shadow: 0 0 0 3px @danger_soft; }
 .cfdrop entry.mono, .cfdrop dropdown.mono > button, .cfdrop .readonly { font-family: monospace;
   font-size: 13px; }
-.cfdrop entry > text > placeholder { color: @faint_foreground; }
+.cfdrop entry > text > placeholder { color: @faint_foreground; opacity: 1; }
 .cfdrop .readonly { background: @muted; }
 .cfdrop dropdown.small > button { min-height: 30px; border-radius: 8px; padding: 0 10px;
   font-size: 13px; font-weight: 500; }
