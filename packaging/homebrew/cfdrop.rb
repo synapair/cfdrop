@@ -1,7 +1,7 @@
 class Cfdrop < Formula
   desc "Share files from your own Cloudflare account"
   homepage "https://github.com/synapair/cfdrop"
-  version "0.4.2"
+  version "0.4.3"
   license "MIT"
 
   on_macos do
